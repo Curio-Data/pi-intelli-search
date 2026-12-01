@@ -7,12 +7,14 @@ No path or credential exports are required. The server uses the [_Codex_](https:
 From the project folder in [_Bash_](https://www.gnu.org/software/bash/), store the [OpenRouter](https://openrouter.ai) application programming interface (API) key through the setup command. Enter it at a hidden prompt and pipe it through standard input. Do not put the key in process arguments, shell history or configuration JSON. Run the setup command below:
 
 ```bash
-read -r -s -p 'OpenRouter API key: ' OPENROUTER_API_KEY
-printf '\n'
-printf '%s\n' "$OPENROUTER_API_KEY" | \
-  npx -y --package @curio-data/mcp-intelli-search \
-  mcp-intelli-search setup
-unset OPENROUTER_API_KEY
+(
+  set +x
+  set +a
+  unset key || exit 1
+  IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
+  printf '\n'
+  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
+)
 ```
 
 Setup creates `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json` when absent and stores the key separately as `openrouter.key` with user-only permissions. Existing model and tuning selections are preserved. Setup adds a missing `apiKeyFile` selection and honours an existing custom credential path.

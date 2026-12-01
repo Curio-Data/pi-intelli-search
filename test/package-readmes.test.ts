@@ -241,6 +241,14 @@ describe("repository package READMEs", () => {
       assert.ok((anchorsOf(text) as Set<string>).has("license"));
       assert.doesNotMatch(text, /^#{2,4} (Configuration Recipes|Extraction Diagnostics|MCP Server Reference)$/m);
     }
+    for (const [page, targets] of [
+      [generated.pi, ["docs/PI.md", "docs/PI-CONFIGURATION.md#settings-reference", "CHANGELOG.md#090---2026-05-25"]],
+      [generated.mcp, ["docs/MCP.md#registration-routes", "docs/MCP.md#tuning"]],
+      [generated.dsh, ["docs/DSH.md#credentials", "docs/DSH.md#verification"]],
+    ] as const) {
+      const index = page.split("\n## Documentation\n")[1].split("\n## Downloads\n")[0];
+      for (const target of targets) assert.ok(index.includes(target), `missing Documentation link: ${target}`);
+    }
     assert.match(generated.pi, /pi install npm:@curio-data\/pi-intelli-search/);
     assert.match(generated.pi, /\/login openrouter/);
     assert.match(generated.mcp, /codex plugin add intelli-search/);

@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/pi-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/pi-intelli-search)
 [![pi compatible](https://img.shields.io/badge/pi-%E2%89%A50.86.0-blueviolet)](https://github.com/earendil-works/pi)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1251%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
 
 `intelli-search` gives a coding agent a cited answer for a quick lookup, or a multi-page research report with its sources saved in the project for inspection.
 
@@ -68,6 +68,7 @@ See the [native installation guide](https://github.com/Curio-Data/pi-intelli-sea
 - [Inspect a saved report](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/RESEARCH-RESULTS.md): source references, missing or truncated evidence, cached files and [same-day repeats of batch members](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). The cache can contain sensitive queries and page content.
 - [Understand the engine](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/ARCHITECTURE.md): pipeline, model budgets, telemetry and estimated cost. See also the [component and licence inventory](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPONENTS.md).
 - [Check compatibility](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md), [compare search extensions](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPARISON.md) or [read the changelog](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md).
+- Configure `Pi`: [installation and authentication](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI.md), [settings reference](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md#settings-reference) and [recipes](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md#configuration-recipes). The [0.9.0 release notes](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md#090---2026-05-25) explain why npm attestations for versions 0.3.1 through 0.8.0 name commits that no longer resolve.
 - [Choose another host](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#three-packages-one-engine): native `Pi`, standalone MCP or the DeepSeek Harness profile bundle.
 
 ## Downloads

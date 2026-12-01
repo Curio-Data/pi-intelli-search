@@ -3,6 +3,8 @@
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
+import { Check } from "typebox/value";
+import { extractSchema, collateSchema } from "../src/core/schemas.js";
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { search, extract, collate, research, MissingModelsError } from "../src/core/index.js";
@@ -20,6 +22,30 @@ async function workspace(t: { after(fn: () => Promise<void>): void }) {
   t.after(() => rm(path, { recursive: true, force: true }));
   return path;
 }
+
+it("accepts the usage guide's supplied-page extraction and collation example", async (t) => {
+  const root = await workspace(t);
+  const { context } = coreContext(root);
+  const guide = await readFile(resolve("docs/USAGE.md"), "utf8");
+  const section = guide.split("### Manual Extraction and Collation\n")[1].split("\n### ")[0];
+  const params = [...section.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map((m) => JSON.parse(m[1]));
+  assert.equal(params.length, 2);
+  const [page, request] = params;
+  assert.ok(Check(extractSchema, page));
+  assert.ok(Check(collateSchema, request));
+  const text = "API reference: retry after 30 seconds.";
+  const extracted = await extract(page, { ...context, models: { ...context.models,
+    complete: async () => ({ text, finishReason: "length", citations: [] }),
+  } });
+  const { extraction, sourceType, truncated } = extracted.details;
+  assert.equal(truncated, true);
+  assert.deepEqual(request, { query: page.query, extractions: [{ url: page.url, title: page.title,
+    extraction, sourceType, status: "success", truncated }] });
+  const result = await collate(request, context);
+  assert.equal(result.outcome, "completed");
+  assert.match(result.text, /Caller-supplied extraction/);
+  assert.match(result.text, /⚠ truncated/);
+});
 
 it("runs all four operations with per-instance dependencies and no host context", async (t) => {
   const root = await workspace(t);

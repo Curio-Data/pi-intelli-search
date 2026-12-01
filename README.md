@@ -20,7 +20,7 @@
 <!-- /packages -->
 <!-- packages:pi,mcp,dsh -->
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](./LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1251%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
 
 `intelli-search` gives a coding agent a cited answer for a quick lookup, or a multi-page research report with its sources saved in the project for inspection.
 
@@ -43,11 +43,11 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 <!-- packages:none -->
 ## Three Packages, One Engine
 
-| Host | Install | Quick Start |
+| Host | Package | Quick Start |
 |---|---|---|
-| `Pi` | Native extension using the host's authentication and model registry | [`Pi` native extension](#pi-native-extension) |
-| Codex, Claude Code or another Model Context Protocol (MCP) host | Standalone server over standard input/output, directly or through a host plugin | [MCP server](#mcp-server) |
-| DeepSeek Harness | Profile bundle that launches a pinned version of the same MCP server | [DeepSeek Harness](#deepseek-harness) |
+| `Pi` | `@curio-data/pi-intelli-search` uses native authentication and models | [`Pi` native extension](#pi-native-extension) |
+| Codex, Claude Code or another Model Context Protocol (MCP) host | `@curio-data/mcp-intelli-search` serves MCP directly or through a host plugin | [MCP server](#mcp-server) |
+| DeepSeek Harness | `@curio-data/dsh-intelli-search` launches a pinned MCP server from a harness profile | [DeepSeek Harness](#deepseek-harness) |
 <!-- /packages -->
 
 ## Contents
@@ -98,7 +98,7 @@ See the [native installation guide](docs/PI.md) for other credential and install
 ### MCP Server
 
 <a id="route-a-direct-mcp-configuration"></a><a id="generic-mcp-host"></a><a id="route-b-claude-code-plugin"></a><a id="claude-code-plugin"></a><a id="claude-code"></a><a id="route-c-codex-plugin"></a><a id="codex"></a>
-`@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code](docs/MCP.md#claude-code) and [generic stdio hosts](docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
+`@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](docs/MCP.md#registration-routes) and [generic stdio hosts](docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
 
 From the project directory, add the plugin:
 
@@ -162,12 +162,21 @@ This bundle launches `@curio-data/mcp-intelli-search@{{MCP_VERSION}}`. See the [
 - [Understand the engine](docs/ARCHITECTURE.md): pipeline, model budgets, telemetry and estimated cost. See also the [component and licence inventory](docs/COMPONENTS.md).
 - [Check compatibility](docs/COMPATIBILITY.md), [compare search extensions](docs/COMPARISON.md) or [read the changelog](CHANGELOG.md).
 <!-- /packages -->
+<!-- packages:pi -->
+- Configure `Pi`: [installation and authentication](docs/PI.md), [settings reference](docs/PI-CONFIGURATION.md#settings-reference) and [recipes](docs/PI-CONFIGURATION.md#configuration-recipes). The [0.9.0 release notes](CHANGELOG.md#090---2026-05-25) explain why npm attestations for versions 0.3.1 through 0.8.0 name commits that no longer resolve.
+<!-- /packages -->
+<!-- packages:mcp -->
+- Operate the MCP server: [host registration](docs/MCP.md#registration-routes), [tuning](docs/MCP.md#tuning) and [troubleshooting](docs/MCP.md#timeouts-and-troubleshooting).
+<!-- /packages -->
+<!-- packages:dsh -->
+- Operate a DeepSeek Harness profile: [installation](docs/DSH.md#installation), [credentials](docs/DSH.md#credentials) and [verification](docs/DSH.md#verification).
+<!-- /packages -->
 <!-- packages:pi,mcp hidden
 - [Choose another host](README.md#three-packages-one-engine): native `Pi`, standalone MCP or the DeepSeek Harness profile bundle.
 -->
 <!-- packages:none -->
 - [Build and maintain the project](scripts/README.md#development), including package README generation and the [use of language models in development](scripts/README.md#use-of-large-language-models).
-- [Read the launch post](https://blog.curiodata.pro/posts/22-pi-intelli-search/) or the [release history](CHANGELOG.md) for the `v0.9.0` provenance change.
+- [Read the launch post](https://blog.curiodata.pro/posts/22-pi-intelli-search/) for the original design rationale.
 <!-- /packages -->
 
 <!-- packages:pi,mcp,dsh -->

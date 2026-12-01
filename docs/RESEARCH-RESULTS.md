@@ -2,6 +2,16 @@
 
 Start with `report.md`: its source inventory identifies the evidence behind the synthesis. Check the failed-source and trimming notices before drawing a conclusion that depends on complete coverage. Follow the listed file paths to inspect the saved text.
 
+## Numbered Search Sources
+
+A quick `intelli_search` lookup returns an answer and a Sources list, not a cached research report. The tool leaves citation markers such as `[3]` unchanged. Read entry 3 rather than the third row: the list can have gaps.
+
+- **Provider citations available:** entries follow the provider's citation order, including repeated URLs. A repeated entry points back to its first occurrence. Links found only in the answer follow the citations without taking a number already cited in the answer.
+- **Numbered sources in the answer only:** when the answer cites by number and ends with a numbered Sources section, the tool retains each positive number used just once. Repeated or zero numbers are not used; additional links follow the largest retained number. Read the matching note before relying on a marker.
+- **No usable numbering:** sources are numbered by position in the candidate list. If the answer has citation markers, a note warns that those numbers could not be matched. Do not treat a positional match as attribution.
+
+When numbering can be recovered, `defaultUrls` limits the ordinary list, but a higher-numbered entry cited in the answer is still shown. The note identifies how many cited numbers have no matching entry. Without usable numbering, the list stops at `defaultUrls`.
+
 ## Evidence and Provenance
 
 Research collation receives only successful, non-empty page extractions, not the search model's summary. Code generates the Source Assessment inventory and cache-file references from the run's evidence manifest. Synthesis uses source IDs such as `[S1]`; unknown IDs, prose URLs absent from the supplied extractions and model-generated numbered cache references fail validation before a report is committed. Cross-links present in extracted text remain content, not additional fetched pages. Fenced, indented and inline code examples remain code, not evidence declarations. These checks establish reference consistency, not factual accuracy.
@@ -22,6 +32,7 @@ A completed research result can contain failed or incomplete sources. `details.p
 
 The degraded outcomes differ in what they save:
 
+- **`no-links`:** the search model answered, but no usable links remained after the configured search attempts. The result includes the search summary and an empty `cachePath`. No pages were fetched and no new report was written. When telemetry is enabled, the attempt can still produce `meta.json`, separately if an earlier report is preserved.
 - **`fetch-failed`:** every fetch failed. The result returns the search summary and up to ten failed URLs with their fetch errors, and saves no report or pages.
 - **`extraction-failed`:** pages were fetched but no extraction succeeded. Research saves every fetched page under `sources/` and a failure report, and `details.cachePath` names the folder. The result's **Failed Sources** list, repeated under `## Failed Sources` in `report.md`, names each saved page's path and why its extraction failed. A saved page can be read directly, or passed to `intelli_extract` as content, without fetching it again.
 - **`collate-failed`:** synthesis failed after extraction. Research saves the extractions and pages with a report that names the failure and lists the saved extractions. If source validation rejected nonempty synthesis candidates, research also attempts to save them with their rejection reasons in `rejected-synthesis.json`. This is diagnostic text, not accepted evidence; the result names the file only when saved.
@@ -34,11 +45,13 @@ Research sidecars, when enabled, record extraction-budget failures, possible tru
 
 ## Truncated or Trimmed Results
 
-A truncation warning means the model reached its output limit. A **Collation input trimmed** notice means the synthesis model received only part of the extraction text. The notice identifies the affected sources, the setting that limited them and the files containing the full extractions. Read those files for omitted detail; repeating research does not recover the omitted text. See [output-budget retries](ARCHITECTURE.md#output-budget-retry) and the [collation input budget](ARCHITECTURE.md#collation-input-budget) for the limits and retry policy.
+A truncation warning means the model reached its output cap. If extraction or synthesis exhausted the cap, first read any saved page or extraction named in the result. It can contain the needed detail without another billed call. If another run is necessary, check `extractionMaxTokens` for extraction or `collationMaxTokens` for synthesis. Reasoning tokens also consume that budget. Raise the relevant cap within the model's limits or choose a model with a smaller reasoning requirement. Lowering reasoning effort is not a guaranteed remedy. If the native retry stopped at an unexpectedly low model limit, check the [native registry setting](PI-CONFIGURATION.md#model-output-limits). Increasing `llmTimeoutMs` addresses an expired timer, not an exhausted token budget.
+
+A **Collation input trimmed** notice means the synthesis model received only part of the extraction text. The notice identifies the affected sources, the setting that limited them and the files containing the full extractions. Read those files for omitted detail; repeating research does not recover the omitted text. See [output-budget retries](ARCHITECTURE.md#output-budget-retry) and the [collation input budget](ARCHITECTURE.md#collation-input-budget) for the limits and retry policy.
 
 ## Cache Structure
 
-Both packages write this format. The native extension resolves the cache against the active `Pi` workspace; MCP resolves it against `INTELLI_SEARCH_WORKSPACE` or `--workspace` and keeps it beneath that workspace. See the MCP [filesystem boundaries](MCP.md#filesystem-and-privacy-boundaries).
+Both packages write this format. The native extension resolves the cache against the active `Pi` workspace. The Model Context Protocol (MCP) server keeps it under the selected workspace: generic registration supplies the directory explicitly, while the Codex and DeepSeek Harness launchers use their working directory by default. See the [server filesystem boundaries](MCP.md#filesystem-and-privacy-boundaries) and [cache rotation and locking](ARCHITECTURE.md#cache-structure).
 
 ```text
 .search/
@@ -65,7 +78,11 @@ Both packages write this format. The native extension resolves the cache against
 
 Each research run writes a cache entry named `<date>-<slug>-<hash>`. The `<hash>` is six hexadecimal characters from a Secure Hash Algorithm 1 (SHA-1) hash of the full query. It distinguishes queries sharing a readable stem and reduces collision risk; it does not guarantee unique names. Concurrent writers use short cache locks, and index updates are atomic. Cache readers do not take those locks: a multi-file refresh is not a whole-directory atomic snapshot.
 
-Refresh behaviour:
+### Supplementary Documentation
+
+After successful synthesis, research takes one URL per distinct hostname among the successfully fetched pages and probes for [`llms-full.txt`](https://llmstxt.org), unless discovery is disabled. It checks the standard root path or a mapped site-specific path, such as a Cloudflare product directory or `/docs/llms-full.txt` for Next.js. A saved `sources/llms-full-*.md` is raw documentation for offline lookup, not a numbered source used to write the synthesis. An absent file does not establish that the site has no documentation: discovery can be disabled or a probe or download can fail. The switches are in [native settings](PI-CONFIGURATION.md#automatic-llms-fulltxt-discovery) and [MCP tuning](MCP.md#tuning).
+
+### Refresh Behaviour
 
 - A completed same-day refresh attempts to archive the previous report, extractions, numbered sources, telemetry sidecar and diagnostics (`rejected-synthesis.json` and `attempts/`) to a numbered sibling folder (`<slug>.1`, then `.2` and so on) before writing the new set. Rotation also attempts to update the archived report's cache references to that sibling. An unclosed code fence in an extraction-failure report's search summary can still leave saved-asset references pointing to the live folder.
 - Archive failure is logged and the completed run can replace canonical files in place; interrupted rotation can leave a partial archive.

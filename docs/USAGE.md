@@ -6,7 +6,7 @@ The native extension and the MCP server expose the same four operations. Start w
 
 | Tool               | Description                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------- |
-| `intelli_search`   | Search the web and return a concise answer with a source list numbered to the answer's citation markers where they can be matched (see [Source Harvesting from Citations](PI-CONFIGURATION.md#source-harvesting-from-citations)). |
+| `intelli_search`   | Search the web and return a concise answer with a source list numbered to the answer's citation markers where they can be matched (see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources)). |
 | `intelli_extract`  | Extract query-relevant content from a web page, preserving code and technical detail verbatim.      |
 | `intelli_collate`  | Deduplicate and synthesise multiple extractions into a summary. Writes cache.                       |
 | `intelli_research` | Search, fetch, extract, collate and cache multi-page research in one call.                        |
@@ -25,6 +25,40 @@ These examples describe tool calls for the agent, not shell commands. MCP hosts 
 ```text
 intelli_search(query="TypeScript 5.8 release date")
 ```
+
+### Manual Extraction and Collation
+
+When the page text is already available, supply it directly to `intelli_extract`. These arguments use an invented reference page; the URL identifies the source, not a page the tool will fetch.
+
+```json
+{
+  "query": "What is the retry delay?",
+  "url": "https://example.org/client",
+  "title": "Client reference",
+  "content": "Retry after 30 seconds.",
+  "focusPrompt": "Keep the delay and its unit."
+}
+```
+
+For `intelli_collate`, keep the original query, URL and title. Copy `extraction` and `sourceType` from the successful extraction result's `details`, set `status` to `success`, and carry `truncated` through when present. For example, if the model returned the text below at its output limit, the collation arguments would be:
+
+```json
+{
+  "query": "What is the retry delay?",
+  "extractions": [
+    {
+      "url": "https://example.org/client",
+      "title": "Client reference",
+      "extraction": "API reference: retry after 30 seconds.",
+      "sourceType": "API reference",
+      "status": "success",
+      "truncated": true
+    }
+  ]
+}
+```
+
+The report identifies the extraction as caller-supplied and marks it as possibly truncated. To keep a full-page file beside it, also pass the original `url`, `title` and `content` in `fullPages`. Neither operation establishes that research fetched the page.
 
 ### Planned Research Questions
 

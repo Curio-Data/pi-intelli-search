@@ -62,6 +62,8 @@ No configuration is needed to get started. The defaults use OpenRouter for all s
 
 `Pi` 1.2.0 publishes the [settings schema](https://pi.dev/schemas/settings.schema.json) referenced by the optional `$schema` line. It provides editor validation and completion for host settings and permits the `pi-intelli-search` namespace without validating or completing its keys. The published [models schema](https://pi.dev/schemas/models.schema.json) accepts the Sonar registrations the extension writes.
 
+After the first lookup, [use the research tools](USAGE.md) or [inspect a saved report](RESEARCH-RESULTS.md).
+
 See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model selection, [Configuration Recipes](PI-CONFIGURATION.md#configuration-recipes) for complete examples, and [Settings](PI-CONFIGURATION.md#settings) for defaults and the full reference.
 
 ## `Pi` Extension Compatibility

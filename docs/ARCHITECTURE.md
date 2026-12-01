@@ -218,28 +218,10 @@ plugins/                    # Generated Claude Code, Codex and DeepSeek Harness 
 scripts/templates/dsh/     # Hand-edited dsh registrar and icon; the README derives from the canonical root README
 ```
 
-## Cache Structure
+<a id="cache-structure"></a>
+## Cache Writes and Rotation
 
-```
-.search/
-├── 2026-04-19-d1-worker-api-3f7a2c/
-│   ├── report.md                              # Synthesis + authoritative source inventory
-│   ├── query.txt                              # Original search query
-│   ├── meta.json                              # Local-only telemetry sidecar (v0.11.0+)
-│   ├── rejected-synthesis.json                # Rejected synthesis candidates (collate-failed, diagnostic only)
-│   ├── attempts/                              # Failed same-day repeats beside a preserved report
-│   │   └── attempt-<id>/                      # One failed repeat (random suffix)
-│   │       ├── meta.json                      # Its telemetry (when enabled)
-│   │       └── rejected-synthesis.json        # Its rejected candidates, if any
-│   ├── extractions/                           # Per-page LLM extractions (≈3-5K each)
-│   │   ├── 01-developers-cloudflare-com.md
-│   │   └── 02-developers-cloudflare-com.md
-│   └── sources/                               # Full pages and raw text or code assets
-│       ├── 01-developers-cloudflare-com.md    # Defuddle OR raw Markdown (best score)
-│       ├── 02-developers-cloudflare-com.md
-│       └── llms-full-developers-cloudflare-com.md   # Raw llms-full.txt (auto-downloaded)
-└── .index.json                                # Index of all cached searches
-```
+For the directory layout, including batch folders, failed attempts and supplementary downloads, see [Cache Structure](RESEARCH-RESULTS.md#cache-structure).
 
 Each research run writes a cache entry named `<date>-<slug>-<hash>`. The `<hash>` is six hexadecimal characters from a Secure Hash Algorithm 1 (SHA-1) hash of the full query. It distinguishes queries sharing a readable stem and reduces collision risk; it does not guarantee unique names. The same query produces the same hash. Runs of that query on the same Coordinated Universal Time (UTC) date refresh the same directory; a different UTC date produces a different directory.
 

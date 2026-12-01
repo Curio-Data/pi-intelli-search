@@ -239,7 +239,7 @@ Search-grounded models can return machine-readable `url_citation` annotations id
 
 Collection is attempted on every search call regardless of model and needs no configuration. Native calls await background citation reads for up to two seconds; collection failure leaves the text-link path intact without failing the search. In the merged candidate list, text links come first, annotation-only links follow and exact URL duplicates are removed. `intelli_research` applies its URL limit after merging, so not every discovered source is fetched. Harvesting is best-effort: a model that emits no annotations, or annotations the parser does not recognise, leaves the text-link path intact. The count is recorded in `meta.json` as `stages.search.annotationsHarvested`.
 
-`intelli_search` numbers its rendered Sources list so that a marker `[k]` in the answer and entry k name the same source; the answer text is not rewritten. When the provider returns citations, entries follow the provider's citation order with duplicates kept, because the model numbers its markers by that order: a repeated source appears again at its later number as "same source as entry k". Sources named only in the answer text follow, numbered past the citations and never taking a number the answer already uses. Without provider citations, when the answer cites by number and the model's trailing Sources section numbers entries (as `1.` or `1)` followed by a link or URL), each number the section used once is kept and answer-only sources continue after the largest; a repeated or zero number is left unused, and the list carries the could-not-be-matched note described at the end of this paragraph. In every case with a numbering base the list holds up to `defaultUrls` (top 10 by default) entries, plus any higher-numbered entry the answer cites, so numbers can skip values, and a note under the list counts the numbers cited by markers with no entry, including a number in a gap of the model's own numbering. With no provider citations and no usable section number (no section, an unnumbered one, one the parser cannot read, or one whose every number is repeated or zero), the list keeps the candidate order above, numbered by position and cut at `defaultUrls`, and a note says the answer's citation markers could not be matched to numbered sources, so they may not match the list.
+See [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources) to match the answer's citation markers with entries in the Sources list.
 
 ### OpenRouter Web Search Server Tool
 
@@ -367,6 +367,10 @@ The model swap is settings-only:
 
 The model must be registered in `Pi`'s model registry, have authentication configured and support the required text operation within its context and output limits. Run `/login` to set up built-in providers, or follow the extension's own setup for extension-provided models.
 
+### Model Output Limits
+
+Research reads the model's `maxTokens` from the `Pi` registry before increasing an exhausted output budget. For a custom model without that field, `Pi` supplies 16,384. If the registry limit is missing or incorrect for the chosen model, set `maxTokens` to the provider's documented **output** limit in `models.json`: use the provider's `models` entry for a custom model or `modelOverrides` for a built-in model. A larger context window is not a larger output limit. See [recovery after budget exhaustion](RESEARCH-RESULTS.md#truncated-or-trimmed-results) before repeating the call.
+
 ### Model Selection Guidance
 
 For extraction and collation, the ideal model has:
@@ -493,16 +497,4 @@ The model retry and timeout settings apply inside `intelli_research`. The native
 
 ### Automatic llms-full.txt Discovery
 
-Sites that follow the [`llms-full.txt` convention](https://llmstxt.org) publish a single Markdown file containing their complete documentation. During the fetch stage, every domain in the search results is probed at `https://domain/llms-full.txt`. If the file exists (HTTP 200), it is downloaded raw to `sources/llms-full-*.md` for offline search with `grep` or `read`.
-
-These probes are supplementary: failures do not invalidate completed research. Each runs under a bounded timeout and honours cancellation. The pipeline awaits download completion and cleanup before returning, so this work can add latency; pressing Esc cancels it with the rest of the pipeline. Set `disableLlmsFullDiscovery: true` to skip the probes entirely.
-
-A small built-in list handles sites with non-standard paths:
-
-| Site | Path Pattern |
-|------|-------------|
-| Cloudflare Docs | `/product/llms-full.txt` |
-| Next.js | `/docs/llms-full.txt` |
-| Vite | `/llms-full.txt` (root) |
-
-No configuration is needed. The probe and download are automatic.
+Research looks for [supplementary documentation](RESEARCH-RESULTS.md#supplementary-documentation) after a successful synthesis. The probes add latency and honour cancellation. To skip them without changing page fetching or extraction, set `disableLlmsFullDiscovery` to `true` in the native settings.

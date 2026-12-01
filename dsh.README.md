@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1251%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
 
 `intelli-search` gives a coding agent a cited answer for a quick lookup, or a multi-page research report with its sources saved in the project for inspection.
 
@@ -73,6 +73,7 @@ This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. See the [operator 
 - [Inspect a saved report](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/RESEARCH-RESULTS.md): source references, missing or truncated evidence, cached files and [same-day repeats of batch members](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). The cache can contain sensitive queries and page content.
 - [Understand the engine](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/ARCHITECTURE.md): pipeline, model budgets, telemetry and estimated cost. See also the [component and licence inventory](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPONENTS.md).
 - [Check compatibility](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md), [compare search extensions](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPARISON.md) or [read the changelog](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md).
+- Operate a DeepSeek Harness profile: [installation](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md#installation), [credentials](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md#credentials) and [verification](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md#verification).
 ## Downloads
 
 Weekly package downloads, not distinct users or installations. Installing the DeepSeek Harness bundle can download both the bundle and the server. See the [chart methodology](https://github.com/Curio-Data/pi-intelli-search/blob/main/scripts/README.md#plot-downloadsmts).

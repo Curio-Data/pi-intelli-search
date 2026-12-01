@@ -1,13 +1,22 @@
 # MCP Server
 
-`@curio-data/mcp-intelli-search` serves four research tools over the Model Context Protocol (MCP) using standard input/output (stdio). The Claude Code example below covers configuration, credentials, registration and verification in one sequence. Host plugins and generic registration follow as alternatives; install only one route in a host to avoid duplicate tool sets.
+`@curio-data/mcp-intelli-search` serves four research tools over the Model Context Protocol (MCP) using standard input/output (stdio). Install only one registration per host to avoid duplicate tool sets.
 
-For a plugin installation, go directly to [Claude Code Plugin](#claude-code-plugin) or [Codex](#codex). For other hosts, see [Generic MCP Host](#generic-mcp-host) or the separate [DeepSeek Harness profile guide](DSH.md).
+## Registration Routes
+
+| Route | When to Use It |
+|---|---|
+| [Codex plugin](#codex) | Use the project working directory and built-in model defaults. Store the key through standard-input setup. |
+| [Claude Code plugin](#claude-code-plugin) | Install the server and research skill together. Supply the key through the plugin option and save the server configuration in the plugin data directory. |
+| [Claude Code direct registration](#claude-code) | Register the server for one project without the plugin. Select the workspace and configuration explicitly and supply the key in the launch environment. |
+| [Generic stdio host](#generic-mcp-host) | Adapt the registration to another host's format, with explicit configuration and workspace paths. |
+
+DeepSeek Harness uses a separate [profile bundle](DSH.md).
 
 ## MCP Prerequisites
 
 - [_Node.js_](https://nodejs.org/) 22 or later for the standalone package, with `node` and `npx` on `PATH`. The [DeepSeek Harness](DSH.md#installation) bundle follows that host's own floor, Node.js 24.9 or later.
-- [_Claude Code_](https://code.claude.com/docs/en/overview) installed for the example below.
+- The chosen host installed. Only the two Claude Code routes require [_Claude Code_](https://code.claude.com/docs/en/overview).
 - An [OpenRouter API key](https://openrouter.ai/keys) with credit for inference. One key covers all three model roles; charges are separate from the host subscription.
 - An existing project folder for the research cache. The server and host must be able to read the same filesystem.
 
@@ -133,18 +142,19 @@ codex plugin add intelli-search --marketplace curio-data-plugins
 After installation, open a [_Bash_](https://www.gnu.org/software/bash/) shell in the project folder whose `.search/` directory will hold research results. Store the OpenRouter key with the setup command below. The key travels through standard input, not process arguments or configuration JSON:
 
 ```bash
-read -r -s -p 'OpenRouter API key: ' OPENROUTER_API_KEY
-printf '\n'
-printf '%s\n' "$OPENROUTER_API_KEY" | \
-  npx -y --package @curio-data/mcp-intelli-search \
-  mcp-intelli-search setup
-unset OPENROUTER_API_KEY
-codex
+(
+  set +x
+  set +a
+  unset key || exit 1
+  IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
+  printf '\n'
+  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
+)
 ```
 
 Setup creates `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json` when absent and stores the key separately as `openrouter.key` with user-only permissions. Existing model and tuning selections are preserved. Setup adds a missing `apiKeyFile` selection and honours an existing custom credential path.
 
-The next tool call reads a new or replacement key without a restart when the loaded configuration selects that path. Restart after changing loaded configuration. An exported `OPENROUTER_API_KEY` remains an alternative and takes precedence over the file. Confirm that setup prints `Setup complete.` before starting or using Codex.
+The next tool call reads a new or replacement key without a restart when the loaded configuration selects that path. Restart after changing loaded configuration. An exported `OPENROUTER_API_KEY` remains an alternative and takes precedence over the file. When setup prints `Setup complete.`, run `codex` from the project directory.
 
 The plugin starts with `--host codex`, uses the Codex working root as its workspace and needs no path or credential exports. Legacy `INTELLI_SEARCH_CONFIG` and `INTELLI_SEARCH_WORKSPACE` exports are ignored in this mode; explicit command-line selections remain available. A home or filesystem-root working directory produces an actionable `WORKSPACE` tool error instead of an accidental shared cache; restart Codex from the project or with `--cd <project>`. Its four tools appear even before setup. A missing key produces an actionable `CONFIGURATION` tool error rather than a server startup failure. Customise the per-user `config.json` to override the documented default models or tuning, then restart Codex.
 
@@ -261,7 +271,7 @@ Unspecified tuning comes from the canonical [shared defaults](../src/core/defaul
 | `cacheDir` | `.search`: workspace-relative cache directory | Nonempty relative directory, without absolute paths, backslashes or traversal components |
 | `browserFingerprint` | `chrome_145`: browser signature for fetching | `chrome_145`, the verified shared profile |
 | `disableTelemetry` | `false`: write local telemetry, including batch entries' browsing history in `stages.fetch.urls`; `true` suppresses `meta.json` and `batch-meta.json`, not the cache or manifest | Boolean |
-| `disableLlmsFullDiscovery` | `false`: probe for supplementary documentation; `true` skips probes and downloads | Boolean |
+| `disableLlmsFullDiscovery` | `false`: probe for [supplementary documentation](RESEARCH-RESULTS.md#supplementary-documentation) after synthesis; `true` skips these downloads | Boolean |
 | `searchWebSearch` | Disabled; engine `auto`, `maxResults: 8`, reasoning `minimal`. Enables the search server tool when configured | Validated block described below; replaces the entire shared default block |
 
 For a constrained account, merge this fragment into the server configuration. It limits a batch to five entries, runs at most two entries at once and shares two extraction slots across them. `maxUrls` applies per entry in both modes.
@@ -371,4 +381,6 @@ Every startup failure is diagnostic-only and lands on standard error; standard o
 - Standalone fetch assets are verified on _Linux_ x86-64 only; _macOS_ and _Windows_ are not verified.
 - For DeepSeek Harness, the matrix keeps four classes apart: credential-free local-bundle checks on dsh `0.2.2-rc.1` and `0.2.2-rc.5`; the pre-bootstrap launcher check, in which a packed bundle launched the public server on `0.2.2-rc.1`; installation by name of the public 0.25.0 packages, with cold discovery, removal and reinstallation, on `0.2.2-rc.1` without an inference call; and credentialed local-bundle search and research on `0.2.2-rc.1` only. See [DeepSeek Harness Evidence and Limits](COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
 
-For the standalone MCP server and host plugins, including exact tested versions of _Claude Code_, _Codex_, DeepSeek Harness, Node.js and the MCP SDK, see [docs/COMPATIBILITY.md](COMPATIBILITY.md).
+For the standalone MCP server and host plugins, including exact tested versions of _Claude Code_, _Codex_, DeepSeek Harness, Node.js and the MCP SDK, see [Compatibility](COMPATIBILITY.md).
+
+After the first lookup, [use the research tools](USAGE.md) or [inspect a saved report](RESEARCH-RESULTS.md).

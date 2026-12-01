@@ -182,9 +182,17 @@ it("the documented setup keeps the entered key off the environment and preserves
 IFS= read -r supplied && [[ $supplied == dummy-input ]] || exit 82
 exit "$STUB_STATUS"
 `, { mode: 0o700 });
-    for (const expected of [0, 37]) {
+    const codexPages = ["README.md", "docs/MCP.md", "guidance/setup-codex.md"];
+    const codexBlocks = codexPages.map((file) => {
+      const page = readFileSync(join(REPO_ROOT, file), "utf8");
+      const setup = extractFences(page).find((block) => block.info === "bash" && block.lines.some((line) => line.endsWith("mcp-intelli-search setup")));
+      assert.ok(setup, `missing Codex setup in ${file}`);
+      return setup.lines.join("\n");
+    });
+    assert.equal(new Set(codexBlocks).size, 1, "all three Codex entry points use the same setup procedure");
+    for (const script of [fence.lines.join("\n"), codexBlocks[0]]) for (const expected of [0, 37]) {
       const result = spawnSync("/bin/bash", ["-c", [
-        "set -ax", fence.lines.join("\n"), "status=$?", "set +x",
+        "set -ax", script, "status=$?", "set +x",
         "[[ $key == previous-variable && $OPENROUTER_API_KEY == previous ]] || exit 83",
         'exit "$status"',
       ].join("\n")], {

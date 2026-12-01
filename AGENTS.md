@@ -338,12 +338,18 @@ skills/
     └── SKILL.md              # Agent-facing skill guide
 
 docs/
+├── PI.md                     # Install and verify the native Pi extension
+├── PI-CONFIGURATION.md       # Choose models and tune native extension settings
+├── MCP.md                    # Connect and configure the standalone server for an MCP host
+├── DSH.md                    # Install and troubleshoot the plugin in a DeepSeek Harness profile
+├── USAGE.md                  # Choose a research tool and supply its arguments
+├── RESEARCH-RESULTS.md       # Interpret report evidence and diagnostics; locate cached files
 ├── ARCHITECTURE.md           # Detailed pipeline and design decisions
 ├── BENCHMARKS.md             # Extract/collate model benchmark: methodology, harness, recorded results
 ├── COMPONENTS.md             # Third-party dependency attribution
 ├── COMPARISON.md             # Search-comparison evidence page
 ├── COMPATIBILITY.md          # Host-version compatibility matrix and evidence classes
-└── images/                   # README and gallery artwork plus generated chart SVGs
+└── images/                   # README, Architecture and package gallery artwork; generated download charts
 
 scripts/
 ├── analyze-sessions.sh       # Aggregate meta.json telemetry sidecars across sessions
@@ -499,7 +505,7 @@ Each page gets dual-fetched:
 2. Markdown variant (`Accept: text/Markdown` header, or `<link rel="alternate">` discovery).
 3. Quality comparison (score on code blocks, headings, tables. Penalise nav chrome).
 
-After extraction, every unique domain in the results is probed for `llms-full.txt` documentation files. Built-in mappings resolve non-standard paths for [Cloudflare](https://developers.cloudflare.com) (product-scoped), [Next.js](https://nextjs.org), and [Vite](https://vite.dev). All other domains use the standard `/llms-full.txt` convention. Discovered files are stored raw in `sources/`. Set `disableLlmsFullDiscovery: true` to opt out.
+After successful synthesis, research probes one URL per distinct hostname among the successfully fetched pages for [supplementary documentation](docs/RESEARCH-RESULTS.md#supplementary-documentation). Built-in mappings resolve non-standard paths for [Cloudflare](https://developers.cloudflare.com) (product-scoped), [Next.js](https://nextjs.org), and [Vite](https://vite.dev). All other domains use the standard `/llms-full.txt` convention. Discovered files are stored raw in `sources/`. Set `disableLlmsFullDiscovery: true` to opt out.
 
 ### Settings
 
