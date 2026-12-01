@@ -8,13 +8,13 @@ Benchmark numbers are canonical to this file. When a new model is benchmarked, a
 
 ## Purpose
 
-The extract and collate stages dominate per-run cost and determine report quality. Choosing a model trades off extraction verbosity, collation evidence handling (stated ranking methodology, caveats for low-evidence claims and compatibility warnings), latency, and price. The benchmark runs the identical research request through competing models and records what changes.
+The extract and collate stages dominate per-run cost and determine report quality. Choosing a model trades off extraction verbosity, collation evidence handling (stated ranking methodology, caveats for low-evidence claims and compatibility warnings), latency, and price. The harness asks for the same research request with each model. The actual calls and the pages returned by live search can differ.
 
 ## Methodology
 
 ### Harness
 
-The harness writes an owner-only `auth.json` holding provider credentials into each run's agent directory, under a base directory it creates owner-only: `.tmp/bench-<stamp>` in the repository by default, or `BENCH_BASE_DIR`. Keep that base on encrypted storage.
+The harness writes an owner-only `auth.json` holding provider credentials into each run's agent directory, under a base directory it creates owner-only: `.tmp/bench-<stamp>` in the repository by default, or `BENCH_BASE_DIR`. Use a new base on encrypted storage for each invocation. The script does not clear an existing directory, so an earlier result could be mistaken for a new one.
 
 Run [`scripts/benchmark-models.sh`](../scripts/benchmark-models.sh) from the repo root:
 
@@ -25,12 +25,14 @@ scripts/benchmark-models.sh google/gemini-3.8-flash minimax/minimax-m3
 
 Per model, the harness:
 
-1. Creates a fresh isolated agent directory and working directory (the `Pi` settings cache is per-process and only invalidated on `session_start`, so a benchmark cannot override models mid-session; every run gets a fresh process).
+1. Creates separate agent and working directories for each model label under the selected base.
 2. Writes `settings.json` with search pinned to [_Perplexity Sonar_](https://docs.perplexity.ai) and the benchmarked model as both `extractModel` and `collateModel`. `defaultUrls` and `maxUrls` are pinned to the same value so a missing `maxUrls` in the tool call clamps identically.
-3. Starts headless `pi` with `PI_CODING_AGENT_DIR` pointed at the isolated directory, loading `dist/index.js`, with the tool-call parameters pinned verbatim in the prompt.
+3. Starts headless `pi` with `PI_CODING_AGENT_DIR` pointed at the isolated directory, loading `dist/index.js`, and asks the agent to make one research call with the stated parameters.
 4. Prints the run's telemetry row from the `meta.json` sidecar (duration, links, fetch outcomes, extraction chars in/out, collation chars).
 
-Only the extract and collate models vary within a series; each recorded series names its loop model. The default loop model is `qwen-token-plan/qwen3.8-max` when an API key for it exists, else `openrouter/google/gemini-3.8-flash`; `BENCH_LOOP_MODEL` overrides it and must name an API-key login. The baseline series ran on `google/gemini-3.8-flash`; the four later 2026-09-07 series ran on `kimi-coding/k3`. Rerunning on that loop needs `BENCH_LOOP_MODEL=kimi-coding/k3` and an API-key `kimi-coding` login, because the harness refuses an OAuth login.
+Only the configured extraction and collation model selections change within a series; the actual pages and responses can vary. For the host agent, each recorded series names its loop model. The default loop model is `qwen-token-plan/qwen3.8-max` when an API key for it exists, else `openrouter/google/gemini-3.8-flash`; `BENCH_LOOP_MODEL` overrides it and must name an API-key login. The baseline series ran on `google/gemini-3.8-flash`; the four later 2026-09-07 series ran on `kimi-coding/k3`. Rerunning on that loop needs `BENCH_LOOP_MODEL=kimi-coding/k3` and an API-key `kimi-coding` login, because the harness refuses an OAuth login.
+
+The [recorded results](#recorded-results) use the measurements available at the time. Equal input character counts do not establish that the pages were byte-identical. Differences in elapsed time alone do not identify a serving route as their cause.
 
 ### Fixed Stimulus
 
@@ -38,17 +40,16 @@ The default query, `focusPrompt`, and `maxUrls` equal the 2026-09-07 baseline, p
 
 ### Parameter Fidelity
 
-The headless agent, not the harness, composes the tool call. Two checks verify fidelity:
+The headless agent composes the tool call. The harness stops retrying when it finds a cache directory, warns on a `query.txt` mismatch and prints counters from `meta.json`. A printed row alone does not establish that the call completed.
 
-- **Query:** the cache directory slug is derived from the query hash. An identical query string produces an identical slug; all baseline runs share the slug `2026-09-07-top-10-most-popular-svelte-42d696`, and `query.txt` must equal the pinned query.
-- **`focusPrompt`:** not cryptographically verifiable from artefacts. The prompt pins it verbatim and every extraction's content should reflect its terms (popularity metrics, star counts, Svelte 5 relevance). Treat focus fidelity as strong-but-inferred.
+Before recording a result, confirm that it belongs to this invocation, that `query.txt` matches the requested query and that the sidecar records a completed outcome, a successful fetch and nonempty synthesis. The duration is the research duration, not elapsed time for the whole headless process. The harness does not capture the actual tool arguments: it cannot confirm the exact `focusPrompt`, domain list or explicit `maxUrls`. Equal page-budget settings still give the same cap if the agent omits `maxUrls`.
 
 ### Confounds and Limitations
 
 - **Search Nondeterminism:** The search stage is a live Sonar call; identical queries return different link sets run to run. Corpus quality differences are entangled with model differences. Match the full source URL (uniform resource locator) in the captured headers before comparing extractions, then verify identical captured input content before attributing differences solely to the model. Numbered files encode position and hostname, not the full URL (`src/core/cache.ts`). A shared URL alone supports a same-source comparison with remaining content confounds.
 - **Agent-Loop Fidelity:** Verify query fidelity through the cache slug and `query.txt`, not the loop's self-report or exit status. During the 2026-09-07 series (extension builds 0.13.0 and 0.14.0), print-mode runs emitted `functions.intelli_research:0{...}` as prose instead of a native tool-call block, exited 0 and never ran the pipeline. The exact `Pi` version for that incident is not recorded here; this is a historical diagnosis, not a claim about current hosts.
   - **Recorded Streaming Diagnosis:** The incident record attributes the leak to loss of the `zaiToolStream` compatibility flag for zai glm models on catalogue restore and `models.json` round-trip paths. It records a 4-hour remote-catalogue refresh interval and extension-triggered refreshes, and a reproduction with a catalogue-cache restore (257K bytes) without the extension loaded. `kimi-coding/k3` avoided that observed flag-loss failure; this does not establish immunity to other loop failures.
-  - **Recorded Startup Diagnosis:** A `models.json` providers block caused slash-form `defaultModel` resolution to select an OpenRouter fallback. The harness uses split `defaultProvider` and `defaultModel` settings and retries exit-0 runs without a cache entry; the loop-model default is given under Harness. The configuration-recipes runner also applies the retry guard.
+  - **Recorded Startup Diagnosis:** A `models.json` providers block caused slash-form `defaultModel` resolution to select an OpenRouter fallback. The harness uses split `defaultProvider` and `defaultModel` settings and retries when it finds no cache directory, regardless of exit status; the loop-model default is given under Harness. The configuration-recipes runner also applies the retry guard.
 - **Run Adjacency:** Back-to-back runs share more links than runs hours apart; Sonar's index drifts on an hours scale. Interleave models (A, B, A, B) rather than blocking them when comparing more than two.
 - **Task Scope:** Results are for the Svelte user interface (UI) libraries query; other domains may rank differently.
 - **Cache Suggest:** The judge runs only with a populated cache index. Fresh benchmark working directories have no prior entries, so the stage makes no judge call in these runs.
@@ -167,8 +168,8 @@ scripts/benchmark-models.sh <openrouter/model-id> [<openrouter/model-id> ...]
 Protocol:
 
 1. Include at least one already-recorded model in the same sitting (a repeatability anchor and a drift check against the recorded rows).
-2. Interleave models rather than running them in blocks, so Sonar index drift lands evenly.
-3. Two runs per model minimum; the recorded deltas that matter (verbosity, evidence handling, head-of-list stability) reproduce on the second run, while corpus-driven tail churn does not.
+2. Interleave models rather than running them in blocks, to reduce confounding from changes in live search results. Interleaving does not match the page content.
+3. Run each model at least twice and record whether differences in verbosity, evidence handling and leading ranks recur. Repetition checks stability without holding the live pages fixed.
 4. Append rows and findings to this file. Record the extension version and date; keep historical rows untouched.
 5. Match full source URLs across runs (for example the dev.to roundups and adminlte.io appear in most baseline runs). Verify identical captured input content before treating extraction differences as pure model effects; file numbers and hostnames alone do not establish a match.
 

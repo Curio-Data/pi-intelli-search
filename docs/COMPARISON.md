@@ -1,6 +1,6 @@
 # Comparison With Other Search Tools
 
-This document compares `intelli-search` against other web search and fetch extensions in the `Pi` ecosystem, and against the built-in web tools of a host agent. Each tool takes a different approach to search, fetch, extraction, and persistence.
+Some `Pi` extensions return links or page text for the agent to read. Others process that text before returning it. The comparison below follows the work from search to the material available after the session ends.
 
 ## Scope
 
@@ -8,9 +8,7 @@ This section covers the extension comparison. The [Host-Native Web Search](#host
 
 Competitor capabilities and adoption figures are a May 2026 snapshot of seven extensions listed on `pi.dev/packages` or installed from _GitHub_. This is not a current ecosystem census. Monthly download counts (where available) are sourced from `pi.dev/packages` at that snapshot date. The `intelli-search` descriptions include repository features checked on 2026-10-05; token-price figures retain their recorded September 2026 basis. The [Cost Estimate](ARCHITECTURE.md#cost-estimate) section is canonical for the current default estimate.
 
-Download counts do not reflect quality or suitability for any specific task. They are included only to show why these particular extensions were chosen for comparison: the six with the most community adoption, plus `intelli-search`.
-
-Extensions not listed on `pi.dev/packages` or installed via `pi install git:` are not captured in download counts.
+The table includes six alternatives to `intelli-search`. Only four have recorded monthly download counts; these counts do not rank the full set by adoption or suitability.
 
 ## Extensions Compared
 
@@ -77,7 +75,7 @@ How each extension retrieves and processes HTML and other page content. TLS mean
 
 `intelli-search` and `pi-smart-fetch` both use browser-grade TLS fingerprinting (via [_wreq-js_](https://github.com/sqdshguy/wreq-js)) and [_Defuddle_](https://github.com/kepano/defuddle) for HTML cleaning. `intelli-search` goes further by also fetching the Markdown variant (when available) and comparing both for quality.
 
-Server-rendered Markdown is not guaranteed to be clean. For example, fetching `https://developers.cloudflare.com/d1/` with `Accept: text/markdown` returns 3,696 chars of content that includes JavaScript Object Notation for Linked Data (JSON-LD) BreadcrumbList schema data, extra Schema.org markup, and community promotion links. Defuddle extraction of the same page strips these artefacts, producing 3,047 chars of cleaner content. The quality comparison catches this and picks the better version automatically.
+In the original Cloudflare D1 example, the negotiated Markdown response contained 3,696 characters, including structured metadata and promotional links. The Defuddle extraction of the HTML contained 3,047 characters without that material. The example illustrates why the engine scores both available versions rather than assuming Markdown contains less noise. The score does not measure factual accuracy.
 
 ## Extraction
 
@@ -85,7 +83,7 @@ What happens to page content after fetching, before it reaches the agent.
 
 | Extension | Per-Page LLM Extraction | Targets Query Relevance | Handles Code Blocks |
 | --- | :---: | :---: | :---: |
-| `intelli-search` | **Yes**: configurable model, default MiniMax M3 via OpenRouter | **Yes**: guided by `focusPrompt` | **Yes**: preserved verbatim |
+| `intelli-search` | **Yes**: configurable model, default MiniMax M3 via OpenRouter | **Yes**: guided by `focusPrompt` | Prompt requests verbatim code |
 | **pi-web-providers** | No | No | No |
 | **pi-web-access** | Partial (Gemini for blocked pages, video descriptions) | No | No |
 | **pi-smart-fetch** | No | No | No |
@@ -107,7 +105,7 @@ What happens after individual pages are processed, to synthesise findings.
 
 | Extension | Cross-Source Deduplication | Inconsistency Detection | Source Attribution |
 | --- | :---: | :---: | :---: |
-| `intelli-search` | **Yes**: LLM-powered | **Yes**: conflicting claims flagged | **Yes**: sources cited with type and currentness |
+| `intelli-search` | **Yes**: LLM-powered | Prompt asks for conflicting claims | Generated inventory identifies sources and saved evidence |
 | **pi-web-providers** | No | No | No |
 | **pi-web-access** | No | No | No |
 | **pi-smart-fetch** | No | No | No |
@@ -117,7 +115,7 @@ What happens after individual pages are processed, to synthesise findings.
 
 ### Collation: Key Difference
 
-`intelli-search` is the only extension among those compared with a collation stage. The collation LLM sees all per-page extractions and produces a single synthesised summary. It deduplicates overlapping information, flags conflicting claims from different sources, and preserves URLs for attribution. Without this, the agent has to do this work itself, consuming context and reasoning tokens for mechanical synthesis.
+`intelli-search` is the only extension among those compared with a collation stage. The model receives the extraction text that fits the input budget and is asked to combine overlapping material and identify conflicting claims. The engine validates references against the supplied evidence; it does not independently verify the claims or compare snippets with the originals.
 
 Like extraction, the collation model is configurable. Swap it via `collateModel` in the `pi-intelli-search` settings namespace to use another registered, authenticated text model with suitable context and capabilities.
 
@@ -127,7 +125,7 @@ What happens to results after the session ends.
 
 | Extension | Persistent Cache | Cache Format | Offline Reuse | Cache Suggest |
 | --- | :---: | --- | :---: | :---: |
-| `intelli-search` | **Yes** | `.search/<date>-<slug>-<hash>/` with `report.md`, `query.txt`, `extractions/`, `sources/`, `.index.json` | **Yes**: full pages and extractions preserved | **Yes**: LLM judge finds related previous searches |
+| `intelli-search` | **Yes** | `.search/<date>-<slug>-<hash>/` with `report.md`, `query.txt`, `extractions/`, `sources/`; index at `.search/.index.json` | **Yes**: full pages and extractions preserved | **Yes**: LLM judge finds related previous searches |
 | **pi-web-providers** | In-memory only | N/A | No | No |
 | **pi-web-access** | Per-session (GitHub repos, search results) | Filesystem + response IDs | No | No |
 | **pi-smart-fetch** | No | N/A | No | No |

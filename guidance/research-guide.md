@@ -106,9 +106,9 @@ When several questions are known before research starts, pass `queries` instead 
 
 For separate deliverables, for example a backup note and a path-handling note, use `batchMode="independent"` with `queries=[{query:"SQLite online backup", focusPrompt:"Identify consistency guarantees."}, {query:"Python pure paths", focusPrompt:"List operations that do not touch the filesystem."}]`.
 
-Read the completion count in the first line, and in a merged report the Per-Query Reports list, before assuming full coverage. Open a saved failure report or a capped member's report, then follow up on the missing question only. `[S1]` refers to the inventory of the report that cites it, not to the first source of every member.
+Read the completion count in the first line, and in a merged report the Per-Query Reports list, before assuming full coverage. Open a saved failure report or a capped member's report, then follow up on the missing question only. `[S1]` refers to the inventory of the report that cites it, not to the first source of every member. A member can list an extraction omitted from its model input. The merge model reads member summaries, while its reference check uses the full member extractions. To verify a merged claim, open the listed member's extraction.
 
-If fewer than two entries complete, or the merge is skipped or fails, use the returned per-query sections and the stated reason rather than assuming the answers were reconciled. If no entry completes, read each section's outcome before retrying; the call returns an error, with each entry's reason, only when every entry raised an error.
+If the merge is skipped or fails, use the per-query sections. If every entry raised an error, the call instead lists the individual reasons. To retain a batch before repeating a member query on the same UTC date, copy the batch and its member folders. The paths in the copied report still name the original cache files.
 
 ### Other Parameters
 
@@ -117,11 +117,13 @@ If fewer than two entries complete, or the merge is skipped or fails, use the re
 
 ### When Search Results Mix Source Types
 
-The pipeline automatically adapts extraction to source type:
+The extraction prompt asks the model to retain different details according to the source:
 
-- **Official Docs or API Reference:** Preserves exact signatures, types and version annotations.
-- **Blog Posts or Tutorials:** Captures practical patterns, gotchas, real-world examples.
-- **Forums (Reddit, Discourse, StackOverflow):** Captures the problem, accepted solution, caveats. Discards tangents.
+- **Official documentation or API reference:** exact signatures, types and version notes.
+- **Blog posts or tutorials:** practical examples and caveats.
+- **Forum threads:** the problem, proposed fix and qualifications.
+
+Check code against the original page when exact syntax matters.
 
 The collation instruction tells the model to flag contradictions and prefer sources in this order:
 
@@ -144,7 +146,9 @@ For a different focus per URL (for example, comparing alternatives side by side)
 
 Example: researching "KV vs Durable Objects". Extract KV pages with `focusPrompt="Extract KV read/write patterns, consistency model, and latency characteristics"`. Extract Durable Objects pages with `focusPrompt="Extract the consistency guarantees, transaction API, and single-computer model"`.
 
-When constructing a collation item from an extraction result, use the original `url` and `title`, plus `status: "success"`. Set `extraction` to the text below the result's `### Extraction:` heading, without the extraction-limit warning that can end it (also `details.extraction`). Set `sourceType` from the first line of that text, checking in this order: a line containing `official doc` is `official docs`, `api reference` is `API reference`, `tutorial` is `tutorial`, `blog` is `blog post`, and `forum` or `stackoverflow` is `forum`, ignoring case; any other line is `unknown` (also `details.sourceType`). Set `truncated: true` when the result ends with the warning that extraction output reached `extractionMaxTokens` (also `details.truncated`). If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Do not forward the entire extraction `details` object: its `currentness` field is not a collation input.
+When constructing a collation item from an extraction result, use the original `url` and `title`, plus `status: "success"`. If the host exposes `details`, copy `extraction`, `sourceType` and, when present, `truncated`. For a URL inferred from search text, also set `inferred: true`.
+
+When only text is visible, set `extraction` to the text below the result's `### Extraction:` heading, without the extraction-limit warning that can end it (also `details.extraction`). Set `sourceType` from the first line of that text, checking in this order: a line containing `official doc` is `official docs`, `api reference` is `API reference`, `tutorial` is `tutorial`, `blog` is `blog post`, and `forum` or `stackoverflow` is `forum`, ignoring case; any other line is `unknown` (also `details.sourceType`). Set `truncated: true` when the result ends with the warning that extraction output reached `extractionMaxTokens` (also `details.truncated`). If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Do not forward the entire extraction `details` object: its `currentness` field is not a collation input.
 
 ## Evidence and Provenance
 
@@ -156,7 +160,7 @@ Manual `{{TOOL_COLLATE}}` treats its inputs as caller-supplied evidence. Supply 
 
 The `{{TOOL_RESEARCH}}` result already contains a concise deduplicated summary. Use it directly. Do not read cache files unless the summary is insufficient for the task.
 
-Before repeating a query whose report must be retained, copy the report elsewhere. A successful repeat on the same Coordinated Universal Time (UTC) date attempts to archive the previous run's artefacts to a numbered sibling folder (`<slug>.1`, then `.2` and so on) before writing fresh results. Archiving is best-effort: a failure is logged and the new run can replace the canonical files in place, leaving an incomplete archive. A degraded repeat preserves an earlier successful report and records the failed attempt in telemetry when enabled. An `extraction-failed` or `collate-failed` repeat replaces only an earlier failure report, archiving it first; the other degraded exits leave any report in place. The numbered siblings are a same-day safety measure, not a retention guarantee.
+Before repeating a query whose evidence must be retained, copy the whole run folder. Read the named files under the copied `sources/` or `extractions/`, not at the original paths. A successful repeat on the same Coordinated Universal Time (UTC) date attempts to archive the previous run's artefacts to a numbered sibling folder (`<slug>.1`, then `.2` and so on) before writing fresh results. Archiving is best-effort: a failure is logged and the new run can replace the canonical files in place, leaving an incomplete archive. A degraded repeat preserves an earlier successful report and records the failed attempt in telemetry when enabled. An `extraction-failed` or `collate-failed` repeat replaces only an earlier failure report, archiving it first; the other degraded exits leave any report in place. The numbered siblings are a same-day safety measure, not a retention guarantee.
 
 The result also includes a `📚 Related cached searches` section when semantically similar previous searches exist in the workspace cache. These are discovered by a model judge that compares the current query against the cache index. The related searches are:
 
@@ -177,7 +181,14 @@ A completed result can still have missing evidence. Check the **Failed Sources**
 
 A truncation warning means generation stopped at the stage's output cap, shown by finish reason `length` or reported usage at the cap; it does not prove exactly where text stopped. Without either signal, the absence of a warning does not establish completeness. Do not present a warned-about extraction or synthesis as complete evidence.
 
-For a budget-exhaustion diagnostic, review the matching extraction or collation token cap with the maintainer rather than retrying unchanged. The cap can include reasoning tokens, and lowering reasoning effort is not a guaranteed remedy. A standalone extraction that reached its cap ends with an extraction-limit warning (also `details.truncated`); carry it into manual collation as `truncated: true`. Pass `inferred: true` for a source listed under Inferred Assets or marked `(inferred from text, not a citation)` by `{{TOOL_SEARCH}}`. An `extraction-failed` result names the folder in its **Cache** line (also `details.cachePath`), where every fetched page is saved under `sources/`, and its **Failed Sources** list gives each saved page's path and why its extraction failed; read the matching page, or pass it to `{{TOOL_EXTRACT}}`, instead of repeating the research. An all-fetch-failed result returns the search summary and up to ten failed URLs with their reasons. A `collate-failed` result names a cached report that lists the saved extractions, which can be read instead of repeating the research. Either failure outcome can instead state that a same-day successful report for the query was preserved and name its folder in the failure message (also `details.preservedCachePath`). This run's pages and extractions were not saved. Its outcome, when telemetry is enabled, and any synthesis rejected by source validation are saved in a separate `attempts/attempt-*` folder beneath the preserved report; a rejected synthesis is named in the result, is kept for diagnosis only and is not accepted evidence. A preserved `extraction-failed` result lists up to ten failed pages with their reasons inline; a preserved `collate-failed` result gives the collation failure reason. A truncation warning on the synthesis means every budget attempt was truncated, or no completed attempt passed source validation; the warning names the cap of the response used. A failed cache judge does not invalidate completed research, and no related-search suggestions do not establish that no relevant cache exists.
+Before repeating a billed call, check what this attempt saved:
+
+- **Earlier report preserved:** this attempt saved no pages or extractions. Use the current failure message for diagnosis and the preserved report (`details.preservedCachePath`) only as earlier evidence. Look under `attempts/attempt-*` for any attempt telemetry or rejected synthesis; a rejected synthesis is not evidence.
+- **No links or all fetches failed:** use the search answer. When all fetches failed the result also lists up to ten failed URLs and their reasons. There is no new report.
+- **Extraction failed with a new report:** follow the **Cache** line (`details.cachePath`) and the saved page path under **Failed Sources**. Read the page or pass its content to `{{TOOL_EXTRACT}}`.
+- **Collation failed with a new report:** open the failure report and read the saved extractions it lists.
+
+For budget exhaustion, review the affected stage's token cap with the maintainer. Reasoning can consume that cap. A synthesis truncation warning names the cap of the selected response; no completed candidate passed validation. A failed cache judge does not invalidate completed research, and a lack of suggestions does not establish that no related report exists.
 
 ### Inferred Assets
 
@@ -232,11 +243,11 @@ This is also why `focusPrompt` matters. It tells the extraction model what to ke
 
 ## Failure Modes
 
-- **Startup Failures:** Absent path selections and unusable workspaces still fail before serving. Cache safety is checked when valid configuration becomes available: at startup for a loadable file, or on a tool call after file recovery. Correct the diagnostic and restart the host. `--check-config` remains strict and exits with status `1` for invalid configuration or workspace selections.
+- **Startup Failures:** Missing generic path selections and non-absolute or unreadable workspace directories can prevent tool discovery. A `WORKSPACE` error returned by a tool is different: if Codex or DeepSeek Harness started in the home or filesystem root, restart from a project directory. Cache safety is checked when valid configuration becomes available: at startup for a loadable file, or on a tool call after file recovery. Correct the diagnostic and restart the host. `--check-config` remains strict and exits with status `1` for invalid configuration or workspace selections.
 - **Configuration Errors** (`CONFIGURATION`, `WORKSPACE`): a tool call found incomplete setup. For a missing, unreadable or invalid selected file, repair the named file and call again; the server rereads it on each call until it loads. JSON syntax diagnostics give a location without echoing the file. After a successful load, configuration changes need a restart. Environment credentials are captured at startup and require a restart; a configured credential file is reread on each call. These preflight errors incur no inference charges.
 - **Provider Errors** (`PROVIDER`): the provider rejected or broke the call. Check credentials or permissions for `401`/`403`, and account credits for ordinary `402` credit exhaustion. The adapter treats a `402` with a valid Retry-After header as transient budget pressure and retries it under the configured bounded policy, like rate limits (`429`) and server errors (`5xx`). If transient failures persist after those attempts, wait before a manual retry rather than changing credentials.
 - **Invalid Arguments** (`INVALID_ARGUMENTS`): the call parameters failed validation. Correct the arguments; do not retry unchanged.
 - **Operation Failures** (`OPERATION`): a stage failed after validation. Read the diagnostic before repeating paid work. For an exhausted output budget or a provenance failure, correct the cause rather than retrying unchanged. Report persistent failures with the stage and bounded diagnostic, without credentials.
 - **Cancelled** (`CANCELLED`): the client cancelled the call. Do not retry automatically.
-- **Degraded Research** (`no-links`, `fetch-failed`, `extraction-failed`, `collate-failed`): the result is still returned with what succeeded. Check the summary and decide whether a narrower query or a retry is warranted. For `extraction-failed`, read the saved page that matches the question from `sources/`; for `collate-failed`, read the saved extractions listed in the report. Do either before repeating the research.
+- **Degraded Research** (`no-links`, `fetch-failed`, `extraction-failed`, `collate-failed`): the result is still returned with what succeeded. Check the summary and decide whether a narrower query or a retry is warranted. If this attempt wrote a report, inspect its saved pages or extractions before repeating the research. If it preserved an earlier report, do not treat those files as evidence from this attempt.
 - **Busy:** the eight-request queue is already full. Wait for an earlier call to finish before submitting another.

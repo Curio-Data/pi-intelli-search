@@ -2,18 +2,18 @@
 
 ## Tools
 
-The native extension and the MCP server expose the same four operations. Start with `intelli_search` for factual questions, latest versions and release dates; use `intelli_research` for multi-page comparisons, detailed analysis or an evidence gap that search leaves unresolved. The names below are native `Pi` tool names and MCP server tool names; MCP hosts add their own callable-name prefixes. Use the names exposed by the host.
+The native extension and the Model Context Protocol (MCP) server expose the same four operations. Start with `intelli_search` for factual questions, latest versions and release dates; use `intelli_research` for multi-page comparisons, detailed analysis or an evidence gap that search leaves unresolved. The names below are native `Pi` tool names and MCP server tool names; MCP hosts add their own callable-name prefixes. Use the names exposed by the host.
 
 | Tool               | Description                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `intelli_search`   | Search the web and return a concise answer with a source list numbered to the answer's citation markers where they can be matched (see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources)). |
-| `intelli_extract`  | Extract query-relevant content from a web page, preserving code and technical detail verbatim.      |
+| `intelli_extract`  | Extract relevant passages from supplied page text. The model is asked to retain exact code, signatures and version details.      |
 | `intelli_collate`  | Deduplicate and synthesise multiple extractions into a summary. Writes cache.                       |
 | `intelli_research` | Search, fetch, extract, collate and cache multi-page research in one call.                        |
 
-Use `query` for a single question. For two or more distinct questions known at launch, pass `queries` instead, with `batchMode: "independent"` for a separate answer per question or `batchMode: "expansion"` for one report on a common topic. Each entry supplies a `query`; its `focusPrompt`, `domains` and `maxUrls` override the corresponding top-level defaults. The page cap applies per entry. An expansion needs at least two completed entries to merge, and the merge request must fit `collationInputBudgetTokens`. If the merge is skipped or fails, the result states why and gives the per-query sections instead. If no entry completes, the result gives each entry's section and outcome; the call returns an error, listing each entry's reason and the batch manifest path when it was written, only when every entry raised an error rather than ending in a degraded outcome such as `no-links`. Ask questions prompted by a finding in a later call. A merged report refers to its members' evidence by cache folder path, and a completed repeat of one of its queries on the same UTC date replaces what those paths hold; see [Same-Day Repeats of Batch Members](RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). The [native batch benchmark](BENCHMARKS.md#batch-research-on-the-native-host) compares five separate calls with one batch and shows how much main-model input went into issuing the next query.
+For research on one question, pass `query`. For distinct questions already known, pass `queries` with `batchMode: "independent"` for separate answers or `"expansion"` for a combined report. Ask a follow-up that depends on a finding in a later call.
 
-The native `intelli_research` schema declares `minimum: 1` for `maxUrls`. `Pi` 1.2.0 codemode displays this as an `@minimum` constraint. The runtime default page budget and configured upper cap remain controlled by [Settings](PI-CONFIGURATION.md#settings).
+Each batch entry supplies a `query` and can override the top-level `focusPrompt`, `domains` and `maxUrls`. The page budget applies to each question. Set `maxUrls` to at least 1; the host configuration sets the default and upper limit. See [native settings](PI-CONFIGURATION.md#settings) or [MCP tuning](MCP.md#tuning).
 
 <a id="quick-start"></a>
 ## Usage Examples
@@ -40,7 +40,7 @@ When the page text is already available, supply it directly to `intelli_extract`
 }
 ```
 
-For `intelli_collate`, keep the original query, URL and title. Copy `extraction` and `sourceType` from the successful extraction result's `details`, set `status` to `success`, and carry `truncated` through when present. For example, if the model returned the text below at its output limit, the collation arguments would be:
+For `intelli_collate`, keep the original query, URL and title. Set `status` to `success`. If the host exposes the extraction result's `details`, copy `extraction` and `sourceType`, and carry `truncated` through when present. If only text is visible, copy the body under `### Extraction:` without its trailing output-limit warning. Use the first line to identify `sourceType` as described in the [native skill](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration); set `truncated: true` if the warning is present. For an address inferred from search text, also pass `inferred: true`. For example, if the model returned the text below at its output limit, the collation arguments would be:
 
 ```json
 {
@@ -101,11 +101,13 @@ For a request such as “Prepare separate notes on backup consistency and path h
 }
 ```
 
-For a partial batch, read the entry outcomes before relying on coverage. A successful merge lists the member reports, including a saved failure report when available. Source identifiers such as `[S1]` belong to the inventory in the report that cites them; the merged report has its own numbering.
+Read the entry outcomes before relying on coverage. An expansion needs two completed entries and a merge request that fits `collationInputBudgetTokens`. If the merge is skipped or fails, the result explains why and gives the per-query sections instead. If every entry raised an error, the call instead lists the individual errors and the manifest path if saved. A degraded result such as `no-links` is not an execution error.
+
+A successful merge lists the member reports, including a saved failure report when available. Source identifiers such as `[S1]` belong to the report that cites them. See [Evidence and Provenance](RESEARCH-RESULTS.md#evidence-and-provenance) for what the merge model sees and how its references are checked. Before repeating a member query on the same day, [retain its evidence](RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). For a measured comparison of a batch with five separate calls, see the [native benchmark](BENCHMARKS.md#batch-research-on-the-native-host).
 
 ### Deep Research
 
-Always provide a `focusPrompt`. The extraction LLM works best with specific guidance.
+Use `query` to say what to find and `focusPrompt` to say which details to keep from each page. In this example the research needs syntax and migration examples, not just a list of rune names.
 
 ```text
 intelli_research(

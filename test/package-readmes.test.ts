@@ -893,8 +893,9 @@ describe("canonical dsh operator content", () => {
     assert.ok(setup, "setup pipeline present");
     const skill = readFileSync(join(REPO_ROOT, "guidance/setup-dsh.md"), "utf8");
     const skillSetup = bashFences(skill).find((f) => f.includes("mcp-intelli-search setup"));
-    assert.equal(skillSetup?.replace("@curio-data/mcp-intelli-search@{{MCP_VERSION}}", "@curio-data/mcp-intelli-search"), setup);
-    assert.ok(setup.includes("npx -y --package @curio-data/mcp-intelli-search "));
+    const profilePackage = '"${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}"';
+    assert.equal(skillSetup?.replace("@curio-data/mcp-intelli-search@{{MCP_VERSION}}", profilePackage), setup);
+    assert.ok(setup.includes(`npx -y --package ${profilePackage} `));
     assert.doesNotMatch(setup, /OPENROUTER_API_KEY|export|codex/, "never overwrites, exports or starts another host");
     assert.match(cred, /refuses a terminal as its input/);
     assert.match(cred, /setup prints `Setup complete\.`/);
@@ -948,7 +949,7 @@ describe("canonical dsh operator content", () => {
   it("gives a credential-free configuration check, both success lines and a labelled inference request", () => {
     const verify = dshSection(dsh, "Verification");
     const check = bashFences(verify).find((f) => f.includes("--check-config"));
-    assert.equal(check, `npx -y --package @curio-data/mcp-intelli-search \\\n  mcp-intelli-search --host dsh --check-config\n`);
+    assert.equal(check, `npx -y --package "\${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \\\n  mcp-intelli-search --host dsh --check-config\n`);
     assert.match(verify, /From the project directory/);
     assert.match(verify, /It needs no key and makes no model call/);
     assert.ok(verify.includes("- `Configuration is valid.` when the per-user file loads."));

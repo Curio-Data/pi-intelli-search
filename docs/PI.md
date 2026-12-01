@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Install `Pi` >= 0.86.0 and obtain an [OpenRouter](https://openrouter.ai) account. One key covers search, extraction and collation with the default models. Other providers are supported for extraction and collation; see [Model Configuration](PI-CONFIGURATION.md#model-configuration).
+Install [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later. The default models bill one [_OpenRouter_](https://openrouter.ai) account for search, extraction and collation. A session launched with `OPENROUTER_API_KEY` set can use that key. Otherwise sign in or add the key to `Pi`'s `auth.json`:
 
 1. **Sign In With OAuth (Recommended):** run `/login openrouter` in `Pi`. On `Pi` 0.82.0 and later this performs OpenRouter OAuth Proof Key for Code Exchange (PKCE) sign-in and stores a user-controlled key automatically. No manual key paste is required.
 2. **Or add a key manually:** create one at [openrouter.ai/keys](https://openrouter.ai/keys), then edit `~/.pi/agent/auth.json`:
@@ -15,6 +15,8 @@ Install `Pi` >= 0.86.0 and obtain an [OpenRouter](https://openrouter.ai) account
   }
 }
 ```
+
+For providers other than OpenRouter, see [Model Configuration](PI-CONFIGURATION.md#model-configuration).
 
 ## Install the Extension
 
@@ -36,11 +38,13 @@ Local development:
 pi install /path/to/pi-intelli-search
 ```
 
-On first load, `Pi` shows `Added models:` followed by any missing models: on a fresh install these are `perplexity/sonar`, `perplexity/sonar-pro`, and `perplexity/sonar-pro-search`. An upgrade lists only models not already registered. A missing OpenRouter key produces a warning notification.
+At session start the extension adds any missing Sonar entries to `models.json`. In an interactive session, `Added models:` lists the entries just added. If all three were already registered, there is no addition to announce.
 
 ## Verify Installation
 
-Start `Pi` and type `/model`. Confirm that `perplexity/sonar`, `perplexity/sonar-pro`, and `perplexity/sonar-pro-search` appear in the model list. If they are missing after a manual edit, reopen `/model`: since `Pi` 0.82.0 the picker reloads `models.json` on open. Restart `Pi` only if they are still absent. Registration does not select a pipeline model; `searchModel` in settings does that.
+To check search, make one billed lookup. Start a fresh `Pi` session in the project directory and ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” Confirm that the tool ran successfully and returned a source. To check fetching, extraction and synthesis as well, run a [research example](USAGE.md#deep-research) and [inspect its report](RESEARCH-RESULTS.md).
+
+Use `/model` to investigate registration. The three entries are `perplexity/sonar`, `perplexity/sonar-pro` and `perplexity/sonar-pro-search`. After editing `models.json`, reopen the picker to refresh the list. An entry does not establish account access or select the model for research; the extension reads `searchModel` from its settings.
 
 ## Release Notes After an Update
 
@@ -62,15 +66,12 @@ No configuration is needed to get started. The defaults use OpenRouter for all s
 
 `Pi` 1.2.0 publishes the [settings schema](https://pi.dev/schemas/settings.schema.json) referenced by the optional `$schema` line. It provides editor validation and completion for host settings and permits the `pi-intelli-search` namespace without validating or completing its keys. The published [models schema](https://pi.dev/schemas/models.schema.json) accepts the Sonar registrations the extension writes.
 
-After the first lookup, [use the research tools](USAGE.md) or [inspect a saved report](RESEARCH-RESULTS.md).
-
 See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model selection, [Configuration Recipes](PI-CONFIGURATION.md#configuration-recipes) for complete examples, and [Settings](PI-CONFIGURATION.md#settings) for defaults and the full reference.
 
 ## `Pi` Extension Compatibility
 
-- **`Pi` >= 0.86.0:** Native model calls use only the `ctx.modelRegistry.streamSimple()` facade, which normalises system prompts and applies host authentication and endpoint overrides. Hosts without the facade receive an actionable upgrade error; there is no direct-provider fallback. Trusted project settings, `CONFIG_DIR_NAME` and sequential cache-writing tools remain supported. The full paced live suite passed on the merged floor-modernisation generation (2026-10-08), including research on the floor host and `Pi` 1.1.0; the [compatibility matrix](COMPATIBILITY.md#current-candidate-verification) separates local-tarball checks from registry-pin verification.
-- **`Pi` 1.2.0 Verification:** A static interface audit and targeted native and MCP-client research checks are recorded on 2026-10-13, followed by the [complete paced candidate suite](COMPATIBILITY.md#0180-candidate-verification-2026-10-13). The peer floor and model defaults are unchanged. This is local-candidate evidence, not installation of the published candidate. OpenRouter's per-key catalogue does not remove the extension's unconditional `models.json` registrations, which do not grant account access. See [audit evidence and limits](COMPATIBILITY.md#pi-120-verification-2026-10-13).
-- **`Pi` 1.6.0 Verification:** Static declaration and runtime-source audits, native and standalone deterministic tests, and targeted native and MCP-client research are recorded on 2026-11-21. The shared retry classifier adopts the host's new transient-transport patterns. The peer floor and model defaults are unchanged. This dated 2026-11-21 audit is targeted local-candidate evidence, not a complete live suite or a check of the published package. See [audit evidence and limits](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.25.0/docs/COMPATIBILITY.md#pi-160-verification-2026-11-21).
+`Pi` 0.86.0 is the minimum supported host. The extension relies on its model registry for authentication and endpoint overrides. For the versions tested and the distinction between local-package tests and published installs, see the [compatibility matrix](COMPATIBILITY.md).
+
 - User interface (UI) notifications and status indicators are guarded with `ctx.hasUI`, so the tools behave cleanly in non-interactive modes (`pi -p`, `--mode json`, remote procedure call (RPC)).
 - Page fetching honours the global `httpProxy` setting. The LLM stages already route through `Pi`'s managed HTTP clients, which apply `httpProxy` automatically.
 - Retry and timeout are owned by the shared model policy, invoked by native `callLlm()`, independently of `Pi`'s `retry.provider.maxRetries`. Native calls force SDK `maxRetries: 0`. Configured backoff and application timeout apply inside `intelli_research`; the three standalone tools retain their one-attempt, no-application-timeout behaviour.

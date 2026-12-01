@@ -7,22 +7,22 @@
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
 ![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
 
-`intelli-search` gives a coding agent a cited answer for a quick lookup, or a multi-page research report with its sources saved in the project for inspection.
+`intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the fetched pages and their extractions in the project.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Curio-Data/pi-intelli-search/main/docs/images/01.png" alt="PI-Intelli Search: a five-stage research pipeline diagram arranged in a clockwise cycle. The five labelled stages, each enclosed in a laurel-wreath medallion, are Search (top, depicted as a magnifying glass over an open book), Fetch (right, a hand retrieving a document from shelves), Extract (bottom-right, a distillation apparatus), Collate (bottom-left, stacked books and filing boxes), and Cache &amp; Suggest (left, a treasure chest with an envelope). Copper-coloured arrows connect the stages in sequence. The background is decorated with pen-and-ink botanical and scholarly motifs including quill pens, ink bottles, scrolls, globes, hourglasses, and open books." width="800" />
+  <img src="https://raw.githubusercontent.com/Curio-Data/pi-intelli-search/main/docs/images/01.png" alt="Research in five stages: search, fetch pages, extract relevant text, collate the findings, then suggest related cached reports." width="800" />
 </p>
 
 <a id="what-it-adds-over-other-extensions"></a>
 ## Features
 
-- **Choose the depth.** Get a cited answer with `intelli_search`, or use `intelli_research` to read several pages and compare what they say.
-- **Keep raw pages out of the conversation.** The engine compares HTML and Markdown versions, extracts passages relevant to the question and synthesises the findings. Give it a focus such as “keep the limits and error messages” to retain the technical detail that matters.
+- **Tool choice.** Use `intelli_search` for a fact such as a release date. Use `intelli_research` when the answer depends on what the pages themselves say.
+- **Focused extraction.** The engine compares available HTML and Markdown versions and extracts the material relevant to the question. The agent receives the synthesis without loading each page into the conversation.
 - **Check the evidence.** A research report links its source references to saved extractions and fetched pages. It identifies failed sources and distinguishes guessed addresses from citations. A matching reference makes a claim inspectable; it does not establish that the claim is true.
 - **Ask several planned questions together.** One research call can return a separate answer per question or combine related questions into one report. The [native batch benchmark](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/BENCHMARKS.md#batch-research-on-the-native-host) compares a batch with five separate calls.
 - **Revisit earlier work.** Open a report or its saved sources in the project's `.search/` directory. After fresh research, the agent can also see suggestions for related cached reports.
 
-For example, ask: **“Use `intelli_research` to check the write limits for Cloudflare Workers KV against the official documentation. Keep the thresholds and error messages.”** The agent receives a synthesis; the fetched pages remain available for checking the wording of a particular limit.
+For example, ask: **“Use `intelli_research` to check the write limits for Cloudflare Workers KV against the official documentation. Keep the thresholds and error messages.”** To check the exact wording of a limit, follow its source reference from the report to the saved page.
 ## Contents
 
 <!-- TOC:START -->
@@ -63,7 +63,7 @@ From the project directory, install into the profile the harness will start. Thi
 <a id="bundle-credentials"></a><a id="bundle-configuration"></a><a id="verify-the-bundle"></a>
 Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript release and cite the official source.” A completed call with sources verifies search through the bridge. For a persistent credential, use the [credential-file setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md#credentials). The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md) also covers configuration checks, restart, upgrade and removal.
 <a id="requirements"></a><a id="installation"></a><a id="credentials"></a><a id="workspace-and-cache"></a><a id="tools-and-timeouts"></a><a id="verification"></a><a id="removal"></a><a id="evidence-and-limits"></a>
-This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. See the [operator guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md) for detailed setup and the [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) for separate installation and inference checks.
+This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. If reading a preview from a newer checkout, use the [bundle README at the pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/plugins/dsh/README.md) for the instructions shipped with that version. See the [operator guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md) for detailed setup and the [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) for separate installation and inference checks.
 <a id="pipeline"></a><a id="cache-structure"></a><a id="compatibility"></a><a id="development"></a>
 ## Documentation
 

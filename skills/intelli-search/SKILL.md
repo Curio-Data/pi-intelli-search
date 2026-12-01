@@ -48,9 +48,9 @@ intelli_research(
 
 For separate deliverables, for example a backup note and a path-handling note, use `batchMode="independent"` with `queries=[{query:"SQLite online backup", focusPrompt:"Identify consistency guarantees."}, {query:"Python pure paths", focusPrompt:"List operations that do not touch the filesystem."}]`.
 
-Read the completion count in the first line, and in a merged report the Per-Query Reports list, before assuming full coverage. Open a saved failure report or a capped member's report, then follow up on the missing question only. `[S1]` refers to the inventory of the report that cites it, not to the first source of every member.
+Read the completion count in the first line, and in a merged report the Per-Query Reports list, before assuming full coverage. Open a saved failure report or a capped member's report, then follow up on the missing question only. `[S1]` refers to the inventory of the report that cites it, not to the first source of every member. A member can list an extraction omitted from its model input. The merge model reads member summaries, while its reference check uses the full member extractions. To verify a merged claim, open the listed member's extraction.
 
-If fewer than two entries complete, or the merge is skipped or fails, use the returned per-query sections and the stated reason rather than assuming the answers were reconciled. If no entry completes, read each section's outcome before retrying; the call returns an error, with each entry's reason, only when every entry raised an error.
+If the merge is skipped or fails, use the per-query sections. If every entry raised an error, the call instead lists the individual reasons. To retain a batch before repeating a member query on the same UTC date, copy the batch and its member folders. The paths in the copied report still name the original cache files.
 
 ### Other Parameters
 
@@ -107,10 +107,13 @@ intelli_research(
 
 ### When Search Results Mix Source Types
 
-The pipeline automatically adapts extraction to source type:
-- **Official Docs or API Reference:** Preserves exact signatures, types and version annotations.
-- **Blog Posts or Tutorials:** Captures practical patterns, gotchas, real-world examples.
-- **Forums (Reddit, Discourse, StackOverflow):** Captures the problem, accepted solution, caveats. Discards tangents.
+What the extraction prompt asks the model to retain depends on the source:
+
+- **Official documentation or API reference:** exact signatures, types and version notes.
+- **Blog posts or tutorials:** practical examples and caveats.
+- **Forum threads:** the problem, proposed fix and qualifications.
+
+Check code against the original page when exact syntax matters.
 
 The collation instruction tells the LLM to flag contradictions and prefer sources in this order:
 
@@ -133,7 +136,9 @@ For a different focus per URL (for example, comparing alternatives side-by-side)
 
 Example: researching "KV vs Durable Objects". Extract KV pages with `focusPrompt="Extract KV read/write patterns, consistency model, and latency characteristics"`. Extract Durable Objects pages with `focusPrompt="Extract the consistency guarantees, transaction API, and single-computer model"`.
 
-When constructing a collation item from an extraction result, use the original `url` and `title`, plus `status: "success"`. Set `extraction` to the text below the result's `### Extraction:` heading, without the extraction-limit warning that can end it. Set `sourceType` from the first line of that text, checking in this order: a line containing `official doc` is `official docs`, `api reference` is `API reference`, `tutorial` is `tutorial`, `blog` is `blog post`, and `forum` or `stackoverflow` is `forum`, ignoring case; any other line is `unknown`. Set `truncated: true` when the result ends with the warning that extraction output reached `extractionMaxTokens`. If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Add no other fields: the source's currentness is not a collation input.
+When constructing a collation item from an extraction result, use the original `url` and `title`, plus `status: "success"`. Set `extraction` to the text below the result's `### Extraction:` heading, without the extraction-limit warning that can end it. Set `sourceType` from the first line of that text, checking in this order: a line containing `official doc` is `official docs`, `api reference` is `API reference`, `tutorial` is `tutorial`, `blog` is `blog post`, and `forum` or `stackoverflow` is `forum`, ignoring case; any other line is `unknown`. Set `truncated: true` when the result ends with the warning that extraction output reached `extractionMaxTokens`. If the search identified the URL as inferred from text, also set `inferred: true`.
+
+If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Add no other fields: the source's currentness is not a collation input.
 
 ## Evidence and Provenance
 
@@ -162,7 +167,14 @@ A completed result can still have missing evidence. Check the **Failed Sources**
 
 A truncation warning means generation stopped at the stage's output cap, shown by finish reason `length` or reported usage at the cap; it does not prove exactly where text stopped. Without either signal, the absence of a warning does not establish completeness. Do not present a warned-about extraction or synthesis as complete evidence.
 
-For a budget-exhaustion diagnostic, review the matching extraction or collation token cap with the maintainer rather than retrying unchanged. The cap can include reasoning tokens, and lowering reasoning effort is not a guaranteed remedy. A standalone extraction that reached its cap ends with an extraction-limit warning; carry it into manual collation as `truncated: true`. Pass `inferred: true` for a source listed under Inferred Assets or marked `(inferred from text, not a citation)` by `intelli_search`. An `extraction-failed` result names the folder in its **Cache** line, where every fetched page is saved under `sources/`, and its **Failed Sources** list gives each saved page's path and why its extraction failed; read the matching page, or pass it to `intelli_extract`, instead of repeating the research. An all-fetch-failed result returns the search summary and up to ten failed URLs with their reasons. A `collate-failed` result names a cached report that lists the saved extractions, which can be read instead of repeating the research. Either failure outcome can instead state that a same-day successful report for the query was preserved and name its folder in the failure message. This run's pages and extractions were not saved. Its outcome, when telemetry is enabled, and any synthesis rejected by source validation are saved in a separate `attempts/attempt-*` folder beneath the preserved report; a rejected synthesis is named in the result, is kept for diagnosis only and is not accepted evidence. A preserved `extraction-failed` result lists up to ten failed pages with their reasons inline; a preserved `collate-failed` result gives the collation failure reason. A truncation warning on the synthesis means every budget attempt was truncated, or no completed attempt passed source validation; the warning names the cap of the response used. A failed cache judge does not invalidate completed research, and no related-search suggestions do not establish that no relevant cache exists.
+Before repeating a billed call, check what this attempt saved:
+
+- **Earlier report preserved:** this attempt saved no pages or extractions. Use the current failure message for diagnosis and the preserved report only as earlier evidence. Look under `attempts/attempt-*` for any attempt telemetry or rejected synthesis; a rejected synthesis is not evidence.
+- **No links or all fetches failed:** use the search answer. When all fetches failed the result also lists up to ten failed URLs and their reasons. There is no new report.
+- **Extraction failed with a new report:** follow the **Cache** line and the saved page path under **Failed Sources**. Read the page or pass its content to `intelli_extract`.
+- **Collation failed with a new report:** open the failure report and read the saved extractions it lists.
+
+For budget exhaustion, review the affected stage's token cap with the maintainer. Reasoning can consume that cap. A synthesis truncation warning names the cap of the selected response; no completed candidate passed validation. A failed cache judge does not invalidate completed research, and a lack of suggestions does not establish that no related report exists.
 
 ### Inferred Assets
 
@@ -174,7 +186,7 @@ A **Collation input trimmed** notice means the synthesis did not see the full te
 
 ## Follow Up from Cache
 
-The cache defaults to `.search/<date>-<slug>-<hash>/`; native `cacheDir` settings can change its root. Use the path in the result's **Cache** line, or the preserved-report path in its failure message. A completed repeat on the same Coordinated Universal Time (UTC) date attempts to archive prior artefacts to a numbered sibling of that path (the **Cache** path with `.1` appended, then `.2` and so on). Archive failure is logged and can lead to in-place replacement; interrupted rotation can leave a partial archive. A degraded repeat preserves prior successful output; an `extraction-failed` or `collate-failed` repeat archives and replaces an earlier failure report. Copy important reports elsewhere before repeating a query.
+The cache defaults to `.search/<date>-<slug>-<hash>/`; native `cacheDir` settings can change its root. Use the path in the result's **Cache** line, or the preserved-report path in its failure message. A completed repeat on the same Coordinated Universal Time (UTC) date attempts to archive prior artefacts to a numbered sibling of that path (the **Cache** path with `.1` appended, then `.2` and so on). Archive failure is logged and can lead to in-place replacement; interrupted rotation can leave a partial archive. A degraded repeat preserves prior successful output; an `extraction-failed` or `collate-failed` repeat archives and replaces an earlier failure report. To retain evidence, copy the whole run folder before repeating the query. Read the named files under the copied `sources/` or `extractions/`, not at the original paths.
 
 The following are path examples for `read`, not shell commands. List the directory first and choose an exact filename; `read` does not expand shell globs.
 
@@ -196,7 +208,7 @@ The following stages execute inside the research tool.
 
 1. **Search:** a search-grounded model (default [_Perplexity Sonar_](https://docs.perplexity.ai)) returns a synthesised answer with prose links, merged with recognised provider-supplied `url_citation` annotations recovered from the response body. Harvesting is best-effort and does not establish every source consulted. Harvested citations join the candidate URL list before page selection and the `maxUrls` cap; not every discovered source is fetched.
 2. **Fetch:** Each page is fetched and cleaned to Markdown via [_Defuddle_](https://github.com/kepano/defuddle) (strips nav, ads, sidebars).
-3. **Extract:** A configurable LLM (default [_MiniMax_](https://minimax.io) M3 via [_OpenRouter_](https://openrouter.ai)) pulls out only the content relevant to the query. A ≈50K-char page becomes ≈3-5K chars of focused extraction. Extraction adapts to source type: official docs preserve exact API signatures, blog posts capture practical patterns, forums capture accepted solutions.
+3. **Extract:** A configurable LLM (default [_MiniMax_](https://minimax.io) M3 via [_OpenRouter_](https://openrouter.ai)) pulls out only the content relevant to the query. A ≈50K-char page becomes ≈3-5K chars of focused extraction. The source-type instructions above guide what the model retains.
 4. **Collate:** Another LLM call deduplicates across extractions and produces one concise summary. The model is instructed to flag conflicts and use the source order above.
 5. **Cache Suggest:** An LLM judge finds semantically related previous searches in the configured cache and surfaces them as a supplementary `📚 Related cached searches` table. The pipeline awaits the judge under the configured timeout and retry policy; judge failure is logged without discarding completed research.
 

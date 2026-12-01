@@ -14,7 +14,7 @@ The verification sections for 0.16.0 to 0.19.1 (Provenance Generation, Floor-Mod
 | Live: Credentialed Host | Repeatable real host sessions through an installed plugin, authenticated with a non-refreshing host token (`test/e2e/13_claude_code_plugin.sh`) or a dedicated separate login refreshed in place by one consumer (`test/e2e/14_codex_plugin.sh`), never a copied credential file. |
 | One-Time Recorded | Credentialed host observations recorded once (2026-10-04). Not repeatable gates: copying OAuth credentials into disposable profiles invalidates refresh-token chains, so these checks are prohibited from re-run in that form. The credentialed host class replaces them where a non-refreshing token exists. |
 | Local-Tarball | Pre-publication evidence: plugins launched a vendored copy of the packed MCP tarball. Registry-pin installation is the separate post-publication class below. |
-| Registry-Pin | Post-publication evidence: plugins installed from the committed repository marketplaces launch the exact pinned version from the public registry through `npx`. Recorded once per published version. |
+| Registry-Pin | Checks against an exact published server version. Claude Code and Codex install from repository marketplaces; DeepSeek Harness installs the profile bundle by npm package name. Each dated record identifies which installation, discovery or protocol checks ran. |
 
 ## Native `Pi` Extension (`@curio-data/pi-intelli-search`)
 
@@ -53,8 +53,8 @@ The software development kit (SDK) and native fetch assets are verified separate
 
 | Host | Tested Version | Evidence |
 |---|---|---|
-| Claude Code | 2.1.289, 2.1.292, 2.1.293, 2.1.294, 2.1.296, 2.1.301, 2.1.302, 2.1.311, 2.1.316, 2.1.317, 2.1.319, 2.1.322 | Credential-free installation and key-delivery checks; credentialed local-tarball research. Latest registry-pin installation, connection and skill discovery pass on 2.1.322; historical checks and evidence limits are recorded below |
-| Codex CLI | 0.144.5, 0.160.1 | Credential-free installation and credentialed local-tarball research. Current-candidate zero-configuration startup, missing-key recovery and research pass on 0.160.1. Latest registry-pin installation, enabled-server listing and skill discovery pass on 0.160.1; the independent registry protocol probe is separate from the host's enabled listing |
+| Claude Code | 2.1.289, 2.1.292, 2.1.293, 2.1.294, 2.1.296, 2.1.301, 2.1.302, 2.1.311, 2.1.316, 2.1.317, 2.1.319, 2.1.322, 2.1.327 | The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) verified connection and skill discovery on 2.1.327. The [0.25.0 check](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) used the later server pin. Credentialed research used local tarballs |
+| Codex CLI | 0.144.5, 0.160.1 | Local-tarball checks covered startup, missing-key recovery and research. The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) found the enabled launcher and installed skill on 0.160.1. A separate protocol probe verified the published server; an enabled listing does not establish a connection |
 | DeepSeek Harness | 0.2.2-rc.1, 0.2.2-rc.5 | Credential-free local-bundle installation on both. Public installation by name of the 0.25.0, 0.25.1 and 0.25.2 bundles on rc.1, without inference. Credentialed local-bundle search, research and stored-key fallback on rc.1 only |
 
 The [0.25.0 registry checks](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) cover Claude Code and Codex installation and the production launcher in a packed DeepSeek Harness bundle. [Public installation of the DeepSeek Harness bundle by name](#public-dsh-profile-installation-2026-11-22) was checked separately after its publication. These checks do not establish full registry-pin research; earlier checks remain evidence for their recorded package and host versions.

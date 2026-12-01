@@ -82,7 +82,7 @@ claude mcp add intelli_search --scope local \
 
 ### Verify the Connection
 
-Validate the configuration and workspace:
+Validate the configuration and workspace using the same server package as the registration. The example below matches the unpinned launcher above; if the launcher specifies a version, use its versioned package argument here too:
 
 ```bash
 npx -y --package @curio-data/mcp-intelli-search \
@@ -152,7 +152,7 @@ After installation, open a [_Bash_](https://www.gnu.org/software/bash/) shell in
 )
 ```
 
-Setup creates `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json` when absent and stores the key separately as `openrouter.key` with user-only permissions. Existing model and tuning selections are preserved. Setup adds a missing `apiKeyFile` selection and honours an existing custom credential path.
+Setup creates `mcp-intelli-search/config.json` under an absolute `XDG_CONFIG_HOME`, or under `$HOME/.config` when the variable is unset or relative. It preserves existing model and tuning selections and stores the key in a private `openrouter.key` beside the configuration, unless `apiKeyFile` already names another path. Check the printed credential path: replacing that key affects both Codex and DeepSeek Harness if they use the same file.
 
 The next tool call reads a new or replacement key without a restart when the loaded configuration selects that path. Restart after changing loaded configuration. An exported `OPENROUTER_API_KEY` remains an alternative and takes precedence over the file. When setup prints `Setup complete.`, run `codex` from the project directory.
 
@@ -187,7 +187,7 @@ Any stdio host, including [_Open Code_](https://opencode.ai/docs/mcp-servers/), 
 }
 ```
 
-Replace both paths with existing absolute paths. Supply `OPENROUTER_API_KEY` through the host's secret mechanism or inherited environment, not committed configuration. Run the [configuration check](#verify-the-connection) with those paths, then confirm the host connects and lists the four tools. The host reads cached pages with its own file-reading capability.
+Replace both paths with existing absolute paths. Supply `OPENROUTER_API_KEY` through the host's secret mechanism or inherited environment, not committed configuration. Run the [configuration check](#verify-the-connection) with the same package version and absolute paths as the registration, then confirm the host connects and lists the four tools. The host reads cached pages with its own file-reading capability.
 
 MCP hosts qualify tool names; use the names exposed by the host. The native `Pi` extension and the MCP server are independent installations; enabling both in one agent gives duplicate tool sets, which is not a supported configuration.
 
@@ -232,11 +232,11 @@ Startup diagnostics go to standard error. The SDK version range is declared in `
 
 ### Configuration
 
-Select the configuration with `--config FILE` or `INTELLI_SEARCH_CONFIG`. Select the workspace with `--workspace ABSOLUTE_DIRECTORY` or `INTELLI_SEARCH_WORKSPACE`. Command-line values take precedence. Relative workspace paths are rejected; existing workspace symlinks are canonicalised. Either `--host codex` or `--host dsh` instead selects the working root and `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`; explicit selections still take precedence.
+Select the configuration with `--config FILE` or `INTELLI_SEARCH_CONFIG`. Select the workspace with `--workspace ABSOLUTE_DIRECTORY` or `INTELLI_SEARCH_WORKSPACE`. Command-line values take precedence. Relative workspace paths are rejected; existing workspace symlinks are canonicalised. With `--host codex` or `--host dsh`, the server ignores those two environment path selections. It uses the working directory and the shared [per-user configuration](#codex) unless the command passes `--workspace` or `--config`.
 
 The [minimal configuration](#create-the-configuration) explicitly selects OpenRouter for every role; add an optional `tuning` object (for example `"cacheDir": ".search"`) beside `providers` and `models`. Generic registration has no model defaults. Both host modes use `perplexity/sonar` for search and `minimax/minimax-m3` for extraction and collation when no per-user file exists.
 
-Only `providers`, `models` and optional `tuning` are accepted at the top level. All three model roles are required in a configuration file. The provider object accepts `apiKeyEnv`, an environment-variable name rather than a key value, and optional `apiKeyFile`, an absolute path to a separately stored key. The environment variable takes precedence. Setup writes the key with user-only permissions; each file read rejects symbolic links, hard links, other owners and group or world access on platforms with POSIX permissions. Setup manages the default per-user configuration. For a separately selected generic configuration, set `providers.openrouter.apiKeyFile` to the credential path printed by setup and restart after changing loaded configuration. The initial provider scope is OpenRouter at its fixed `https://openrouter.ai/api/v1` endpoint; custom endpoints, proxy settings, provider fallback and dynamic router model identifiers are not accepted.
+Only `providers`, `models` and optional `tuning` are accepted at the top level. All three model roles are required in a configuration file. The provider object accepts `apiKeyEnv`, an environment-variable name rather than a key value, and optional `apiKeyFile`, an absolute path to a separately stored key. A nonempty environment value takes precedence; otherwise each operation reads the selected file. Setup writes the key with user-only permissions; each file read rejects symbolic links, hard links, other owners and group or world access on platforms with POSIX permissions. Setup manages the default per-user configuration. For a separately selected generic configuration, set `providers.openrouter.apiKeyFile` to the credential path printed by setup and restart after changing loaded configuration. The initial provider scope is OpenRouter at its fixed `https://openrouter.ai/api/v1` endpoint; custom endpoints, proxy settings, provider fallback and dynamic router model identifiers are not accepted.
 
 Configuration loading does not require working credentials. Each operation validates its required model roles against OpenRouter's model catalogue before inference. Full research validates all three roles first. Validation checks exact identifiers, text input/output, advertised reasoning efforts when supplied, and tool support for an enabled search tool. Catalogue lookup is bounded and cancellable. It establishes advertised capabilities, not account credit, per-key model access or future provider availability; inference errors remain possible.
 
@@ -379,7 +379,7 @@ Every startup failure is diagnostic-only and lands on standard error; standard o
 - Direct stdio registration serves MCP-compatible hosts; repository plugin routes serve Claude Code and Codex, and the [DeepSeek Harness](DSH.md#installation) bundle launches the same server from a named profile. Recorded live research clients include `Pi`, Claude Code, Codex and DeepSeek Harness.
 - The runtime must satisfy the Node.js `engines` range in the [standalone manifest](../packages/mcp/package.json). The server uses the [`@modelcontextprotocol/server` SDK](https://github.com/modelcontextprotocol/typescript-sdk), with its dependency range declared in that manifest and the verified release pinned in [package-lock.json](../package-lock.json).
 - Standalone fetch assets are verified on _Linux_ x86-64 only; _macOS_ and _Windows_ are not verified.
-- For DeepSeek Harness, the matrix keeps four classes apart: credential-free local-bundle checks on dsh `0.2.2-rc.1` and `0.2.2-rc.5`; the pre-bootstrap launcher check, in which a packed bundle launched the public server on `0.2.2-rc.1`; installation by name of the public 0.25.0 packages, with cold discovery, removal and reinstallation, on `0.2.2-rc.1` without an inference call; and credentialed local-bundle search and research on `0.2.2-rc.1` only. See [DeepSeek Harness Evidence and Limits](COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
+- For DeepSeek Harness, the [host checks](COMPATIBILITY.md#deepseek-harness-evidence-and-limits) distinguish credentialed local-bundle research from a packed launcher starting the public server. The [public by-name installation](COMPATIBILITY.md#public-dsh-profile-installation-2026-11-22) and [subsequent patch checks](COMPATIBILITY.md#published-readme-patches-2026-11-23) exercised installation and discovery without inference.
 
 For the standalone MCP server and host plugins, including exact tested versions of _Claude Code_, _Codex_, DeepSeek Harness, Node.js and the MCP SDK, see [Compatibility](COMPATIBILITY.md).
 

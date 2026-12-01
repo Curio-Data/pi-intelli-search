@@ -1,6 +1,8 @@
 # DeepSeek Harness Profile Guide
 
-`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. It is a configuration bundle, not an extension. One bridge row starts the standalone Model Context Protocol (MCP) server [`@curio-data/mcp-intelli-search`](https://www.npmjs.com/package/@curio-data/mcp-intelli-search), at the version pinned by the bundle, through `npx` with `--host dsh`; one registrar registers the `intelli-search` skill with the harness. Search, page fetching, extraction and collation run in that server, which saves each research report with its sources in the project's `.search/` directory. Inference uses an [_OpenRouter_](https://openrouter.ai) account; [_Node.js_](https://nodejs.org/) runs the server.
+`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. It is a configuration bundle, not an extension. For first use, follow [Installation](#installation), [Credentials](#credentials) and [Verification](#verification). For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
+
+The bundle installs the research skill and starts a pinned version of the standalone Model Context Protocol (MCP) server, [`@curio-data/mcp-intelli-search`](https://www.npmjs.com/package/@curio-data/mcp-intelli-search). The server uses [_OpenRouter_](https://openrouter.ai) for inference and saves research reports under `.search/` by default.
 
 The harness names the server `intelli`, so the four tools appear as:
 
@@ -11,9 +13,7 @@ The harness names the server `intelli`, so the four tools appear as:
 | `mcp__intelli__intelli_extract` | Extract query-relevant content from one page |
 | `mcp__intelli__intelli_collate` | Deduplicate and synthesise extractions into a cached report |
 
-Start with a quick search; use research for comparisons, detailed analysis or a gap a search answer leaves. Each research call costs more and takes longer than a search.
-
-For first use, follow [installation](#installation), [credentials](#credentials) and [verification](#verification). For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
+Start with a quick search; use research for comparisons, detailed analysis or a gap a search answer leaves. Research fetches the selected pages and adds billed model calls for extraction and synthesis when it reaches those stages.
 
 <a id="requirements"></a>
 ## Prerequisites
@@ -81,7 +81,7 @@ The server reads its OpenRouter key from the `OPENROUTER_API_KEY` environment va
 
 After the command succeeds, open the file in an editor, so the key stays out of shell history, and put `OPENROUTER_API_KEY=` followed by the key on its own line, replacing any earlier definition.
 
-**Credential-File Route.** The server's `setup` command reads the key from standard input and stores it in a user-only file. It refuses a terminal as its input. Run the following block in _Bash_; if the current shell is not Bash, start `bash` first:
+**Credential-File Route.** The server's `setup` command reads the key from standard input and stores it in a user-only file. It refuses a terminal as its input. Start _Bash_ and inspect the [bundle rows](#verification). In that Bash session, set `MCP_PACKAGE` to the complete `@curio-data/mcp-intelli-search@VERSION` argument from the `mcp-intelli-search` row, using its actual version. Both commands below require that selection. Setup manages the shared per-user configuration. If the row selects a separate `--config`, that file must explicitly select the key file; see [MCP configuration](MCP.md#configuration). Run the following block in the same shell:
 
 ```bash
 (
@@ -91,12 +91,12 @@ After the command succeeds, open the file in an editor, so the key stays out of 
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
   printf '%s\n' "$key" | \
-    npx -y --package @curio-data/mcp-intelli-search \
+    npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \
     mcp-intelli-search setup
 )
 ```
 
-To use the exact server version the bundle launches, append `@` and the version shown by `--dump-config` to the package name in both the setup and configuration-check commands. Paste and run the whole block. Wait for the `OpenRouter API key:` prompt before entering the key; input is hidden. The parentheses run the commands in a subshell with tracing and automatic export turned off. Setup receives the key on standard input, and the calling shell's variables remain unchanged. Confirm that setup prints `Setup complete.` followed by the configuration and credential paths. If that shell exports a nonempty `OPENROUTER_API_KEY`, setup also warns that the environment value takes precedence over the stored key.
+Paste and run the whole block. Wait for the `OpenRouter API key:` prompt before entering the key; input is hidden. The parentheses run the commands in a subshell with tracing and automatic export turned off. Setup receives the key on standard input, and the calling shell's variables remain unchanged. Confirm that setup prints `Setup complete.` followed by the configuration and credential paths. If that shell exports a nonempty `OPENROUTER_API_KEY`, setup also warns that the environment value takes precedence over the stored key.
 
 Setup creates `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json` with the default models when it is absent, adds a missing `apiKeyFile` selection to an existing file and keeps existing model and tuning selections. It writes the key to `openrouter.key` beside that file. When the file already names a custom `apiKeyFile`, setup writes the key to that path and leaves the configuration file unchanged. Only an absolute `XDG_CONFIG_HOME` is honoured; an unset or relative value means `$HOME/.config`. Run setup with the same `XDG_CONFIG_HOME` as the harness, so both use one directory.
 
@@ -115,7 +115,7 @@ With no per-user configuration file, the server uses built-in defaults: OpenRout
 
 The per-user file is `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`, shared with the Codex launcher. It is strict: only `providers`, `models` and an optional `tuning` object are accepted, all three model roles are required, and unknown keys, wrong types and out-of-range values are rejected rather than ignored. `defaultUrls` must not exceed `maxUrls`, and search needs a Sonar model unless the `searchWebSearch` tool is enabled. A file without `apiKeyFile` still uses the default credential path, which the launcher supplies. Custom models must appear in OpenRouter's catalogue with the capabilities their role needs, and be available to the account.
 
-This file keeps the default models. Each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) in the standalone server guide list every key and its accepted values.
+The following example keeps the default models but changes the page limits. With these settings each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) in the standalone server guide list every key and its accepted values.
 
 ```json
 {
@@ -153,10 +153,17 @@ Validate the file with the configuration check before restarting. The server rea
 
 ## Verification
 
-**Configuration Check.** From the project directory, run the server's configuration check. It reads the per-user file, or the built-in defaults when there is none, and applies the server's home and filesystem-root rejection. It needs no key and makes no model call. Its first run also downloads the server into the `npx` cache.
+**Bundle Rows.** Dump the profile in use (here `web`) and locate `mcp-intelli-search` and `intelli-search-skill`. Set `MCP_PACKAGE` to the versioned server package argument in the first row.
 
 ```bash
-npx -y --package @curio-data/mcp-intelli-search \
+profile=web
+dsh --profile "$profile" --dump-config
+```
+
+**Configuration Check.** From the project directory, run the server's configuration check. It reads the per-user file, or the built-in defaults when there is none, and applies the server's home and filesystem-root rejection. It needs no key and makes no model call. Match the profile's `XDG_CONFIG_HOME` and the package version in `--dump-config`; if the row overrides `cwd` or `--config`, use those selections too. An unpinned invocation can check a different server.
+
+```bash
+npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \
   mcp-intelli-search --host dsh --check-config
 ```
 
@@ -167,19 +174,14 @@ A valid configuration prints one of two lines and exits with status `0`:
 
 An invalid server configuration produces a diagnostic and exit status `1`. If `npx` fails to start the server, the check has not run. The check does not test the key, account credit or model access.
 
-**Bundle Rows.** The composed profile must list both bundle rows, `mcp-intelli-search` and `intelli-search-skill`:
-
-```bash
-profile=web
-dsh --profile "$profile" --dump-config
-```
-
-**Inference Check (Billed).** Start the profile from the project directory with a key in place and ask: “Use mcp__intelli__intelli_search to find the current TypeScript release and cite the official source.” A completed tool call and an answer with sources show that the key, the search model and the bridge work. A tool list alone does not show provider access, and a quick search does not exercise page fetching, extraction or collation. To check the full pipeline, request research with a small page budget, for example: “Use mcp__intelli__intelli_research with maxUrls 3 to compare the two most recent Node.js long-term support releases.” A completed call returns a report and writes it under `.search/`; it costs more than a search.
+**Inference Check (Billed).** Start the profile from the project directory with a key in place and ask: “Use mcp__intelli__intelli_search to find the current TypeScript release and cite the official source.” A completed tool call and an answer with sources show that the key, the search model and the bridge work. A tool list alone does not show provider access, and a quick search does not exercise page fetching, extraction or collation. To check the full pipeline, request research with a small page budget, for example: “Use mcp__intelli__intelli_research with maxUrls 3 to compare the two most recent Node.js long-term support releases.” For this check, look for a synthesis, its source inventory and a new report at the cache path returned for this run. If structured results are visible, confirm `outcome: "completed"`. A failure report or an earlier report preserved in the same folder does not verify this run. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics).
 
 <a id="tools-and-timeouts"></a>
 ## Timeouts
 
-Two clocks limit a research call. The bundle raises the bridge's limit for one tool call to ten minutes (`toolCallTimeoutMs: 600000`); when it expires, the call fails in the harness. Inside the server, each model call has its own timeout, `llmTimeoutMs` (120 seconds by default). `llmRetryAttempts` (three attempts by default) repeats a timed-out or transient failure, and `outputBudgetRetries` (two by default) repeats an empty output-capped extraction, or any output-capped synthesis, at a doubled cap, with a timeout that grows with the cap up to four times `llmTimeoutMs`. With the defaults, one page's budget attempts alone can take up to 14 minutes, so a research call can outlast the bridge limit. Raising `llmTimeoutMs` lengthens calls; it never extends the bridge limit.
+The harness ends a tool call after ten minutes (`toolCallTimeoutMs: 600000`). All questions in a batch share that deadline. Raising `llmTimeoutMs` gives a model attempt more time; it never extends the bridge limit.
+
+Inside the server, the default output-budget retry schedule allows 120, 240 and 480 seconds for successive attempts. On one page that can total 14 minutes before transport retries; a model's output limit can stop the schedule earlier. See [Output-Budget Retry](ARCHITECTURE.md#output-budget-retry) for the calculation.
 
 Server startup and tool discovery use a separate bridge request timeout, 60 seconds on `0.2.2-rc.1`. A slow first `npx` download can exceed it and leave the profile without the four tools on its first start.
 
@@ -196,12 +198,12 @@ A longer bridge limit needs a row override setting `toolCallTimeoutMs`, with the
 
 | Symptom | Cause | Remedy |
 |---|---|---|
-| The four `mcp__intelli__*` tools are absent | The bridge row did not start. The bundle sets `failOnStartupError: false`, so the harness logs the failure and keeps running. Common causes: the bundle is in another profile; `node` or `npx` is missing or older than the floor; no network on the first start; or the first download outlasted the 60-second discovery timeout | Confirm both bundle rows with `--dump-config` for the profile in use. Run the configuration check from the project directory, which also fills the `npx` cache, then restart the profile. If the tools are still absent, read the harness log for the `mcp-intelli-search` row |
+| The four `mcp__intelli__*` tools are absent | The bridge row did not start. The bundle sets `failOnStartupError: false`, so the harness logs the failure and keeps running. Common causes: the bundle is in another profile; `node` or `npx` is missing or older than the floor; no network on the first start; or the first download outlasted the 60-second discovery timeout | Confirm both bundle rows with `--dump-config` for the profile in use. Run the configuration check with the row's pinned package and workspace, then restart the profile. If the tools are still absent, read the harness log for the `mcp-intelli-search` row |
 | `WORKSPACE` error naming the home or filesystem root | The harness started in the home directory or `/` | Restart the profile from the project directory, or set `cwd` in a row override |
 | `CONFIGURATION` error naming `config.json` | The per-user file is invalid JSON or fails validation | Run the configuration check, correct the file and call again; the server reads it again on each call until it loads |
 | Edits to `config.json` have no effect | The file had already loaded, or it was created after the profile started | Restart the profile |
 | `CONFIGURATION` error for a missing key | No nonempty `OPENROUTER_API_KEY` reached the server and no credential file exists | Supply the key through either route; restart after an environment change |
-| `CONFIGURATION` error about the credential file | The file is linked, owned by another user, or readable by group or others | Run setup again, or restrict the file to its owner with `chmod 600` |
+| `CONFIGURATION` error about the credential file | The file is linked, owned by another user, or readable by group or others | For a regular, unlinked file owned by the current user, `chmod 600` fixes excess permissions. For a linked file or a different owner, select a private, unlinked file owned by the current user |
 | Setup stops with `Setup requires the key on standard input` | Setup was run with the terminal as input | Use the setup pipeline |
 | A stored key is not used | A nonempty environment key takes precedence, or setup and the harness used different `XDG_CONFIG_HOME` values | Remove `OPENROUTER_API_KEY` from all three environment layers and restart, or run setup again with the harness's `XDG_CONFIG_HOME` |
 | A research call fails after ten minutes | The bridge limit expired | Reduce the work as described under timeouts |
@@ -232,7 +234,7 @@ The [standalone server's troubleshooting reference](MCP.md#timeouts-and-troubles
 └── .index.json          # Index of cached reports
 ```
 
-On a successful repeat of the same query on the same UTC date, the server tries to move the earlier run's files to a numbered sibling, `.1` then `.2`. Supplementary documentation downloads stay in the live folder. If the move fails, the new run can overwrite the earlier files; copy a run elsewhere before repeating it if it must be kept. See [Cache Structure](RESEARCH-RESULTS.md#cache-structure).
+On a successful repeat of the same query on the same UTC date, the server tries to move the earlier run's files to a numbered sibling, `.1` then `.2`. Supplementary documentation downloads stay in the live folder. If the move fails, the new run can overwrite the earlier files; copy the entire run folder before repeating the query if its evidence must be kept. Read the source and extraction files in the copy, not at their original paths. See [Cache Structure](RESEARCH-RESULTS.md#cache-structure).
 
 **Privacy.** The cache keeps full copies of fetched pages, the query and each report in the project directory, readable by anything that can read the project; exclude `.search/` from version control when its content must not be shared. Queries and page content go to OpenRouter and the selected model providers. The server fetches pages from the machine it runs on, and fetched addresses are not restricted to public ones. See [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
 

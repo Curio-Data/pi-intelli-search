@@ -196,7 +196,7 @@ exit "$STUB_STATUS"
         "[[ $key == previous-variable && $OPENROUTER_API_KEY == previous ]] || exit 83",
         'exit "$status"',
       ].join("\n")], {
-        env: { PATH: dir, key: "previous-variable", OPENROUTER_API_KEY: "previous", STUB_STATUS: String(expected) },
+        env: { PATH: dir, MCP_PACKAGE: "@curio-data/mcp-intelli-search@0.0.0-test", key: "previous-variable", OPENROUTER_API_KEY: "previous", STUB_STATUS: String(expected) },
         input: "dummy-input\n", encoding: "utf8",
       });
       assert.equal(result.status, expected, result.stderr);

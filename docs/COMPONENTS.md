@@ -107,9 +107,9 @@ The `@curio-data/mcp-intelli-search` artefact shares the fetch dependencies abov
 <a id="license-compliance"></a>
 ## Licence Compliance
 
-- Dependencies are MIT, ISC or Apache-2.0 licensed. All three are compatible with this project's Apache-2.0 licence.
-- No dependency uses a copyleft licence (GPL, AGPL, etc.).
-- No NOTICE files are distributed by any dependency requiring attribution preservation.
+The native extension and standalone server ship the project's [licence](../LICENSE) and [attribution notice](../NOTICE). This inventory describes the named packages, not every transitive library or native binary.
+
+For the three `@earendil-works/pi-*` peers listed above, the installed package manifests declare MIT, while the project's `NOTICE` lists Apache-2.0. That discrepancy remains unresolved. Check the upstream licence and attribution for the versions being redistributed rather than treating this inventory as a compliance determination.
 
 ## Original Code
 

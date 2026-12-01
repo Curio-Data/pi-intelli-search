@@ -15,14 +15,18 @@ Steps:
 1. Set the [OpenRouter](https://openrouter.ai) application programming interface (API) key in the plugin's required `openrouter_api_key` option. Installing does not ask for it: _Claude Code_ reports that the server needs configuration and does not start it until the option is set. One key covers all three pipeline stages. An exported `OPENROUTER_API_KEY` is not used: the plugin option always supplies the variable. Set the option either way:
 
    - **Session Setup:** run `/plugin`, select `intelli-search` in the Installed tab and choose Configure.
-   - **Shell Setup:** pipe the value in, so the key never appears in a process list. Enter it hidden first, and clear the temporary variable afterwards:
+   - **Shell Setup:** ask the operator to run this block in Bash and enter the key at the hidden prompt. The subshell disables tracing and automatic export before reading the key and passes the option on standard input:
 
      ```bash
-     read -r -s -p 'OpenRouter API key: ' KEY
-     printf '\n'
-     printf '{"openrouter_api_key":"%s"}' "$KEY" \
-       | claude plugin configure intelli-search@curio-data-plugins --values-stdin
-     unset KEY
+     (
+       set +x
+       set +a
+       unset key || exit 1
+       IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
+       printf '\n'
+       printf '{"openrouter_api_key":"%s"}' "$key" \
+         | claude plugin configure intelli-search@curio-data-plugins --values-stdin
+     )
      ```
 
      `printf` here is the shell builtin, which starts no process; keep it rather than `jq --arg` or `echo` through another program. Do not use `claude plugin install --config openrouter_api_key=...`: it places the key on the command line. The command reports `Restart Claude Code to apply it`: sessions already open keep the options they loaded, so restart them.
