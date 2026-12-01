@@ -1,97 +1,86 @@
 # Compatibility Matrix
 
-The [native extension](../package.json), [standalone Model Context Protocol (MCP) server](../packages/mcp/package.json) and [DeepSeek Harness bundle](../plugins/dsh/package.json) each declare their requirements in their package manifest. This page answers a different question: which package was tried on which host, and what worked? An unlisted version has no verification recorded here; it is not necessarily unsupported. CLI means command-line interface.
+Find the host and installation route in the table below. A **local candidate** is a build tested before publication. A **registry check** uses the published package. Where a host installed a public package but the research test used a local build, the two checks have separate rows.
 
-For a host, start with the [native extension](#native-pi-extension-curio-datapi-intelli-search), [standalone server](#standalone-mcp-server-curio-datamcp-intelli-search) or [plugin matrix](#host-plugins). For a release, distinguish checks of a packaged candidate from checks of the published package. For example, the [0.25.0 registry checks](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) and the [later public bundle checks](#published-readme-patches-2026-11-23) used different installation routes.
+| Host and Version | Package and Installation Route | What Passed | What Was Not Tested by That Check | Record |
+|---|---|---|---|---|
+| `Pi` 0.86.0 (minimum) | Native extension, local 0.17.0 candidate | Research completed and recovered citations without the newer provider stream hook. | One floor-host scenario, not every setting or a registry install. | [8 October suite](#floor-modernisation-verification) |
+| `Pi` 1.6.0 | Native extension and standalone Model Context Protocol (MCP) server, local 0.25.0 candidates | The full 18-scenario suite passed twice, including native research and research through `Pi`'s MCP client. The floor scenario used 0.86.0. | Installation from the public registry. | [22 November suite](#0250-candidate-verification-2026-11-22) |
+| Node.js 26.13.1 on Linux x86-64 | Standalone 0.24.0 candidate, independent installation from a local tarball | The installed server answered protocol requests and fetched a page from a local test server using its native fetch libraries. | Provider access and fetching on macOS or Windows. | [Runtime and dependency checks](#standalone-mcp-server-curio-datamcp-intelli-search) |
+| Claude Code 2.1.330 | Plugin with local 0.25.0 server tarball | The host called the plugin and returned research in the credentialed scenario. | Research with the published server. | [22 November suite](#0250-candidate-verification-2026-11-22) |
+| Claude Code 2.1.327 | Marketplace plugin, public MCP 0.24.0 | The host connected and exposed the installed skill. | Inference. | [18 November registry check](#published-0240-registry-pin-verification-2026-11-18) |
+| Codex command-line interface (CLI) 0.160.1 | Plugin with local 0.24.0 server tarball | Research through the plugin passed in a credentialed command-line session. | Research with the published server or in the interactive interface. | [18 November candidate](#0240-candidate-verification-2026-11-18) |
+| Codex CLI 0.160.1 | Marketplace plugin, public MCP 0.24.0 | Codex listed the enabled server and found its skill. A separate client verified the server's four tools. | The Codex listing did not establish a connection or a research result. | [18 November registry check](#published-0240-registry-pin-verification-2026-11-18) |
+| DeepSeek Harness 0.2.2-rc.1 | Local 0.24.0 bundle and server | Search and three-page research completed. A separate search worked with a stored key. | Public installation, the Web interface and other approval policies. | [Credentialed host check](#deepseek-harness-evidence-and-limits) |
+| DeepSeek Harness 0.2.2-rc.1 and rc.5 | Local README-unification candidate, manifests at 0.25.0 | Installation, tool and skill discovery, removal and reinstallation passed on both hosts. | Provider access on either host; public installation. | [23 November candidate](#readme-unification-candidate-verification-2026-11-23) |
+| DeepSeek Harness 0.2.2-rc.1 | Unpublished 0.25.0 bundle launching the public 0.25.0 MCP server | The pinned server started and exposed four tools and the skill. | Public installation of the bundle; inference. | [Local bundle launcher](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) |
+| DeepSeek Harness 0.2.2-rc.1 | Public bundles installed by npm package name: 0.25.0, 0.25.1 and 0.25.2 | Each launched the matching public server, exposed all four tools and the skill, and passed removal and reinstallation. | Inference through the public bundle or an in-place upgrade. | [First public installation](#public-dsh-profile-installation-2026-11-22); [patch checks](#published-readme-patches-2026-11-23) |
 
-To check a specific host change, go directly to the audits for `Pi` [1.2.0](#pi-120-verification-2026-10-13), [1.3.0](#pi-130-verification-2026-10-16), [1.5.0](#pi-150-verification-2026-11-03) or [1.6.0](#pi-160-verification-2026-11-21). Registry tags, dependency audit counts and test results below describe the date and commit in each record. They are not current registry or security checks.
+For the subsequent [0.25.0 registry check](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22), the native package loaded from npm, Claude Code connected to the public MCP server and Codex listed the launcher and installed skill. These were installation and discovery checks, not research through the published packages.
 
-For versions 0.16.0 through 0.19.1 the original local logs and review reports were not retained. Links to them were removed on 9 November 2026. Exact-commit continuous integration (CI) runs and registry metadata remain checkable where cited; for the 0.16.0 and 0.17.0 live suites and installation checks, only the recorded verdicts remain. From 0.20.0 the local evidence is indexed in `evidence/` in the maintainer's checkout. Those files are not included in a fresh clone.
+These are selected results, not a list of supported versions. The [native extension](../package.json) declares `Pi` 0.86.0 or later. The [standalone server](../packages/mcp/package.json) requires Node.js 22 or later. The [DeepSeek Harness bundle](../plugins/dsh/package.json) requires Node.js 24.9 or later and declares `dsh` `>=0.2.2-rc.1 <0.3.0`. A version within those ranges but absent from the records is unverified here, not necessarily unsupported.
+
+For other versions, use the [host and runtime records](#host-and-runtime-records). For a specific package, use the [release records](#package-release-records), which distinguish the local suite from checks made after publication. Registry tags and dependency-audit counts describe the day of the check.
 
 ## Evidence Classes
 
-Read each record on two dimensions: where the package came from and what the check exercised. Installing a public package with a dummy key can establish discovery and credential delivery. It cannot establish that the account can run a model. Conversely, a successful paid call through a local tarball does not verify how the published package installs.
+Two details determine how far a result applies: **where the package came from** and **what the check exercised**. Installing a local tarball answers a different question from installing by name through a public registry. Either can be tested without a model call. An actual research result needs provider access and evidence that the host received or saved the result.
 
-| Class | Meaning |
+| Check | What It Establishes |
 |---|---|
-| Deterministic | Unit, contract, protocol and packaging checks without model inference. Package installation can still need registry access. Continuous integration (CI) runs the configured gates. |
-| Live: `Pi` Host | Repeatable live scenarios through the native extension or `Pi`'s own MCP client (`test/e2e/`), consuming provider quota. |
-| Live: Credential-Free Host | Repeatable host installation checks that need no model session (`test/e2e/12_plugin_bundles.sh`). |
-| Live: Credentialed Host | Repeatable real host sessions through an installed plugin, authenticated with a non-refreshing host token (`test/e2e/13_claude_code_plugin.sh`) or a dedicated separate login refreshed in place by one consumer (`test/e2e/14_codex_plugin.sh`), without copying the operator's login into the test profile. |
-| One-Time Recorded | Credentialed host observations recorded once (2026-10-04). Not repeatable gates: copying OAuth credentials into disposable profiles invalidates refresh-token chains, so these checks are prohibited from re-run in that form. The credentialed host class replaces them where a non-refreshing token exists. |
-| Local-Tarball | Pre-publication evidence: plugins launched a vendored copy of the packed MCP tarball. Registry-pin installation is the separate post-publication class below. |
-| Registry-Pin | Checks against an exact published server version. Claude Code and Codex install from repository marketplaces; DeepSeek Harness installs the profile bundle by npm package name. Each dated record identifies which installation, discovery or protocol checks ran. |
+| Deterministic | Unit, contract, protocol and packaging tests exercise the selected behaviour without model inference. Package installation can still need registry access. |
+| Live: `Pi` host | Research ran through the native extension or `Pi`'s MCP client with a real provider. |
+| Live: credential-free host | Installation, connection, tool or skill discovery, or credential delivery was checked as stated. A dummy key cannot establish provider access. |
+| Live: credentialed host | A real host session used the credential route named in the record. The repeatable Claude Code scenario used a non-refreshing token; the Codex scenario used a dedicated test login, not a copy of the operator's login. |
+| One-time recorded | The 4 October credentialed observations are historical, not repeatable test instructions. Copying an OAuth login can invalidate the operator's refresh-token chain. |
 
-## Native `Pi` Extension (`@curio-data/pi-intelli-search`)
+In the records, **local-tarball** means installation from a packed local build. **Registry-pin** means a check against an exact published server version. An unpublished profile bundle starting a published server verifies the launcher; it does not verify installation of the bundle by name. To distinguish the public executable from a workspace copy, the independent registry probes used an isolated consumer, checked the resolved package identity or version, and queried the server directly over standard input/output (stdio). The dated records identify exceptions. CI means continuous integration; publication times are in Coordinated Universal Time (UTC).
 
-| Component | Tested Version | Evidence |
-|---|---|---|
-| `Pi` Host (Historical Peer Floor) | 0.81.1 | Real load check 2026-10-04: that branch build loaded and `intelli_search` completed through the legacy provider dispatch path in a dependency-isolated install (Node.js v24.19.0); both paths had deterministic coverage then. This host is below the current peer floor |
-| `Pi` Host (Historical Facade Boundary) | 0.86.0 | Real load check 2026-10-04: that branch build loaded and `intelli_search` completed through the facade in a dependency-isolated install; both dispatch paths had deterministic coverage then |
-| `Pi` Host (Current Peer Floor) | 0.86.0 | Live `test/e2e/15_pi_floor.sh` passed on 2026-10-08 against implementation commit `a52bd31`: host-isolated pinned host (the extension's peer value imports resolve from the repository tree; the only such import, `CONFIG_DIR_NAME`, is identical across the supported range), completed native research, `search.linksReturned=1` and `search.annotationsHarvested=13` through the fetch-tee fallback. The host predates `onProviderStreamEvent`; the agent loop used `openrouter/minimax/minimax-m3`. Targeted implementation verification, not a full paced-suite result. The catalogue-hint fix (`3ddd9f7`) landed after this run and touches only the error path |
-| `Pi` Host | 1.1.0 | Live `test/e2e/01_main.sh` passed on 2026-10-08 against implementation commit `a52bd31`: `fetch.succeeded=1`, `collate.summaryChars=1464`. Targeted implementation verification of native research only, not a completed full paced suite |
-| `Pi` Host and MCP Client | 1.2.0 | Static interface audit and targeted research, followed by the [complete candidate suite](#0180-candidate-verification-2026-10-13). Local candidate execution, not published-package installation |
-| `Pi` Host | 1.3.0 | Static interface audit, a type check against the shipped 1.3.0 declarations and live `test/e2e/01_main.sh` passed on 2026-10-16 against the 0.18.0 runtime (tree `a26040e`): completed outcome, `fetch.succeeded=1`, `collate.summaryChars=1302`; the agent loop used `kimi-coding/k3` on the provider's new Chat Completions endpoint. Targeted verification (see [`Pi` 1.3.0 Verification](#pi-130-verification-2026-10-16)), superseded for the 0.19.0 runtime by the [candidate verification](#0190-candidate-verification-2026-10-16) |
-| Development environment only | `Pi` 1.4.0 | Installed development host before the 1.5.0 audit, not a recorded live-suite verification on this version. The [0.20.0 candidate record](#0200-candidate-verification-2026-11-02) documents a completed full paced live suite and a separate native fresh consumer resolving `pi-ai@1.5.0`; it does not identify the live suite's host version or a separate 1.4.0 static audit |
-| `Pi` Host and MCP Client | 1.5.0 | Static interface audit, a type check against the shipped 1.5.0 declarations, the deterministic suite and targeted live research (native `01_main.sh` and MCP-client `11_mcp_stdio.sh`, both completed outcomes on 2026-11-03); see [`Pi` 1.5.0 Verification](#pi-150-verification-2026-11-03). Carries the 0.21.0 classifier alignment and the `PI_CHANGELOG.md` extension-updates file |
-| `Pi` Host and MCP Client | 1.5.2 | Retry-classifier and changelog-parser drift audits against the installed 1.5.2 host (one new upstream retryable pattern, adopted in 0.23.0), the deterministic suite and the complete parallel live suite, 15 of 15 on 2026-11-11; see [0.23.0 Candidate Verification](#0230-candidate-verification-2026-11-11). The 0.24.0 live suite on the same host on 2026-11-18 passed 15 of 17 scripts in one parallel run and the other two in isolated re-runs; see [0.24.0 Candidate Verification](#0240-candidate-verification-2026-11-18). Local candidate execution, not published-package installation |
-| `Pi` Host and MCP Client | 1.6.0 | Static interface audit, a type check against the shipped 1.6.0 declarations, retry-classifier and changelog-parser drift audits, the deterministic suite and targeted live research on 2026-11-21; see [`Pi` 1.6.0 Verification](#pi-160-verification-2026-11-21). The shared classifier adopts the 1.6.0 retry patterns. The [0.25.0 candidate](#0250-candidate-verification-2026-11-22) subsequently passed the complete live suite; neither check installed the published 0.25.0 packages |
-| `Pi` host | 1.0.0 | Compatibility audited and verified 2026-10-02, including the `fetch`/`onPayload` request hooks against pi-ai 1.0.0 |
-| `Pi` host | 1.0.1, 1.0.2 | Development hosts for the shared-engine phases; all entry gates and live scenarios |
-| `Pi` Host and MCP Client | 1.0.4 | Complete previous provenance-generation paced live suite; see [Provenance Generation Verification](#provenance-generation-verification) |
-| pi-ai peer dependency | 1.1.0 | Independent native fresh-tarball installation and plain-Node smoke import pass on 2026-10-07; runtime loading, tool registration and package identity only, not a live pipeline on a newer `Pi` host |
-| pi-ai peer dependency | 1.3.0 | Both candidate and merged-tree native fresh-tarball installations pass; see [candidate verification](#0190-candidate-verification-2026-10-16). This establishes installation and runtime loading, not live research through that consumer installation |
-| `Pi` as MCP client | 1.0.1, 1.0.2 | `test/e2e/11_mcp_stdio.sh`: real research through `Pi`'s MCP client against the standalone server (live `Pi` host class) |
+## Host and Runtime Records
 
-## Standalone MCP Server (`@curio-data/mcp-intelli-search`)
+- [`Pi` versions and native peers](#native-pi-extension-curio-datapi-intelli-search), including targeted [1.6.0](#pi-160-verification-2026-11-21), [1.5.0](#pi-150-verification-2026-11-03), [1.3.0](#pi-130-verification-2026-10-16) and [1.2.0](#pi-120-verification-2026-10-13) interface audits.
+- [Standalone server runtimes and fetch libraries](#standalone-mcp-server-curio-datamcp-intelli-search).
+- Host plugins: [Claude Code](#claude-code-evidence-and-limits), [Codex](#codex-evidence-and-limits) and [DeepSeek Harness](#deepseek-harness-evidence-and-limits).
 
-The software development kit (SDK) and native fetch assets are verified separately from host integration.
+### Native `Pi` Extension (`@curio-data/pi-intelli-search`)
+
+| `Pi` Host | Check and Result |
+|---|---|
+| 0.81.1 | A branch build completed quick search through the older model interface on 4 October. This host is below the current minimum. |
+| 0.86.0 | A dependency-isolated branch build completed quick search on 4 October. Native research then passed on local commit `a52bd31` and in the merged [0.17.0 suite](#floor-modernisation-verification) on 8 October. |
+| 1.0.0 | The 2 October audit verified the request hooks used to configure search and recover citations against `pi-ai` 1.0.0. |
+| 1.0.1 and 1.0.2 | Development hosts for the shared-engine checks, including research through `Pi`'s MCP client in scenario 11. |
+| 1.0.4 | The [0.16.0 candidate](#provenance-generation-verification) passed the full paced suite. |
+| 1.1.0 | Native research passed on local commit `a52bd31`; the [0.17.0 merged suite](#floor-modernisation-verification) also exercised `Pi` as an MCP client. |
+| 1.2.0 | [Native and MCP-client research](#pi-120-verification-2026-10-13), followed by the full [0.18.0 candidate suite](#0180-candidate-verification-2026-10-13). |
+| 1.3.0 | [Targeted native research](#pi-130-verification-2026-10-16) on the 0.18.0 runtime and a separate [0.19.0 candidate suite](#0190-candidate-verification-2026-10-16). |
+| 1.5.0 | [Native and MCP-client research](#pi-150-verification-2026-11-03) on the 0.20.0 and 0.21.0 trees. |
+| 1.5.2 | The [0.23.0 suite](#0230-candidate-verification-2026-11-11) passed 15 of 15 in one run. For [0.24.0](#0240-candidate-verification-2026-11-18), 15 of 17 passed together; the other two passed separately. |
+| 1.6.0 | [Targeted native and MCP-client runs](#pi-160-verification-2026-11-21) and two subsequent full suites on the [0.25.0 candidate](#0250-candidate-verification-2026-11-22). |
+
+**Minimum-host check.** On `a52bd31`, scenario 15 completed native research on 0.86.0 and recovered 13 provider citations without the newer stream hook (`search.linksReturned=1`, `search.annotationsHarvested=13`). The host installation was isolated, but the extension still resolved its one runtime peer value, `CONFIG_DIR_NAME`, from the checkout. The value was identical across the supported range. The subsequent catalogue-hint fix (`3ddd9f7`) affected only the error path. On the same commit, scenario 01 on 1.1.0 recorded one successful fetch and 1,464 synthesis characters. Neither targeted run was the full merged-tree suite.
+
+**Installed dependencies are not tested hosts.** The October fresh-tarball checks resolved `pi-ai` 1.1.0 and 1.3.0 and verified native loading and registration. The [0.20.0 installation check](#0200-candidate-verification-2026-11-02) resolved `pi-ai` 1.5.0. None of those installations alone established a live `Pi` research result. `Pi` 1.4.0 was installed for development before the 1.5.0 audit; the 0.20.0 suite record does not identify 1.4.0 as its host. No separate live or static 1.4.0 verification is claimed.
+
+### Standalone MCP Server (`@curio-data/mcp-intelli-search`)
+
+On Linux x86-64, a clean installation used the native fetch libraries to retrieve a page from a loopback server. The protocol checks exercised the standalone server without provider inference. Neither check establishes compatibility on another operating system.
 
 | Component | Tested Version | Evidence |
 |---|---|---|
 | Node.js | v24.19.0 | Development and verification runtime used for standalone gates; later candidate runtimes are listed separately |
 | Node.js | v26.13.1 | Development runtime for the 0.23.0 and 0.24.0 candidate gates, including the independent tarball install gate (whose isolation harness uses `module.registerHooks()` since 0.23.0) |
 | Node.js | 22 (floor) | `engines: >=22`; CI validates the aggregate build, test and install gates on Node 22 |
-| MCP SDK | `@modelcontextprotocol/server` 2.3.1 (current lockfile) | Protocol suite: initialisation, server instructions, tool listing, schema rejection, all four operations, degraded outcomes, progress, cancellation, queued cancellation, shutdown and clean stdio framing (deterministic). Earlier phases verified 2.3.0 |
-| Fetch assets | `wreq-js` 2.3.1, `defuddle` 0.19.4 (current lockfile) | Independent tarball install gate fetches from a loopback fixture through the installed native assets on Linux x86-64; other platforms are not verified. Earlier phases verified `wreq-js` 2.3.0 and `defuddle` 0.16.0 |
+| MCP SDK | `@modelcontextprotocol/server` 2.3.1 (repository lockfile) | Protocol suite: initialisation, server instructions, tool listing, schema rejection, all four operations, degraded outcomes, progress, cancellation, queued cancellation, shutdown and clean stdio framing (deterministic). Earlier phases verified 2.3.0 |
+| Fetch assets | `wreq-js` 2.3.1, `defuddle` 0.19.4 (repository lockfile) | Independent tarball install gate fetches from a loopback fixture through the installed native assets on Linux x86-64; other platforms are not verified. Earlier phases verified `wreq-js` 2.3.0 and `defuddle` 0.16.0 |
 
-## Host Plugins
+### Host Plugins
 
-| Host | Tested Version | Evidence |
-|---|---|---|
-| Claude Code | 2.1.289, 2.1.291, 2.1.292, 2.1.293, 2.1.294, 2.1.296, 2.1.301, 2.1.302, 2.1.311, 2.1.316, 2.1.317, 2.1.319, 2.1.322, 2.1.327 | The [0.15.0 candidate](#release-candidate-verification) returned a model-visible research answer on 2.1.291 with a local tarball. The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) verified connection and skill discovery on 2.1.327. The [0.25.0 check](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) used the later server pin. Credentialed research used local tarballs |
-| Codex CLI | 0.144.5, 0.160.1 | Local-tarball checks covered startup, missing-key recovery and research. The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) found the enabled launcher and installed skill on 0.160.1. A separate protocol probe verified the published server; an enabled listing does not establish a connection |
-| DeepSeek Harness | 0.2.2-rc.1, 0.2.2-rc.5 | Credential-free local-bundle installation on both. Public installation by name of the 0.25.0, 0.25.1 and 0.25.2 bundles on rc.1, without inference. Credentialed local-bundle search, research and stored-key fallback on rc.1 only |
+The [lookup table](#compatibility-matrix) separates research through local builds from discovery and connection checks through published plugins. The following records give the host-specific installation and credential behaviour.
 
-The [0.25.0 registry checks](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) cover Claude Code and Codex installation and the production launcher in a packed DeepSeek Harness bundle. [Public installation of the DeepSeek Harness bundle by name](#public-dsh-profile-installation-2026-11-22) was checked separately after its publication. These checks do not establish full registry-pin research; earlier checks remain evidence for their recorded package and host versions.
+#### Claude Code Evidence and Limits
 
-### DeepSeek Harness Evidence and Limits
-
-On 22 November 2026, Linux scenario 19 exercised the local `0.24.0` server and profile bundle through [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) `0.2.2-rc.1`. Each of three fresh headless sessions completed one `mcp__intelli__*` tool call and returned an answer with a source URL. Search and three-page research used `OPENROUTER_API_KEY` from `$DSH_HOME/.env`; a second search used the credential file written by `setup`, with an empty environment value. Research wrote a completed MCP sidecar and a report with three inventory entries in the launch project's `.search/`. The request named `nodejs.org`, but one fetched source was from Cloudflare. This matches the engine's design: `domains` guides the search but is not a fetch allowlist.
-
-With the scenario's single-call guard, `workspace-write` mode and `never` approval policy, all three MCP calls were admitted without a prompt. Other policies were not tested. Separately, inspection of the rc.1 skill registries on 18 November established that a same-name project skill outranks the bundled runtime skill; a user skill does not. Credential-free checks also passed on `0.2.2-rc.5`. Other versions in the declared `>=0.2.2-rc.1 <0.3.0` range are untested. The cold start using the packed bundle and public MCP server was measured once on rc.1; [installation by name](#public-dsh-profile-installation-2026-11-22) was verified separately after publication.
-
-These are four separate evidence classes for this host: credential-free checks of a local bundle on rc.1 and rc.5; the pre-bootstrap check, in which a packed, unpublished bundle launched the public MCP server on rc.1; public installation by name on rc.1, without inference; and credentialed research through a local bundle on rc.1. None establishes another: the by-name check made no model call, and the credentialed run did not install from the registry. The Web **Add plugin**, **Versions** and **Update** routes, the shipped `web` profile and any update between bundle versions have not been exercised; every check used an isolated profile created from the headless template. Maintainer evidence: main checkout `evidence/2026-11-22-dsh-host/verification-receipt.md`.
-
-### Published README Patches (2026-11-23)
-
-MCP and dsh `0.25.1` were published from `9d986a2`. The [MCP](https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.2) and [dsh](https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.25.2) `0.25.2` releases followed from `3608129`, with [release-commit CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/45246921309) and [main CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/45251447287) on the merge at `68baf3b`. Native `Pi` remained at `pi-v0.25.0` (`258b13b`).
-
-Each patch's public dsh tarball contained the tagged README bytes. On Linux with a clean rc.1 headless profile, installation by name launched the matching public MCP version, loaded all four tools and the skill, and passed the configuration check, removal and reinstallation. The cold headless probe, timed from launching the profile until the process exited after tool and skill inspection, took 4.076 seconds for `0.25.1` and 3.844 seconds for `0.25.2`. The latter passed all 118 tagged link checks. These checks made no inference calls and do not establish npm or in-harness visual rendering, an in-place upgrade, or a new credentialed registry result for Claude Code or Codex.
-
-On `3608129` the full release suite passed 18 of 19 scenarios without skips. Scenario 11 passed on one separately approved rerun; scenario 19 is outside the suite and was not run. In the original scenario 11 batch, the saved response recorded two completed queries. Its 21,456 bytes exceeded the `Pi` MCP preview limit of 20,480 bytes. Offline replay removed the second heading (byte offset 10,797), which the harness requires in the preview. That assertion could not pass, but the original trace does not identify the first assertion that exited. The rerun response was 19,926 bytes and passed unchanged. Maintainer receipts in the original checkout: `evidence/agents/release-0252-live-3608129/` (suite result, marker replay, rerun and public installation) and `evidence/agents/release-0251-live-9d986a2/` (previous patch).
-
-### README Unification Candidate Verification (2026-11-23)
-
-Commit `a7fa391a98c3c512851aeeac2ceb37b05bf0a4cd` is the reviewed candidate that derives the DeepSeek Harness package README from the root README. It is not a release, and its manifests still declare 0.25.0. The deterministic lane passed 1,085 native and 163 standalone tests, all generated-file drift and executable-example checks, native-contract types, both fresh-tarball install gates, ShellCheck, candidate links and the dependency audit with zero vulnerabilities. Independent code review accepted the candidate and a fresh Opus 5.5 prose review rated it READY after targeted follow-up.
-
-Credential-free host checks used local candidate tarballs on isolated `0.2.2-rc.1` and `0.2.2-rc.5` hosts. Scenario 18 passed 46 checks on each host, and the lifecycle helper passed 40 on each. The setup helper passed 30 checks and scenario 20 passed 27, covering setup output, credential placement and permissions, environment precedence, configuration checks, workspace refusal and redaction. No provider call or operator credential was used. Independent slug verification with `github-slugger` 2.0.0 matched all 15 headings, 13 self-links and 13 contents targets. The generated header comment was not visible in the marked or micromark-family render checks. The host receipts and review decisions are retained locally under `evidence/agents/2026-11-23-dsh-readme-unification/stage4-corrections/`.
-
-The required live scenario 01 passed. The full-suite run passed 16 of 19 scenarios. Scenarios 13 and 14 stopped before inference because their dedicated test credentials were not supplied to the run; after they were supplied, each passed on its first actual execution. Scenario 11 completed its single query but not its independent batch; one explicitly approved retry passed both. All 19 suite scenarios (01 to 18 and 20) therefore have passing evidence, with no skip treated as a pass. Scenario 19, the separately approved credentialed DeepSeek Harness check outside the suite, was not run. The batch failure's cause is not established by the retained log, and no product change occurred between those attempts. The live-gate record, with its exact scope and receipts, is retained locally at `evidence/agents/2026-11-23-dsh-readme-unification/stage5/VERIFICATION.md`.
-
-At this pre-release checkpoint, live Web UI behaviour, GitHub and npm rendering of the candidate and exact registry commands for the candidate were unverified. The DeepSeek Harness package README's self-links and operational links continue to name `mcp-v0.25.0` in that candidate, so they open the older published page, where some of the candidate's anchors do not exist, until the next matching MCP and dsh release. For subsequent tagged checks, see [Published README Patches](#published-readme-patches-2026-11-23).
-
-### Claude Code Evidence and Limits
+On Claude Code 2.1.289 a local plugin session completed research and saved a report. A separate [2.1.291 candidate check](#release-candidate-verification) confirmed that the host model also received the summary and cache paths. The subsequent registry checks used a dummy key and did not verify inference.
 
 | Capability | Evidence | Limits |
 |---|---|---|
@@ -103,7 +92,9 @@ At this pre-release checkpoint, live Web UI behaviour, GitHub and npm rendering 
 
 One-time setup observations on 2.1.289 (2026-10-05): an optional unset key option sent an empty `OPENROUTER_API_KEY`, overriding an exported value; `${user_config.KEY:-fallback}` was unsupported. These observations motivated the required option. Installation printed a needs-configuration notice rather than prompting. `claude plugin configure --values-stdin` reported `Restart Claude Code to apply it`; an open session retained its loaded value through `/mcp` reconnect until the operator set the key through `/plugin` Configure. Uninstall emptied the plugin data directory. Host documentation lists `--values-stdin` from 2.1.285, a documentation statement rather than a local check of that version.
 
-### Codex Evidence and Limits
+#### Codex Evidence and Limits
+
+On Codex CLI 0.160.1, a local plugin started without a key, reported the missing credential on a tool call, then completed research after setup. In the registry checks the host listed the enabled launcher and installed skill; a separate protocol client verified the server. An enabled launcher alone is not a connection.
 
 | Capability | Evidence | Limits |
 |---|---|---|
@@ -115,21 +106,47 @@ One-time setup observations on 2.1.289 (2026-10-05): an optional unset key optio
 | Plugin Layout | The 0.144.5 inspection found the CLI ignored the portable Agent Plugins layout; the shipped bundle uses the compatibility layout | One-time inspection |
 | Excluded Surfaces | The terminal user interface (TUI) and integrated development environment (IDE) extension were not exercised | The Phase 5 record describes the IDE extension as lacking plugin support at that time; not a fresh compatibility check |
 
-## `Pi` 1.2.0 Verification (2026-10-13)
+#### DeepSeek Harness Evidence and Limits
 
-The 0.18.0 minor identified in the [changelog](../CHANGELOG.md#pi-0180---2026-10-13) advances both packages because the changed schema lives in the shared core. The peer floor and model defaults are unchanged. The checks in this section predate publication; [MCP registry-pin verification](#published-0180-registry-pin-verification-2026-10-13) is recorded separately below. [Native registry installation](#published-0180-native-package-verification-2026-10-13) is also verified after publication.
+Research and stored-key recovery passed with a **local** bundle on rc.1. Public installation by name passed separately on rc.1 **without inference**. On rc.5 the checks were credential-free and used a local bundle.
 
-The static audit compares installed `Pi` 1.2.0 interfaces with 1.1.0: the `model-registry.d.ts` declaration and the `pi-ai` `index.d.ts` barrel are byte-identical. The barrel's re-exported type modules did change: `pi-ai` relocated its model and compatibility declarations into provider schema modules, and `pi-coding-agent` added optional namespace `aliases` and tool `reachesTools` fields. The `onProviderStreamEvent`, `onPayload`, `ProviderRequestOptions.fetch`, `constrainedSampling` and tool-annotation interfaces used by the extension are unchanged. The [upstream breaking changes](https://github.com/earendil-works/pi/releases/tag/v1.2.0) to `before_agent_start`, theme schemas, `pi mcp list --json` resource reporting and run-start busy state (`ctx.isIdle()` and `pi.sendMessage()` while a run starts) affect no code path used by this extension.
+On 22 November 2026, Linux scenario 19 exercised the local `0.24.0` server and profile bundle through [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) `0.2.2-rc.1`. Each of three fresh headless sessions completed one `mcp__intelli__*` tool call and returned an answer with a source URL. Search and three-page research used `OPENROUTER_API_KEY` from `$DSH_HOME/.env`; a second search used the credential file written by `setup`, with an empty environment value. Research wrote a completed MCP sidecar and a report with three inventory entries in the launch project's `.search/`. The request named `nodejs.org`, but one fetched source was from Cloudflare. This matches the engine's design: `domains` guides the search but is not a fetch allowlist.
 
-The recorded live checks passed `test/e2e/01_main.sh` through the native extension and `test/e2e/11_mcp_stdio.sh` through `Pi`'s MCP client on 2026-10-13. These are targeted research checks, not a full paced-suite result or verification of every setting. `Pi` 1.2.0 no longer lists MCP resources while connecting.
+With the scenario's single-call guard, `workspace-write` mode and `never` approval policy, all three MCP calls were admitted without a prompt. Other policies were not tested. Separately, inspection of the rc.1 skill registries on 18 November established that a same-name project skill outranks the bundled runtime skill; a user skill does not. Credential-free checks also passed on `0.2.2-rc.5`. Other versions in the declared `>=0.2.2-rc.1 <0.3.0` range are untested. The cold start using the packed bundle and public MCP server was measured once on rc.1; [installation by name](#public-dsh-profile-installation-2026-11-22) was verified separately after publication.
 
-The 1.2.0 checks distinguished research completion from the exit status of the host agent. `Pi` 1.2.0 print mode exits `1` when the final summary reaches its output-token limit, including after a completed research call. `test/e2e/lib.sh` accepts a fresh sidecar only when it records a completed outcome, successful fetch and nonempty synthesis, regardless of that exit code; it distinguishes a truncated attempt without that evidence. The MCP scenario applies the same completed-outcome predicate in its retry loop and separately checks report existence, adapter identity and completed outcome. The pinned floor-host scenario retains its exit-`0` gate. This harness adaptation does not change the extension's research result or guarantee a complete agent-loop summary.
+The Web **Add plugin**, **Versions** and **Update** routes, the shipped `web` profile and any update between bundle versions have not been exercised; every check used an isolated profile created from the headless template. Maintainer evidence: main checkout `evidence/2026-11-22-dsh-host/verification-receipt.md`.
 
-[_OpenRouter_](https://openrouter.ai) personalisation filters the built-in chat catalogue before `models.json` entries merge, so the extension's registrations survive. Registration remains unconditional and does not establish account access; see [Native Model Registration](ARCHITECTURE.md#custom-model-registration) for the decision and metadata trade-off. The published [settings schema](https://pi.dev/schemas/settings.schema.json) permits extension namespaces without validating their contents; the [models schema](https://pi.dev/schemas/models.schema.json) accepts the registration shape. The native research schema adds `minimum: 1` for `maxUrls`, displayed as an `@minimum` constraint by `Pi` 1.2.0 codemode; the runtime default and configured upper cap are unchanged.
+## Native Host Audits
 
-## `Pi` 1.3.0 Verification (2026-10-16)
+These audits compare a new host with its predecessor, then record which local research calls actually ran. A successful type check establishes that the extension compiles against the inspected declarations, not that every tool or provider was exercised. The records are ordered by host version, newest first.
 
-The static audit compares installed `Pi` 1.3.0 interfaces with 1.2.0. The `model-registry.d.ts` declaration (`streamSimple` facade) and `extensions/types.d.ts` (`ToolDefinition`, `constrainedSampling`, the event unions and the `durationMs` seam) are byte-identical. The `pi-ai` `types.d.ts` adds one optional `argumentsError` field on tool calls; additive only. The `pi-ai` `index.d.ts` barrel drops the `utils/assistant-message-frame.ts` re-export, which the extension does not import, and `pi-coding-agent`'s barrel adds a `formatReadLineRange` export. The `onProviderStreamEvent`, `onPayload`, `ProviderRequestOptions.fetch` and `FetchFunction` types are unchanged. `remote-catalog-provider.js` and `provider-composer.js` are byte-identical, so the extension's unconditional `models.json` registrations for [_Perplexity_](https://docs.perplexity.ai) still merge after OpenRouter personalisation. The extension source type-checks cleanly against the shipped 1.3.0 declarations (`tsc` with `paths` mapped at the installed release, no emit), and the full deterministic suite passes.
+### `Pi` 1.6.0 Verification (2026-11-21)
+
+On 21 November 2026, native research and research through the MCP client completed on `Pi` 1.6.0. The MCP check also completed an independent two-question batch. These were targeted checks of local code, not a full release suite or installation from the registry.
+
+The extension compiled against the shipped 1.6.0 declarations. Compared with 1.5.2, the model registry, provider stream hook and request hooks used by the extension were unchanged. The terminal renderer now returned a read-only array; the extension did not mutate it, and its renderer tests passed. The changelog-parser check also passed. Catalogue personalisation still preserved the registered search models. No change to model defaults was needed.
+
+The retry comparison found four new transient-error patterns: a closed connection, a group of Node.js socket error codes, a reset by the peer and a WebSocket connection limit. The extension adopted all four. Some socket errors, including `ECONNRESET`, were already retried; five regression cases checked the newly covered failures. Both deterministic suites passed. An independent review confirmed the classifier change and found no breaking host interface used by the extension. It did not establish a cheaper or better extraction model; no such comparison was run.
+
+On the tree committed as `56197da`, the first native attempt exited successfully without a completed research record; the log did not identify why. The second recorded one successful fetch and 4,559 synthesis characters with extension version 0.24.0. The MCP scenario connected all four tools and completed direct and batch research. Both scenarios had also passed before the classifier change on `bfc962b`. The four live logs and their SHA-256 checksums are retained in `evidence/agents/2026-11-21-pi160-audit/live/`.
+
+### `Pi` 1.5.0 Verification (2026-11-03)
+
+On 3 November, native and MCP-client research passed on `Pi` 1.5.0, first on the 0.20.0 runtime and then on the 0.21.0 candidate. Two changes followed the audit: alignment with the host’s retry rules and native release notes for its Extension Updates display. The checks here did not exercise that display or run the full suite.
+
+The extension compiled against the shipped 1.5.0 declarations. The model registry and catalogue composition retained the behaviour used for native model calls and custom model registration. Removing the host’s [_TypeBox_](https://github.com/sinclairzx81/typebox) re-exports did not break the extension: it imported TypeBox directly.
+
+The host moved tool-argument validation to `@earendil-works/pi-schema`. A probe using the 1.5.0 validator and a schema shaped like the research schema still accepted extra properties and coerced numeric strings in the cases tested. This was not a comparison of every schema or input. The host also began honouring a saved untrusted-project decision in more cases. The trusted-project scenario explicitly supplied its trust record.
+
+Scenarios 01 and 11 passed on the 0.20.0 runtime and on the final 0.21.0 tree (`fetch.succeeded=1`, `extensionVersion=0.21.0`). Before the final run, review caught a packaging error: adding the changelog configuration had replaced the other `pi` manifest entries. The corrected package retained them, and the tarball gate checked them together. See the [0.21.0 suite record](#0210-candidate-verification-2026-11-03) for the later release tests.
+
+The [0.21.0 changes](../CHANGELOG.md#pi-0210---2026-11-03) adopted two new permanent-failure patterns and six new transient patterns from the host, along with its status-code match. The native adapter could see provider diagnostics that the standalone adapter deliberately discarded; the latter could therefore retry a usage-limit `429` until its attempts ran out. The native package also shipped `PI_CHANGELOG.md` in the format expected by Extension Updates. The release packaging test did not exercise the panel.
+
+### `Pi` 1.3.0 Verification (2026-10-16)
+
+On 16 October, native research completed on `Pi` 1.3.0 with the 0.18.0 runtime. The host changed how it called the Kimi provider, but the extension’s configured host-model call still worked. The extension also compiled against the shipped declarations. The full 0.19.0 suite was a separate check.
+
+Compared with 1.2.0, the model registry, tool definitions and stream hooks used by the extension were unchanged. The host still merged the extension’s [_Perplexity_](https://docs.perplexity.ai) entries after personalising the OpenRouter catalogue. The extension type-checked against the shipped declarations, and the deterministic tests passed.
 
 The 1.3.0 [upstream release](https://github.com/earendil-works/pi/releases/tag/v1.3.0) moves the `kimi-coding` provider to [_OpenAI_](https://platform.openai.com/docs/api-reference/chat) Chat Completions at `https://api.kimi.com/coding/v1` and requires `models.json` base URL overrides for that provider to include `/v1`. K3 remains in the catalogue. Neither the extension nor its end-to-end harness writes a `kimi-coding` base URL override, so the requirement has no effect here; `test/e2e/lib.sh` at the time selected `kimi-coding/k3` as the agent-loop model when its key existed. `pi mcp list [--json]`, used by `test/e2e/11_mcp_stdio.sh`, is unchanged, and no print-mode exit-code behaviour changed.
 
@@ -137,21 +154,75 @@ The recorded live check passed `test/e2e/01_main.sh` on 2026-10-16 against the 0
 
 Three upstream changes were assessed as opportunities. Two are pure host behaviour and prompted no code change: malformed tool-call arguments now fail validation with the raw text shown to the model instead of silently running partially parsed arguments, and `--model` now prefers a credentialed provider when several providers offer the match. The third did prompt a change: the host's automatic retry now covers gateway `Unable to forward upstream stream` and `The service is temporarily unavailable` errors for its agent loop, and the extension's shared retry classifier was aligned with the full `Pi` 1.3.0 retry list, including the quota/billing fail-fast exclusions, in 0.19.0 (see the [changelog](../CHANGELOG.md#pi-0190---2026-10-17)). The peer floor remains `Pi` >= 0.86.0 and model defaults are unchanged.
 
-## 0.25.0 Candidate Verification (2026-11-22)
+### `Pi` 1.2.0 Verification (2026-10-13)
 
-Two consecutive full live suites passed on the same clean checkout of `f1f7042`. Each ran scenarios 01 to 18 in parallel with no skips. The installed host was `Pi` 1.6.0; scenario 15 used its separately pinned floor host. Scenario 13 verified Claude Code plugin routing with the operator's login path outside the test processes' filesystem view. Scenario 18 verified installation of a **local tarball** on DeepSeek Harness `0.2.2-rc.1`; neither suite tested installation of the dsh package by name from npm. The separately approved credentialed local-bundle study is described under [DeepSeek Harness Evidence and Limits](#deepseek-harness-evidence-and-limits); scenario 19 was not repeated in these suites. The per-scenario results are retained locally under `evidence/agents/2026-11-22-release025-qualified/`.
+On 13 October, native research and research through the MCP client completed on `Pi` 1.2.0. A completed research call could still be followed by a truncated final host answer: exit status alone was not a research verdict.
 
-### Published 0.25.0 Packages and Pre-Bootstrap dsh Verification (2026-11-22)
+These local checks preceded publication of 0.18.0. The [changelog](../CHANGELOG.md#pi-0180---2026-10-13) records the schema change shared by both packages. See the separate [published MCP](#published-0180-registry-pin-verification-2026-10-13) and [native installation](#published-0180-native-package-verification-2026-10-13) records.
+
+The 1.2.0 audit compared the host with 1.1.0. The model registry, citation stream hook, payload and fetch hooks, sampling metadata and tool annotations used by the extension were unchanged. The [upstream breaking changes](https://github.com/earendil-works/pi/releases/tag/v1.2.0) concerned other interfaces. In particular, the host stopped listing MCP resources on connection; the research check used tool discovery, not resource listing.
+
+The recorded live checks passed `test/e2e/01_main.sh` through the native extension and `test/e2e/11_mcp_stdio.sh` through `Pi`'s MCP client on 2026-10-13. These are targeted research checks, not a full paced-suite result or verification of every setting. `Pi` 1.2.0 no longer lists MCP resources while connecting.
+
+The 1.2.0 checks distinguished research completion from the exit status of the host agent. `Pi` 1.2.0 print mode exits `1` when the final summary reaches its output-token limit, including after a completed research call. `test/e2e/lib.sh` accepts a fresh sidecar only when it records a completed outcome, successful fetch and nonempty synthesis, regardless of that exit code; it distinguishes a truncated attempt without that evidence. The MCP scenario applies the same completed-outcome predicate in its retry loop and separately checks report existence, adapter identity and completed outcome. The pinned floor-host scenario retains its exit-`0` gate. This harness adaptation does not change the extension's research result or guarantee a complete agent-loop summary.
+
+[_OpenRouter_](https://openrouter.ai) personalisation filters the built-in chat catalogue before `models.json` entries merge, so the extension's registrations survive. Registration remains unconditional and does not establish account access; see [Native Model Registration](ARCHITECTURE.md#custom-model-registration) for the decision and metadata trade-off. The published [settings schema](https://pi.dev/schemas/settings.schema.json) permits extension namespaces without validating their contents; the [models schema](https://pi.dev/schemas/models.schema.json) accepts the registration shape. The native research schema adds `minimum: 1` for `maxUrls`, displayed as an `@minimum` constraint by `Pi` 1.2.0 codemode; the runtime default and configured upper cap are unchanged.
+
+## Shared Constraints
+
+- A shipped launcher requests an exact server version through `npx`; starting with an empty package cache needs network access. The standalone server declares Node.js 22 or later, but the DeepSeek Harness bundle requires Node.js 24.9 or later. Each registry check applies to the pin named in its record.
+- Credentialed research ran through local packages for Claude Code, Codex and DeepSeek Harness. Public-package checks established the installation, discovery or protocol behaviour named for each host. None of these records establishes a full research call through a registry-installed plugin.
+- Only [_OpenRouter_](https://openrouter.ai) is a verified standalone inference provider. Other OpenAI-compatible endpoints are not claimed: reasoning, search-tool and citation behaviour differs between compatible-looking endpoints.
+- _macOS_ and _Windows_ are not verified for any artefact; the fetch dependency's native assets are exercised on _Linux_ x86-64 only.
+
+## Package Release Records
+
+Use these records to check a particular release. A **candidate** record covers the named local build. Its **published** records cover the exact package fetched after publication. Historical registry tags, checksums, timings and test counts below apply only to the named date and build.
+
+For releases 0.16.0 through 0.19.1 the original local logs and review reports were not retained. Links to them were removed on 9 November 2026. Exact-commit CI runs and registry metadata remain checkable where cited; for the 0.16.0 and 0.17.0 live suites and installation checks, only the recorded verdicts remain. From 0.20.0 the local evidence is indexed in the maintainer’s `evidence/` directory. Those files are not included in a fresh clone.
+
+<a id="published-readme-patches-2026-11-23"></a>
+### 0.25.1 and 0.25.2 Published README Patches (2026-11-23)
+
+Public installation of both DeepSeek Harness patches passed on Linux with rc.1: each bundle started its matching server and exposed all four tools and the skill. Neither installation check made a model call.
+
+MCP and dsh `0.25.1` were published from `9d986a2`. The [MCP](https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.2) and [dsh](https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.25.2) `0.25.2` releases followed from `3608129`, with [release-commit CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/45246921309) and [main CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/45251447287) on the merge at `68baf3b`. Native `Pi` remained at `pi-v0.25.0` (`258b13b`).
+
+Each patch's public dsh tarball contained the tagged README bytes. On Linux with a clean rc.1 headless profile, installation by name launched the matching public MCP version, loaded all four tools and the skill, and passed the configuration check, removal and reinstallation. The cold headless probe, timed from launching the profile until the process exited after tool and skill inspection, took 4.076 seconds for `0.25.1` and 3.844 seconds for `0.25.2`. The latter passed all 118 tagged link checks. These checks made no inference calls and do not establish npm or in-harness visual rendering, an in-place upgrade, or a new credentialed registry result for Claude Code or Codex.
+
+The 0.25.1 suite on `9d986a2` passed all 19 scenarios in one run with no skips. For 0.25.2 on `3608129`, the full release suite passed 18 of 19 scenarios without skips. Scenario 11 passed on one separately approved rerun; scenario 19 is outside the suite and was not run. In the original scenario 11 batch, the saved response recorded two completed queries. Its 21,456 bytes exceeded the `Pi` MCP preview limit of 20,480 bytes. Offline replay removed the second heading (byte offset 10,797), which the harness requires in the preview. That assertion could not pass, but the original trace does not identify the first assertion that exited. The rerun response was 19,926 bytes and passed unchanged. Maintainer receipts in the original checkout: `evidence/agents/release-0252-live-3608129/` (suite result, marker replay, rerun and public installation) and `evidence/agents/release-0251-live-9d986a2/` (previous patch).
+
+<a id="readme-unification-candidate-verification-2026-11-23"></a>
+### README Unification Before the 0.25.1 Patch (2026-11-23)
+
+All 19 scenarios passed on the local candidate across attempts, not in one run. Its DeepSeek installation checks used local bundles on rc.1 and rc.5; they did not test the subsequently published patch packages.
+
+Candidate `a7fa391a98c3c512851aeeac2ceb37b05bf0a4cd` derived the DeepSeek Harness package README from the repository README. Its manifests still declared 0.25.0; it was not a release. The 1,085 native and 163 standalone tests passed, as did the fresh-tarball installs, type checks, generated-file and example checks, candidate links, ShellCheck and the dependency audit (zero findings at the time). Independent code and prose review accepted the candidate.
+
+Credential-free host checks used local candidate tarballs on isolated `0.2.2-rc.1` and `0.2.2-rc.5` hosts. Scenario 18 passed 46 checks on each host, and the lifecycle helper passed 40 on each. The setup helper passed 30 checks and scenario 20 passed 27, covering setup output, credential placement and permissions, environment precedence, configuration checks, workspace refusal and redaction. No provider call or operator credential was used. Independent slug verification with `github-slugger` 2.0.0 matched all 15 headings, 13 self-links and 13 contents targets. The generated header comment was not visible in the marked or micromark-family render checks. The host receipts and review decisions are retained locally under `evidence/agents/2026-11-23-dsh-readme-unification/stage4-corrections/`.
+
+The required live scenario 01 passed. The full-suite run passed 16 of 19 scenarios. Scenarios 13 and 14 stopped before inference because their dedicated test credentials were not supplied to the run; after they were supplied, each passed on its first actual execution. Scenario 11 completed its single query but not its independent batch; one explicitly approved retry passed both. All 19 suite scenarios (01 to 18 and 20) therefore have passing evidence, with no skip treated as a pass. Scenario 19, the separately approved credentialed DeepSeek Harness check outside the suite, was not run. The batch failure's cause is not established by the retained log, and no product change occurred between those attempts. The live-gate record, with its exact scope and receipts, is retained locally at `evidence/agents/2026-11-23-dsh-readme-unification/stage5/VERIFICATION.md`.
+
+Web UI behaviour and rendering on npm and GitHub were not checked. The candidate README linked to `mcp-v0.25.0`, where some candidate headings did not yet exist. A check against the local candidate did not establish that the released links worked. The [published patch checks](#published-readme-patches-2026-11-23) tested the later tagged documents.
+
+### 0.25.0 Candidate Verification (2026-11-22)
+
+Two consecutive full live suites passed on the same clean checkout of `f1f7042`. Each ran scenarios 01 to 18 in parallel with no skips. A separate local run on release commit `258b13b` also passed all 18 with no skips. The credentialed Claude Code scenario used 2.1.330 on both the candidate and the release tree; these local runs did not establish the host version used for the subsequent registry check. The installed host was `Pi` 1.6.0; scenario 15 used its separately pinned floor host. Scenario 13 verified Claude Code plugin routing with the operator's login path outside the test processes' filesystem view. Scenario 18 verified installation of a **local tarball** on DeepSeek Harness `0.2.2-rc.1`; neither suite tested installation of the dsh package by name from npm. The separately approved credentialed local-bundle study is described under [DeepSeek Harness Evidence and Limits](#deepseek-harness-evidence-and-limits); scenario 19 was not repeated in these suites. The per-scenario results are retained locally under `evidence/agents/2026-11-22-release025-qualified/`.
+
+<a id="published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22"></a>
+#### Published 0.25.0 Packages and Local Bundle Launcher (2026-11-22)
 
 Both engine packages resolved from npm at `0.25.0` with registry provenance records. The native registry-install check passed; the downloaded tarball matched the registry SHA-1, and its README and native changelog matched the release commit. From clean profiles using the `release/0.25.0` catalogues, Claude Code connected to the pinned public MCP server and Codex listed its enabled launcher and discovered the installed skill. A separate protocol check against the registry-downloaded executable returned server version `0.25.0` and all four tools. No inference was needed for these checks.
 
 On Linux with DeepSeek Harness `0.2.2-rc.1`, the packed **unpublished profile bundle** from the release commit started the public MCP `0.25.0` server in a fresh project outside the npm workspace. The cold headless check took 3.212 seconds, including discovery of all four tools, loading the installed skill and the expected missing-model-credential stop. The public executable passed `--host dsh --check-config`; removing and reinstalling the same tarball removed and restored the tools and skill. This tests the production launcher, **not** public installation of the profile bundle by name. Evidence and the verified tarball are retained under `evidence/2026-11-22-0250-registry/`.
 
-### Public dsh Profile Installation (2026-11-22)
+#### Public dsh Profile Installation (2026-11-22)
 
-An anonymous npm lookup resolved `@curio-data/dsh-intelli-search@latest` to `0.25.0`; its SHA-512 integrity and SHA-1 matched the retained pre-bootstrap tarball. On Linux with `dsh 0.2.2-rc.1`, `dsh plugin --profile tui add @curio-data/dsh-intelli-search` installed by name into an isolated profile named `tui` created from the headless template. With fresh caches the headless check took 3.104 seconds, discovered four tools and loaded the installed skill. The public MCP executable passed its configuration check; removal and reinstallation removed and restored the tools and skill. This check exercised installation and registration without model credentials, not a paid search or the interactive terminal interface. Evidence: `evidence/2026-11-22-0250-registry/dsh/by-name/`.
+Installation by name passed on DeepSeek Harness rc.1 without inference. An anonymous npm lookup resolved `@curio-data/dsh-intelli-search@latest` to `0.25.0`; its SHA-512 integrity and SHA-1 matched the retained pre-bootstrap tarball. On Linux with `dsh 0.2.2-rc.1`, `dsh plugin --profile tui add @curio-data/dsh-intelli-search` installed by name into an isolated profile named `tui` created from the headless template. With fresh caches the headless check took 3.104 seconds, discovered four tools and loaded the installed skill. The public MCP executable passed its configuration check; removal and reinstallation removed and restored the tools and skill. This check exercised installation and registration without model credentials, not a paid search or the interactive terminal interface. The cold host process exited `1`; the pass recorded tool and skill discovery and the removal/reinstallation checks, not a successful model response. Receipt for this timed run: `evidence/2026-11-22-0250-registry/dsh/by-name/tui/public-install.log`.
 
-## 0.24.0 Candidate Verification (2026-11-18)
+### 0.24.0 Candidate Verification (2026-11-18)
+
+Fifteen of seventeen scenarios passed together on `Pi` 1.5.2; the other two passed separately after test-script changes. Neither rerun exercised its changed diagnostic or selection branch. This was local-candidate research, not a public-package check.
 
 Release-branch commit `242ac70` passes both builds, all native and standalone deterministic tests, generated-file checks, the dependency audit (0 vulnerabilities) and the independent MCP tarball install gate. Release commit `aad9e8e`, which both release tags identify, adds only two live-test script fixes to `242ac70`; neither script is in either package, so the package contents are identical. Exact-commit [release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/44350288807) passes on `aad9e8e`, including native-contract types and [_ShellCheck_](https://www.shellcheck.net/). The host stayed at `Pi` 1.5.2 since 0.23.0, so no host-bump drift audit was run.
 
@@ -162,23 +233,27 @@ The full live suite ran in parallel on `Pi` 1.5.2 against `242ac70`. Fifteen of 
 
 No single run recorded all seventeen scripts passing. The suite records pass or fail, not rate-limit signals. The logs and checksums are in `evidence/2026-11-18-0240-release-verification/`.
 
-### Published `0.24.0` Registry-Pin Verification (2026-11-18)
+#### Published `0.24.0` Registry-Pin Verification (2026-11-18)
 
-Following maintainer approval, the registry records MCP publication at 19:59:53 Coordinated Universal Time (UTC) from tag `mcp-v0.24.0` on `aad9e8e`; `latest` resolves to `0.24.0`, and registry metadata exposes a signed provenance attestation. Both packages were staged together before the release branch merged, so for the first time the registry-pin checks ran before the merge, with catalogues from the release branch rather than `main`: _Codex_ added the marketplace with `--ref release/0.24.0`, and _Claude Code_ added a clean clone of the release branch by path. Both routes installed the plugin. Every check used fresh profiles, a dummy inference key and no copied login credentials.
+Claude Code connected. Codex listed the enabled launcher; the independent probe, not the Codex listing, verified the protocol and tool list. No registry-installed plugin made a research call in these checks.
 
-- **Claude Code 2.1.327:** the exact committed `npx` pin for `0.24.0` connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the pinned `0.24.0` server is enabled with `--host codex`, and prompt-input inspection discovers the skill at the versioned plugin-cache path.
-- **Independent Registry Launcher:** `npx` in an isolated consumer reports `0.24.0`. A direct stdio probe of the registry package verifies server identity, returns instructions naming `intelli_search`, lists all four tools and shows `intelli_research` advertising `queries` and `batchMode`. Standard output contains protocol frames only, and the process exits cleanly. Under npm 12 the `npx` install did not land in the configured cache, so the probe ran the command from an isolated `npm install` of the same version.
+Claude Code 2.1.327 installed from a clean clone of the release branch. Codex 0.160.1 used `--ref release/0.24.0`. Both found the installed skill. The packages had been staged together, so the checks used the release catalogues before their merge into `main`. The server advertised `queries` and `batchMode`. Under npm 12, `npx` reported the expected version but did not install in the selected cache, so the protocol check used an isolated `npm install` of that same version.
 
-Claude Code connected. Codex listed the enabled launcher; the independent probe, not the Codex listing, verified the protocol and tool list. No registry-installed plugin made a research call in these checks. Logs and checksums: `evidence/2026-11-18-0240-release-verification/registry/`.
+At publication (19:59:53 UTC), `latest` resolved to 0.24.0. The registry supplied signed provenance. The MCP release tag identified `aad9e8e`. Local record: `evidence/2026-11-18-0240-release-verification/registry/`.
 
-### Published `0.24.0` Native Package Verification (2026-11-18)
+#### Published `0.24.0` Native Package Verification (2026-11-18)
 
-Following maintainer approval, the registry records native publication at 20:05:02 UTC from tag `pi-v0.24.0` on `aad9e8e`; `latest` resolves to `0.24.0`, and registry metadata exposes a signed provenance attestation. Native staging first stopped at the release workflow's MCP registry-pin gate, which requires the MCP package to be published, not only staged; the gate predates staging both packages together. After MCP publication, a re-run of the same workflow on the same tag staged the native package. `test/run-e2e-publish.sh 0.24.0` passes with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain _Node.js_, registers all four tools and its session-start subscription, and `ensureCustomModels()` is idempotent.
+The published native 0.24.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-The downloaded tarball's SHA-1 matches registry metadata (`a8069165902d3fedf417d53bed28ba3805cc0e51`), and its README matches `pi.README.md` at `pi-v0.24.0` byte-for-byte. The tarball ships `PI_CHANGELOG.md` with its newest heading `## [0.24.0] - 2026-11-18`, and the manifest's `pi` object is intact: `extensions`, `skills`, `image` and `changelogPath` are all present. These checks establish published-package installation, runtime loading, README derivation and changelog packaging, not a live model call through the registry-installed native package. The logs and checksums are in `evidence/2026-11-18-0240-release-verification/native-registry/`.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. Model registration was idempotent. The native changelog and manifest entries for extensions, skills, image and changelog were present.
 
-## 0.23.0 Candidate Verification (2026-11-11)
+The first attempt to stage native stopped because the MCP package was staged but not public. After MCP publication, rerunning the same tag workflow staged the native package.
+
+At publication (20:05:02 UTC), `latest` resolved to 0.24.0. The registry supplied signed provenance. The native release tag identified `aad9e8e`. The downloaded tarball matched the registry SHA-1: `a8069165902d3fedf417d53bed28ba3805cc0e51`. Local record: `evidence/2026-11-18-0240-release-verification/native-registry/`.
+
+### 0.23.0 Candidate Verification (2026-11-11)
+
+All 15 scenarios passed in one local run on `Pi` 1.5.2, including both credentialed plugin sessions and the minimum-host research check. The installation tests below used local tarballs.
 
 Release-branch commit `71fdbbe` passes both builds, all native and standalone deterministic tests, native-contract types, generated-file checks, [_ShellCheck_](https://www.shellcheck.net/) and the dependency audit (0 vulnerabilities). The host-bump audit against the installed `Pi` 1.5.2 found one new upstream retryable pattern in the `pi-ai` retry classifier, which 0.23.0 adopts with a recaptured parity fixture; the changelog parser was unchanged.
 
@@ -188,25 +263,29 @@ The native local-tarball install smoke test passes with `pi-ai` 1.5.2. The indep
 
 Exact-commit [release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/43195922189) passes on `2f42cfd`, an empty commit over `fe7e283` (this verification record and the install-gate fix) that restarted CI after the runs for `fe7e283` stayed queued without jobs for over 13 hours.
 
-### Published `0.23.0` Registry-Pin Verification (2026-11-12)
+#### Published `0.23.0` Registry-Pin Verification (2026-11-12)
 
-Following maintainer approval, the registry records MCP publication at 10:12:33 UTC; `latest` resolves to `0.23.0`, and registry metadata exposes a signed provenance attestation. After merge commit `521c7c3` moved the committed catalogues on `main` to the `0.23.0` pin, both plugins install from the repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key. Every check ran from an isolated consumer project with a fresh npm cache, so `npx` resolved the registry package rather than the repository workspace.
+Claude Code 2.1.322 connected to the public 0.23.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.322:** the exact committed `npx` pin connects, the fresh cache holds the published `0.23.0` package, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled with `--host codex`, and prompt-input inspection discovers the skill at the versioned plugin-cache path.
-- **Independent Registry Launcher:** the executable resolves under the fresh cache's `_npx/`, and `--version` reports `0.23.0`. A direct stdio probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. Standard output contains protocol frames only, standard error contains the startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. The logs and checksums are in `evidence/2026-11-11-0230-release-verification/registry/`.
+The committed catalogues used the public pin after merge `521c7c3`; Codex launched it with `--host codex`.
 
-### Published `0.23.0` Native Package Verification (2026-11-12)
+At publication (10:12:33 UTC), `latest` resolved to 0.23.0. The registry supplied signed provenance. Local record: `evidence/2026-11-11-0230-release-verification/registry/`.
 
-Following maintainer approval, the registry records native publication at 10:47:06 UTC from tag `pi-v0.23.0` on `db706ad`; `latest` resolves to `0.23.0`, and registry metadata exposes a signed provenance attestation. `test/run-e2e-publish.sh 0.23.0` passes with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain _Node.js_, registers all four tools and its session-start subscription, and `ensureCustomModels()` is idempotent.
+#### Published `0.23.0` Native Package Verification (2026-11-12)
 
-The downloaded tarball's SHA-1 matches registry metadata (`6f5731757b8bbcf8acc057bf974a2b81adb942c4`), and its README matches `pi.README.md` at `pi-v0.23.0` byte-for-byte. The tarball ships `PI_CHANGELOG.md` with its newest heading `## [0.23.0] - 2026-11-11`, and the manifest's `pi` object is intact: `extensions`, `skills`, `image` and `changelogPath` are all present. These checks establish published-package installation, runtime loading, README derivation and changelog packaging, not a live model call through the registry-installed native package. The logs and checksums are in `evidence/2026-11-11-0230-release-verification/native-registry/`.
+The published native 0.23.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-Both 0.23.0 changelog sections are dated 2026-11-11, the day the release branch was prepared; CI stayed queued overnight, and both packages were published on 2026-11-12. The date is left as shipped so that the repository matches the published packages.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. Model registration was idempotent. The native changelog and manifest entries for extensions, skills, image and changelog were present.
 
-## 0.22.0 Candidate Verification (2026-11-09)
+Both changelogs retained their preparation date, 11 November. CI stayed queued overnight, and both packages were published on 12 November.
+
+At publication (10:47:06 UTC), `latest` resolved to 0.23.0. The registry supplied signed provenance. The native release tag identified `db706ad`. The downloaded tarball matched the registry SHA-1: `6f5731757b8bbcf8acc057bf974a2b81adb942c4`. Local record: `evidence/2026-11-11-0230-release-verification/native-registry/`.
+
+### 0.22.0 Candidate Verification (2026-11-09)
+
+The local 0.22.0 suite on `Pi` 1.5.0 passed 13 of 15 scenarios in one run. The two remaining scenarios passed separately on the same tree. No single serial run passed all 15.
 
 Merge commit `71cce34`, which both release tags identify, passes both builds, all native and standalone deterministic tests, native-contract types, generated-file checks, [_ShellCheck_](https://www.shellcheck.net/), the dependency audit (0 vulnerabilities) and both independent fresh-tarball installations. Exact-commit [release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/42606775156) passes. The first attempt of the `main` run stopped only at the unpublished-catalogue-pin guard, as designed before publication, and its re-run passed after publication.
 
@@ -217,23 +296,27 @@ The full paced live suite ran on `Pi` 1.5.0 and passed 13 of 15 scenarios on `71
 
 The durable local witnesses are indexed in `evidence/2026-11-09-0220-release-verification/verification-receipt.md`.
 
-### Published `0.22.0` Registry-Pin Verification (2026-11-09)
+#### Published `0.22.0` Registry-Pin Verification (2026-11-09)
 
-Following maintainer approval, the registry records MCP publication at 11:50:36 Coordinated Universal Time (UTC); `latest` resolves to `0.22.0`, and registry metadata exposes signed provenance attestations. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.319 connected to the public 0.22.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.319:** the exact committed `npx` pin connects, and the installed plugin exposes its skill. The connection check ran from an isolated consumer directory with its own fresh npm cache, so `npx` resolved the registry package rather than the repository workspace.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers the skill at the versioned plugin-cache path. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and an isolated consumer project resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-Run from inside the repository, `npx` resolves the workspace's own linked package when its version satisfies the pin; the first launcher and _Claude Code_ connection checks did so and were repeated from the isolated consumer, each with its own fresh npm cache. These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. Credentialed full-research checks remain in the local-tarball class.
+The first Claude Code connection check and independent launcher probe resolved the repository workspace package, not the public one. Both were repeated from outside the workspace, each with a fresh npm cache; only those repeats count as registry evidence.
 
-### Published `0.22.0` Native Package Verification (2026-11-09)
+At publication (11:50:36 UTC), `latest` resolved to 0.22.0. The registry supplied signed provenance.
 
-Following maintainer approval, the registry records native publication at 11:57:35 UTC; `latest` resolves to `0.22.0`, and registry metadata exposes signed provenance attestations. `test/run-e2e-publish.sh 0.22.0` passes with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain _Node.js_, registers all four tools and its session-start subscription, and `ensureCustomModels()` is idempotent.
+#### Published `0.22.0` Native Package Verification (2026-11-09)
 
-The downloaded tarball's SHA-1 matches registry metadata (`6cfc169a58fd980f694a505ae1cc4899e158544a`), and its README matches `pi.README.md` at `pi-v0.22.0` byte-for-byte. The tarball ships `PI_CHANGELOG.md` with its newest heading `## [0.22.0] - 2026-11-09`, and the manifest's `pi` object is intact: `extensions`, `skills`, `image` and `changelogPath` are all present. These checks establish published-package installation, runtime loading, README derivation and changelog packaging, not a live model call through the registry-installed native package.
+The published native 0.22.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-## 0.21.0 Candidate Verification (2026-11-03)
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. Model registration was idempotent. The native changelog and manifest entries for extensions, skills, image and changelog were present.
+
+At publication (11:57:35 UTC), `latest` resolved to 0.22.0. The registry supplied signed provenance. The downloaded tarball matched the registry SHA-1: `6cfc169a58fd980f694a505ae1cc4899e158544a`.
+
+### 0.21.0 Candidate Verification (2026-11-03)
+
+Fourteen of fifteen scenarios passed together. The configuration-recipes scenario timed out and passed when run separately on the same tree. The published packages were tested separately below.
 
 Implementation merge `b076ffe` passes both builds, all native and standalone deterministic tests, native-contract types, generated-file checks, [_ShellCheck_](https://www.shellcheck.net/), the dependency audit and both independent fresh-tarball installations. The full paced live suite passes 14 of 15 scenarios, including both credentialed plugin sessions and research on the pinned `Pi` 0.86.0 floor host with the fetch-tee citation channel live. The config-recipes scenario timed out at its slowest recipe, free-tier pacing, after the suite's quota draw and passed completely, including that recipe, in an isolated re-run on the same tree; no single serial run recorded all 15 green for this release.
 
@@ -241,23 +324,27 @@ The first release-branch CI run failed only the new `PI_CHANGELOG.md` drift test
 
 The durable local witnesses are indexed in `evidence/2026-11-03-0210-release-verification/verification-receipt.md`.
 
-### Published `0.21.0` Registry-Pin Verification (2026-11-03)
+#### Published `0.21.0` Registry-Pin Verification (2026-11-03)
 
-Following maintainer approval, the registry records MCP publication at 14:10:02 Coordinated Universal Time (UTC); `latest` resolves to `0.21.0`, and registry metadata exposes signed provenance attestations. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.317 connected to the public 0.21.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.317:** the exact committed `npx` pin connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers the skill at the versioned plugin-cache path. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. Credentialed full-research checks remain in the local-tarball class.
+At publication (14:10:02 UTC), `latest` resolved to 0.21.0. The registry supplied signed provenance.
 
-### Published `0.21.0` Native Package Verification (2026-11-03)
+#### Published `0.21.0` Native Package Verification (2026-11-03)
 
-Following maintainer approval, the registry records native publication at 14:16:47 UTC; `latest` resolves to `0.21.0`, and registry metadata exposes signed provenance attestations. `test/run-e2e-publish.sh 0.21.0` passes with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain _Node.js_, registers all four tools and its session-start subscription, and `ensureCustomModels()` is idempotent.
+The published native 0.21.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-The downloaded tarball's SHA-1 matches registry metadata (`e1039a5b7173729d17f392f8f50588b8d3cb36ec`), and its README matches `pi.README.md` at `pi-v0.21.0` byte-for-byte. The tarball additionally ships `PI_CHANGELOG.md` with its newest heading `## [0.21.0] - 2026-11-03`, and the manifest's `pi` object is intact: `extensions`, `skills`, `image` and `changelogPath` are all present. The package provides the native notes consumed by `Pi` 1.5.0's Extension Updates display. Display requires a fresh session and a previously recorded older package version; these packaging checks do not exercise the panel. These checks establish published-package installation, runtime loading, README derivation and changelog packaging, not a live model call through the registry-installed native package.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. Model registration was idempotent. The native changelog and manifest entries for extensions, skills, image and changelog were present.
 
-## 0.20.0 Candidate Verification (2026-11-02)
+The tarball contained the notes for the 1.5.0 Extension Updates display. This packaging check did not exercise the panel.
+
+At publication (14:16:47 UTC), `latest` resolved to 0.21.0. The registry supplied signed provenance. The downloaded tarball matched the registry SHA-1: `e1039a5b7173729d17f392f8f50588b8d3cb36ec`.
+
+### 0.20.0 Candidate Verification (2026-11-02)
+
+All 15 local scenarios passed on the implementation merge, including research on the pinned minimum host. The record does not identify the main suite’s host version. Resolving `pi-ai` 1.5.0 in a separate package installation did not establish a live run on `Pi` 1.5.0.
 
 Implementation merge `c9bc7f0` passes both builds, all native and standalone deterministic tests, native-contract types, generated-file checks, ShellCheck, dependency audits and both independent fresh-tarball installations. The native fresh consumer resolves `pi-ai@1.5.0`. All 15 mandatory scenarios in `test/run-e2e-all.sh` pass with none failed or skipped, including both credentialed plugin sessions and research on the pinned `Pi` 0.86.0 floor host. The agent loop uses native DeepSeek Flash except for the floor scenario's configured OpenRouter model.
 
@@ -265,69 +352,45 @@ Final release commit `eabb5d2` merges remote commit `0c39848`, which changes onl
 
 The durable local witnesses are indexed in `evidence/2026-11-02-0200-release-verification/verification-receipt.md`.
 
-### Published `0.20.0` Registry-Pin Verification (2026-11-02)
+#### Published `0.20.0` Registry-Pin Verification (2026-11-02)
 
-Following maintainer approval, the registry records MCP publication at 16:20:21 Coordinated Universal Time (UTC); `latest` resolves to `0.20.0`, and registry metadata exposes signed provenance. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.316 connected to the public 0.20.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.316:** the exact committed `npx` pin connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers the skill at the versioned plugin-cache path. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. Credentialed full-research checks remain in the local-tarball class.
+At publication (16:20:21 UTC), `latest` resolved to 0.20.0. The registry supplied signed provenance.
 
-### Published `0.20.0` Native Package Verification (2026-11-02)
+#### Published `0.20.0` Native Package Verification (2026-11-02)
 
-Following maintainer approval, the registry records native publication at 16:30:50 UTC; `latest` resolves to `0.20.0`, and registry metadata exposes signed provenance. `test/run-e2e-publish.sh 0.20.0` passes with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain Node, registers all four tools and its session-start subscription, and contains the expected source, build, skill and legal files. Tests, workflows and environment files are absent; host peer dependencies are not bundled.
+The published native 0.20.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-The downloaded tarball's SHA-1 matches registry metadata (`09fa5ddd324feaf8c31d3539b46b8a71afbee677`), and its README matches `pi.README.md` at `pi-v0.20.0` byte-for-byte. These checks establish published-package installation, runtime loading and README derivation, not a live model call through the registry-installed native package.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. The expected source, compiled code, skill and legal files were present; tests, workflows, environment files and host peers were not bundled.
 
-## 0.19.1 Candidate Verification (2026-10-27)
+At publication (16:30:50 UTC), `latest` resolved to 0.20.0. The registry supplied signed provenance. The downloaded tarball matched the registry SHA-1: `09fa5ddd324feaf8c31d3539b46b8a71afbee677`.
 
-Local witnesses for this section are not retained; see the note at the top of this page.
+### 0.19.1 Candidate Verification (2026-10-27)
+
+Each of two serial attempts passed 14 of 15 scenarios. Every scenario passed on the final content across attempts; no single run passed all 15. This patch affected MCP only; the native package stayed at 0.19.0.
+
+The original local evidence for this section was not retained; see [Package Release Records](#package-release-records).
 
 Candidate `18781d1` passes exact-commit [release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/40480082522), both builds, 609 native and 59 standalone deterministic tests, native-contract types, generated-file checks, ShellCheck, dependency audits and both independent fresh-tarball installations. The native consumer resolves `pi-ai@1.4.0`. This MCP-only patch leaves the native package at `0.19.0`; no native release is required.
 
 Two serial full-suite attempts each passed 14 of 15 scenarios. The first exposed an archive-first cache-selector defect in scenario 05 after a successful retry; the corrected index-based selector has deterministic regression coverage, and scenarios 05 and 06 then passed on the same content. The second attempt passed every scenario except 05, whose attempts produced no completed sidecar after provider extraction timeouts. Every scenario therefore has a pass on the final content, but no single serial run achieved 15 of 15. The owner accepted that evidence scope for MCP staging and directed a future paced-parallel verification design rather than another serial rerun. Local-tarball plugin scenarios 12, 13 and 14 pass on the final content, including Codex zero-configuration startup, missing-key recovery and persistent-credential research.
 
-### Published `0.19.1` Registry-Pin Verification (2026-10-27)
+#### Published `0.19.1` Registry-Pin Verification (2026-10-27)
 
-Following maintainer approval, the registry records MCP publication at 11:38:14 Coordinated Universal Time (UTC); `latest` resolves to `0.19.1`, and registry metadata exposes signed provenance. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.311 connected to the public 0.19.1 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.311:** the exact committed `npx` pin connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers the skill at the versioned plugin-cache path. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. Credentialed full-research checks remain in the local-tarball class.
+At publication (11:38:14 UTC), `latest` resolved to 0.19.1. The registry supplied signed provenance.
 
-## `Pi` 1.6.0 Verification (2026-11-21)
+### 0.19.0 Candidate Verification (2026-10-16)
 
-<a id="pi-160-verification-2026-11-21"></a>
+All 15 scenarios passed on the local candidate and again on the merged runtime, including native research on the minimum host and both credentialed plugin sessions. These checks preceded installation of the published packages.
 
-The static audit compares installed `Pi` 1.6.0 with 1.5.2. The `pi-ai` barrel and types declarations and `pi-coding-agent`'s `model-registry.d.ts` are byte-identical, preserving the `streamSimple` facade, citation stream hook, payload hook and request-fetch seam. `extensions/types.d.ts` adds only the internal `reportError` hook. The extension source type-checks with no emit when its `Pi` package imports resolve to the shipped 1.6.0 declarations. The probe retains the repository's `skipLibCheck` setting and checks the extension's own import surface, not the whole host program. The `pi-tui` breaking change makes `Text.render()` return `readonly string[]`; this extension constructs and returns `Text` without mutating its rendered output, and the type check and renderer tests pass.
-
-`provider-composer.js` is byte-identical and `remote-catalog-provider.js` changes only a documentation comment. The host's model catalogue still lists the three registered Perplexity models and `minimax/minimax-m3`, the default extraction and collation model, so the `models.json` overlay still composes after catalogue personalisation. The changelog-parser fixture audit passes against 1.6.0; the host's only parser change suppresses the unreadable-changelog console warning. The host's fixes for duplicate `session_start` delivery on RPC session replacement, `session_start` after SDK reload, and MCP tools and servers restored on reload require no extension change. The configured pipeline models and the E2E loop's `qwen-token-plan/qwen3.8-max` remain in the catalogue.
-
-The retry-fixture audit initially failed on four new upstream retryable patterns: `connection.?closed`, a boundary-guarded Node socket-code group, `connection reset by peer`, and `websocket.?connection.?limit.?reached`. The shared classifier now includes all four verbatim and the fixture is recaptured from `pi-ai` 1.6.0. Existing unbounded extras already retried `ECONNRESET`, `ECONNREFUSED` and `ETIMEDOUT`; the new coverage adds `Connection closed`, `ECONNABORTED`, `EPIPE`, the prose reset message and the Codex WebSocket limit. Five regression cases cover those additions. The fixture audit and both native and standalone deterministic suites pass.
-
-The working tree committed as `56197da` passed native `test/e2e/01_main.sh` and MCP-client `test/e2e/11_mcp_stdio.sh` on `Pi` 1.6.0. The native run's first attempt exited 0 without a completed sidecar; the log does not establish the cause. The harness's second attempt completed with `fetch.succeeded=1`, `collate.summaryChars=4559` and `extensionVersion=0.24.0`. The MCP scenario connected all four tools and completed direct research plus an independent two-query batch. The unmodified `bfc962b` tree also passed both scenarios before the classifier alignment. These are targeted research checks, not the complete 17-scenario suite or a published-package installation. The four live logs and their SHA-256 checksums are retained in `evidence/agents/2026-11-21-pi160-audit/live/`.
-
-An independent reviewer spawned through herdr confirmed the required classifier alignment and found no API break. The requested `zai/glm-5.3-highspeed` variant was present in the catalogue, but the provider rejected the reviewer's first turn with HTTP 429 and subscription error 1311, so the review ran on `zai/glm-5.3`; session provenance confirms that model. Claim reconciliation corrected two reviewer statements: the existing extras already retried `ECONNRESET`, and the classifier implementation is in `src/core/util.ts`, not `src/core/llm.ts`. The review's optional suggestions to change the web-search reasoning default and to document the new models as cheaper extraction candidates were not adopted: the host clamps unsupported reasoning levels, and no cost, latency or quality comparison was run.
-
-## `Pi` 1.5.0 Verification (2026-11-03)
-
-<a id="pi-150-verification-2026-11-03"></a>
-
-The static audit compares installed `Pi` 1.5.0 interfaces with 1.4.0. `model-registry.d.ts` (`streamSimple` facade) is byte-identical. `extensions/types.d.ts` changes additively (injected `KeybindingHints`, a `blocked` option on inline custom components, persisted-entry `messageId`/`timestamp`); the extension uses none of the new surface, and `constrainedSampling` is unchanged. The `pi-ai` barrel drops its [_TypeBox_](https://github.com/sinclairzx81/typebox) re-exports; the extension imports `Type` from its own `typebox` dependency and only message/model types from `pi-ai`, so the removed re-exports do not affect these imports, and the extension source type-checks cleanly against the shipped 1.5.0 declarations (`tsc` with `paths` mapped at the installed release, no emit). `remote-catalog-provider.js` and `provider-composer.js` are byte-identical, so the `models.json` registrations still merge after OpenRouter personalisation, and `minimax/minimax-m3` survives the models.dev v2 catalogue under the `openrouter` group.
-
-Tool-argument validation moved to `@earendil-works/pi-schema`, an upstream breaking change. The extension uses JSON-Schema-compatible [_TypeBox_](https://github.com/sinclairzx81/typebox) builders. A recorded probe compiled a schema shaped like `researchSchema` with the installed `@earendil-works/pi-schema` 1.5.0 validator using `compile(schema, { coerce: true })`: in the probed cases, extra properties remained accepted and numeric strings were coerced as before. Plain schemas without `additionalProperties` remain open; the closed-by-default rule belongs to pi-schema's own `obj()` builder, and validation-error wording changed. These checks do not establish equivalence for every schema or input. The trust fix (a saved "Do not trust" decision now honoured for auto-trust-eligible projects) makes the extension's `ctx.isProjectTrusted()` gate stricter and correct; `test/e2e/10_config_recipes.sh` pre-seeds `trust.json` and is unaffected.
-
-The recorded live checks passed `test/e2e/01_main.sh` through the native extension and `test/e2e/11_mcp_stdio.sh` through `Pi`'s MCP client on 2026-11-03: the initial audit runs against the 0.20.0 runtime, then both scenarios again on the final 0.21.0 tree (completed outcomes, `fetch.succeeded=1`, `extensionVersion 0.21.0`), after restoring the full `pi` manifest object that the first implementation of the changelog wiring had accidentally replaced (a two-agent branch review caught it; the packed-tarball install gate now asserts the manifest's extension entries alongside the changelog). These are targeted research checks, not a full paced-suite result; the 0.21.0 release runs the paced suite before publication.
-
-Two alignment changes ship in 0.21.0. The shared retry classifier is recaptured from `pi-ai` 1.5.0 (two new fail-fast patterns, six new retryable patterns, and the boundary-guarded status-code group verbatim; see the [changelog](../CHANGELOG.md#pi-0210---2026-11-03)). The new fail-fast classifications are reachable on the native path, where the host appends `error.error.metadata.raw` unescaped, but not through the standalone MCP adapter, whose OpenRouter wire client discards provider response bodies; a standalone usage-limit 429 retries until attempts run out, as `insufficient_quota` already did. Detecting future classifier drift requires `scripts/capture-retry-fixture.mjs --check` against the installed host; the deterministic parity gate never reads the host. The native package additionally ships a generated `PI_CHANGELOG.md` behind `pi.changelogPath`, making `Pi` 1.5.0's Extension Updates panel show the native changelog; the shipped `CHANGELOG.md` alone parses only its historical unprefixed sections.
-
-## 0.19.0 Candidate Verification (2026-10-16)
-
-Local witnesses for this section are not retained; see the note at the top of this page.
+The original local evidence for this section was not retained; see [Package Release Records](#package-release-records).
 
 All 15 mandatory scenarios in `test/run-e2e-all.sh` pass on candidate `af7bf41`, with none failed or skipped, including research on the pinned `Pi` 0.86.0 floor host (fetch-tee citation recovery live, `search.annotationsHarvested=18`) and both credentialed plugin sessions. An earlier full paced run on `29f97ee` also passed 15 of 15; the candidate commit differs by the two-reviewer findings below. Both builds, native (607) and standalone (46) tests, native-contract types, generated-file checks and the dependency audit pass. The source also type-checks against the shipped `Pi` 1.3.0 declarations. Both fresh-tarball gates pass on the final tree: the standalone production install and the native local-tarball install, which resolves `pi-ai@1.3.0` as the peer.
 
@@ -335,25 +398,29 @@ A two-reviewer pass ran on the branch before this verification, spawned through 
 
 On 2026-10-17, all 15 mandatory scenarios pass again on merged commit `129114f`, with none failed or skipped. Its executable source, tests, scripts and manifests are unchanged from `af7bf41`. Both builds, all deterministic tests, generated-file checks, the dependency audit and both independent fresh-tarball installations also pass on the merged commit. The native consumer resolves `pi-ai@1.3.0`. Exact-commit [release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/39024508290) passes, including the native-contract type check and [_ShellCheck_](https://www.shellcheck.net/). Before MCP publication, main's initial run stopped at the unpublished-MCP-pin guard and skipped the remaining steps; the same commit passes those steps in release-branch CI.
 
-### Published `0.19.0` Registry-Pin Verification (2026-10-17)
+#### Published `0.19.0` Registry-Pin Verification (2026-10-17)
 
-Following maintainer approval, the registry records MCP publication at 20:02:39 Coordinated Universal Time (UTC); `latest` resolves to `0.19.0`, and registry metadata exposes signed provenance. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.302 connected to the public 0.19.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.302:** the exact committed `npx` pin connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers its skill. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. The served `intelli_research` schema keeps the `maxUrls` minimum of 1 and the stated default of 10. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through a registry-installed package. Credentialed full-research checks remain in the local-tarball class. Native registry installation is verified separately below.
+The probe also confirmed the research schema retained a minimum `maxUrls` of 1 and a described default of 10.
 
-### Published `0.19.0` Native Package Verification (2026-10-17)
+At publication (20:02:39 UTC), `latest` resolved to 0.19.0. The registry supplied signed provenance.
 
-Following maintainer approval, the registry records native publication at 20:18:44 UTC; `latest` resolves to `0.19.0`, and registry metadata exposes signed provenance. `test/run-e2e-publish.sh` passes against that explicit version with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain Node, registers all four tools and its session-start subscription, and contains the expected source, build, skill and legal files. Tests, workflows and environment files are absent; host peer dependencies are not bundled.
+#### Published `0.19.0` Native Package Verification (2026-10-17)
 
-The downloaded tarball's SHA-1 matches registry metadata, and its README matches `pi.README.md` at `pi-v0.19.0` byte-for-byte. These checks establish published-package installation, runtime loading and README derivation, not a live model call through the registry-installed native package.
+The published native 0.19.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-## 0.18.0 Candidate Verification (2026-10-13)
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. The expected source, compiled code, skill and legal files were present; tests, workflows, environment files and host peers were not bundled.
 
-Local witnesses for this section are not retained; see the note at the top of this page.
+At publication (20:18:44 UTC), `latest` resolved to 0.19.0. The registry supplied signed provenance.
+
+### 0.18.0 Candidate Verification (2026-10-13)
+
+The final candidate passed all 15 scenarios on `Pi` 1.2.0, including the minimum-host scenario on its separate 0.86.0 installation. An earlier run failed a test of the host’s raw arguments; correcting that assertion required no runtime change.
+
+The original local evidence for this section was not retained; see [Package Release Records](#package-release-records).
 
 All 15 mandatory scenarios in `test/run-e2e-all.sh` pass on candidate `5e74f96`, with none failed or skipped. The shipped runtime matches merge `879f6ee`; the intervening changes correct documentation and a test assertion. Both builds, native and standalone tests, native-contract types, generated-file checks, ShellCheck and the dependency audit pass. Both independent fresh-tarball installation gates passed on the merged runtime. [Exact-commit release-branch CI](https://github.com/Curio-Data/pi-intelli-search/actions/runs/38401566708) also passes. At that verification, main's CI failed only the unchanged unpublished-MCP-pin guard and neither candidate package was public.
 
@@ -369,26 +436,31 @@ The initial paced run had 14 passes and one failure: the default-budget assertio
 
 In this suite the agent loop uses native DeepSeek Flash, except for the floor scenario's configured OpenRouter model; pipeline roles retain each scenario's configuration. Both credentialed plugin checks confirm the operator's credentials were untouched. At candidate verification, registry-pin installation remained a post-publication gate; its completed checks are recorded below. Later release-preparation commits need their own exact-commit CI result.
 
-### Published `0.18.0` Registry-Pin Verification (2026-10-13)
+#### Published `0.18.0` Registry-Pin Verification (2026-10-13)
 
-The maintainer approved the staged MCP package. The registry records publication at 13:58:45 Coordinated Universal Time (UTC); `latest` resolves to `0.18.0` and registry metadata exposes signed provenance. The obsolete `alpha` dist-tag is removed; the historical alpha version remains available by explicit version. Both plugins install from the committed repository marketplaces into fresh profiles without copied login credentials, using a dummy inference key.
+Claude Code 2.1.296 connected to the public 0.18.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.296:** the exact committed `npx` pin connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the pinned server is enabled, and prompt-input inspection discovers its skill. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. Its manifest and `--version` identify the published package. A direct standard-input/output (stdio) probe verifies server identity, returns instructions naming `intelli_search`, and lists all four tools through `initialize` and `tools/list`. It also checks the new `maxUrls` minimum and corrected default description. Standard output contains protocol frames only; standard error contains the expected startup banner, and the process exits cleanly.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-This establishes registry installation, skill discovery, connection and tool listing, not a full research call through a registry-installed package. The credentialed full-research checks remain in the local-tarball class.
+The probe also checked the new `maxUrls` minimum and the corrected default description. The obsolete `alpha` registry tag had been removed; the old alpha remained selectable by version.
 
-### Published `0.18.0` Native Package Verification (2026-10-13)
+At publication (13:58:45 UTC), `latest` resolved to 0.18.0. The registry supplied signed provenance.
 
-The registry records native publication at 15:01:42 UTC following maintainer approval; `latest` resolves to the version at `pi-v0.18.0`, and registry metadata exposes signed provenance. `test/run-e2e-publish.sh` passes against that explicit version with `HOME`, `PI_CODING_AGENT_DIR`, npm cache and scratch isolated under repository `.tmp/`. The installed extension loads under plain Node, registers all four tools and its session-start subscription, and contains the expected source, build, skill and legal files. Tests, workflows and environment files are absent; host peer dependencies are not bundled.
+#### Published `0.18.0` Native Package Verification (2026-10-13)
 
-The downloaded tarball's SHA-1 matches registry metadata, and its README matches `pi.README.md` at the native release tag byte-for-byte. These checks establish published-package installation, runtime loading and README derivation, not a live model call through the registry-installed native package.
+The published native 0.18.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
+
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. The expected source, compiled code, skill and legal files were present; tests, workflows, environment files and host peers were not bundled.
+
+At publication (15:01:42 UTC), `latest` resolved to 0.18.0. The registry supplied signed provenance.
 
 <a id="current-candidate-verification"></a>
-## Floor-Modernisation Verification
+<a id="floor-modernisation-verification"></a>
+### 0.17.0 Candidate: Minimum `Pi` Host 0.86.0 (2026-10-08)
 
-Local witnesses for this section are not retained; see the note at the top of this page.
+All 15 scenarios passed on merged commit `99fea6f`, including native research on the new minimum `Pi` version, 0.86.0. That host exercised the older method for recovering citations. It did not test every setting.
+
+The original local evidence for this section was not retained; see [Package Release Records](#package-release-records).
 
 The floor-modernisation generation merged to `main` at `99fea6f`. All 15 mandatory scenarios in `test/run-e2e-all.sh` passed on that commit on 2026-10-08, with none failed or skipped. Both packages in that generation are published. MCP registry-pin checks and native registry installation pass. The targeted implementation checks above remain separate from this merged-tree verification.
 
@@ -405,25 +477,28 @@ The floor-modernisation generation merged to `main` at `99fea6f`. All 15 mandato
 
 The native agent loop used [_DeepSeek Flash_](https://www.deepseek.com) except for the floor scenario's configured [_OpenRouter_](https://openrouter.ai) model; pipeline roles retained each scenario's model configuration. Both credentialed host checks confirmed the operator's credential files were untouched.
 
-### Published `0.17.0` Registry-Pin Verification (2026-10-08)
+#### Published `0.17.0` Registry-Pin Verification (2026-10-08)
 
-The maintainer approved the staged MCP package. The registry records publication at 11:30:26 Coordinated Universal Time (UTC); `latest` resolves to the version at `mcp-v0.17.0`, with signed provenance. Both plugins install from the committed repository marketplaces into clean profiles without copied login credentials. Checks use a dummy inference key.
+Claude Code 2.1.294 connected to the public 0.17.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.294:** the committed `npx` launcher connects, and the installed plugin exposes its skill.
-- **Codex CLI 0.160.1:** the installed cache has the expected version, the exact pinned server is enabled, and prompt-input inspection discovers its skill. An enabled listing alone is not a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable beneath that cache's `_npx/`, not the repository workspace. Its package identity and `--version` match the published pin. A direct standard-input/output (stdio) probe returns the expected server identity, routing instructions and all four tools through `initialize` and `tools/list`, then exits cleanly. Standard output contains protocol frames only; standard error contains the expected startup banner.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-This is registry installation, connection and tool-listing evidence, not a full research call or proof that a host model received an answer. The credentialed full-research checks remain in the local-tarball class.
+At publication (11:30:26 UTC), `latest` resolved to 0.17.0. The registry supplied signed provenance.
 
-### Published `0.17.0` Native Package Verification (2026-10-08)
+#### Published `0.17.0` Native Package Verification (2026-10-08)
 
-The registry records native publication at 11:52:19 UTC; `latest` resolves to the version at `pi-v0.17.0`, and registry metadata exposes its signed provenance attestation. `test/run-e2e-publish.sh` passes against that explicit version with `HOME`, `PI_CODING_AGENT_DIR` and scratch isolated under repository `.tmp/`. The installed extension loads under plain Node, registers all four tools and its session-start subscription, and contains the expected source, build, skill and legal files. Tests, workflows and environment files are absent; host peer dependencies are not bundled.
+The published native 0.17.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-The downloaded tarball's SHA-1 matches registry metadata, and its README matches `pi.README.md` at the native release tag byte-for-byte. These checks establish published-package installation, runtime loading and README derivation, not a live model call through the registry-installed native package.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. The expected source, compiled code, skill and legal files were present; tests, workflows, environment files and host peers were not bundled.
 
-## Provenance Generation Verification
+At publication (11:52:19 UTC), `latest` resolved to 0.17.0. The registry supplied signed provenance.
 
-Local witnesses for this section are not retained; see the note at the top of this page.
+<a id="provenance-generation-verification"></a>
+### 0.16.0 Candidate: Source References and Saved Evidence (2026-10-07)
+
+All mandatory scenarios passed on the merged 0.16.0 tree with `Pi` 1.0.4. The provenance checks matched inventory entries to saved extractions and sources; they did not check the truth of every synthesis claim.
+
+The original local evidence for this section was not retained; see [Package Release Records](#package-release-records).
 
 The provenance correction passed that generation's local verification. Local-tarball checks do not establish registry availability. The provenance-generation MCP package is published; [the registry-pin verification below](#published-0160-registry-pin-verification-2026-10-08) records independent installation of the launchers committed at that release.
 
@@ -439,23 +514,29 @@ The provenance correction passed that generation's local verification. Local-tar
 
 The full paced runner completed on merged commit `5605a2a` on 2026-10-07 with every mandatory scenario passing and none failed or skipped. Pipeline models retain each scenario's configuration; the `Pi` agent loop used native DeepSeek Flash. Both independent fresh-install gates passed, including native resolution of pi-ai 1.1.0 after a transient upstream tarball 404. Exact-commit CI must validate subsequent release-preparation edits.
 
-### Published Native Package Verification (2026-10-08)
+<a id="published-native-package-verification-2026-10-08"></a>
+#### Published `0.16.0` Native Package Verification (2026-10-08)
 
-At this verification, the native package's `latest` tag resolved to the version at release tag `pi-v0.16.0`, not the subsequently prepared native manifest version. The registry records publication at 07:41:48 UTC and exposes its signed provenance attestation. `test/run-e2e-publish.sh` passes against the explicit published version in a clean installation, with `HOME` and `PI_CODING_AGENT_DIR` isolated under repository `.tmp/`. The installed extension loads under plain Node, registers all four tools with the required shapes and subscribes to session startup. Expected source, build, skill and legal files are present; test, workflow and environment files are absent; host peer dependencies are not bundled.
+The published native 0.16.0 package loaded in a clean installation and registered all four tools. Its README matched the release tag. The check did not run a model call.
 
-The downloaded published tarball's SHA-1 matches registry metadata. Its README matches `pi.README.md` at the native release tag byte-for-byte, confirming that the publish hook shipped the native derivation rather than the repository README. These checks establish registry installation, package shape and runtime loading, not a live model call through the installed registry package.
+The registry-install check ran with an isolated home and agent directory. The package loaded under Node.js and registered its session-start handler. The expected source, compiled code, skill and legal files were present; tests, workflows, environment files and host peers were not bundled.
 
-### Published `0.16.0` Registry-Pin Verification (2026-10-08)
+At publication (07:41:48 UTC), `latest` resolved to 0.16.0. The registry supplied signed provenance.
 
-The maintainer approved the staged MCP package; the registry records publication at 07:27:25 UTC and, at this verification, `latest` resolved to the version at release tag `mcp-v0.16.0`, not the subsequently prepared MCP manifest version. Both host plugins were installed from the committed marketplaces fetched from `Curio-Data/pi-intelli-search` into fresh profiles. No host login credentials were copied, and the only inference credential used was a dummy plugin option.
+#### Published `0.16.0` Registry-Pin Verification (2026-10-08)
 
-- **Claude Code 2.1.293:** isolated `CLAUDE_CONFIG_DIR`, marketplace add, plugin install, required key option through `--values-stdin` and explicit configuration. `claude mcp list` shows `plugin:intelli-search:intelli_search` connected through the committed `npx` pin, and `claude plugin details` discovers the skill.
-- **Codex CLI 0.160.1:** isolated `CODEX_HOME`, marketplace add, plugin install and forwarded variables. `codex mcp list --json` shows the server enabled with the committed pin; the installed plugin cache and `codex debug prompt-input` expose the current skill. Listing an enabled server is not itself a connection check.
-- **Independent Registry Launcher:** a fresh npm cache and consumer directory resolve the executable under that cache's `_npx/`, not the repository workspace. `--version` returns the pinned version. A direct standard-input/output (stdio) probe against that registry-downloaded executable receives the expected server identity, routing instructions and all four tools through `initialize` and `tools/list`, then exits cleanly. The expected startup banner stays on standard error; standard output contains protocol frames only.
+Claude Code 2.1.293 connected to the public 0.16.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-This is credential-free registry-pin installation, connection and tool-listing evidence, not a full research call or proof that a host model received a research answer. The first direct probe rejected the documented standard-error startup banner because its assertion was over-strict; the corrected assertion checks the exact banner, and the probe passed without changing package code.
+Both marketplace installs used fresh profiles and a dummy key. Both hosts exposed the installed skill. The independent probe ran the exact pin in an isolated npm cache, checked the server identity and instructions, and received all four tools over stdio. Protocol messages stayed on standard output; the startup banner went to standard error.
 
-## Release Candidate Verification
+The initial direct probe rejected the expected standard-error startup banner. After the assertion was corrected, the probe passed without a change to the package.
+
+At publication (07:27:25 UTC), `latest` resolved to 0.16.0. The registry supplied signed provenance.
+
+<a id="release-candidate-verification"></a>
+### 0.15.0 Candidate Verification (2026-10-06 and 2026-10-07)
+
+The merged 0.15.0 tree passed 14 of 14 scenarios with no skips. In a local Claude Code plugin session the host model received the research summary and cache appendix, closing the earlier missing-answer finding. Public installation was a separate test.
 
 This section records the stable generation preceding the provenance corrections, not the later floor-modernisation generation. The table records paced live verification of the 2026-10-06 candidate commits. The full paced suite subsequently completed on the merged `main` tree (2026-10-07: 14 scenarios, 0 failed, 0 skipped) before either package was staged.
 
@@ -476,21 +557,10 @@ Paced live scenario history:
 
 No mandatory host check was skipped. This was the 0.15.0 candidate. For the later minimum-host changes, see [Floor-Modernisation Verification](#floor-modernisation-verification); the package manifests in a current checkout do not identify either historical test. Repaired-configuration recovery is covered by deterministic CLI and protocol tests; the host's historical authentication-cache expiry was not retimed.
 
-### Published `0.15.0` Registry-Pin Verification (2026-10-07)
+#### Published `0.15.0` Registry-Pin Verification (2026-10-07)
 
-After the maintainer approved the staged package (`latest` moved to `0.15.0` at 15:47 UTC), both host plugins were installed from the committed catalogues into clean profiles against the published pin, with no credentials beyond a dummy key option:
+Claude Code 2.1.292 connected to the public 0.15.0 server. Codex 0.160.1 listed its enabled launcher. A separate client listed the four tools; these checks did not exercise research through either host.
 
-- **Claude Code 2.1.292:** isolated `CLAUDE_CONFIG_DIR`, marketplace added from `Curio-Data/pi-intelli-search`, plugin installed, dummy key option set, minimal configuration written; `claude mcp list` shows `plugin:intelli-search:intelli_search` connected through the committed `npx -y --package @curio-data/mcp-intelli-search@0.15.0` launcher.
-- **Codex CLI 0.160.1:** isolated `CODEX_HOME`, marketplace added from the same GitHub source, plugin installed (installed-cache root at version `0.15.0`); `codex mcp list` shows `intelli_search` enabled on the same `npx` pin.
-- **Direct stdio probe:** `initialize` plus `tools/list` against the registry-pulled server returned all four `intelli_*` tools; the probe also exercised the explicitly-selected-missing-configuration recovery path, serving the protocol with an actionable per-call configuration error rather than refusing connection.
+Both marketplace installs used clean profiles and a dummy key. The Codex cache was at version 0.15.0. With an explicitly selected but missing configuration file, the direct probe still connected and received a configuration error on a tool call. The credentialed Claude Code and Codex scenarios passed separately on 7 October with local tarballs, including Codex 0.160.1. The preceding 6 October candidate record used Codex 0.144.5.
 
-Full research through the registry-pin route remains open evidence; the credentialed full-research scenarios (13 and 14) run in the local-tarball class and passed on this tree on 2026-10-07 (Codex on 0.160.1).
-
-## Shared Constraints
-
-- A shipped launcher requests an exact server version through `npx`; starting with an empty package cache needs network access. The standalone server declares Node.js 22 or later, but the DeepSeek Harness bundle requires Node.js 24.9 or later. Each registry check applies to the pin named in its record.
-- Credentialed research ran through local packages for Claude Code, Codex and DeepSeek Harness. Public-package checks established the installation, discovery or protocol behaviour named for each host. None of these records establishes a full research call through a registry-installed plugin.
-- Only [_OpenRouter_](https://openrouter.ai) is a verified standalone inference provider. Other OpenAI-compatible endpoints are not claimed: reasoning, search-tool and citation behaviour differs between compatible-looking endpoints.
-- _macOS_ and _Windows_ are not verified for any artefact; the fetch dependency's native assets are exercised on _Linux_ x86-64 only.
-
-
+At 15:47 UTC the registry’s `latest` tag moved to `0.15.0`.
