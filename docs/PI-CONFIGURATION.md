@@ -27,7 +27,7 @@ Within each file, a key under `pi-intelli-search` takes precedence over its depr
 
 ### Recipe 1: Zero Configuration
 
-Write nothing. The defaults provide Sonar search with citation harvesting, MiniMax M3 extraction and collation, up to 10 pages per research run, and the `.search/` cache. The page budget applies to each question, including each member of a batch.
+After [authenticating the provider](PI.md#prerequisites), no extension settings are needed. Sonar searches the web; MiniMax M3 reads the pages and combines the evidence. When the call omits `maxUrls`, the budget is ten pages per question. Reports are saved under `.search/`.
 
 ### Recipe 2: Web Search Tool + Nano
 
@@ -86,7 +86,7 @@ Agentic multi-step search on the Perplexity stack, reached through a settings-on
 
 ### Recipe 4: Pin Eight Pages
 
-v0.13.0 raised `defaultUrls` to 10 and `maxUrls` to 20 because citation harvesting fills the URL list. To retain the earlier page-count settings, pin both values. This recipe previously recorded ≈$0.004 per extracted page without specifying an input/output budget. That unscoped figure is historical, not the default M3 estimate in [Cost](ARCHITECTURE.md#cost-estimate).
+Use these settings for a default of eight pages per question while allowing an explicit request for up to sixteen. To make eight a hard limit instead, also set `maxUrls` to eight.
 
 ```jsonc
 {
@@ -117,7 +117,7 @@ This example changes the model used to read each page and the model used to comb
 }
 ```
 
-Convert `extractMaxChars` to an estimated input-token budget (the default 400K chars is ≈100K tokens), then add prompt tokens and reserve `extractionMaxTokens` for output. Lower the character limit if that total exceeds the model's token window.
+Convert `extractMaxChars` to an estimated input-token budget (the default 400K chars is ≈100K tokens), then add prompt tokens and reserve room for the largest enabled extraction attempt, including any larger-budget retries. Lower the character limit if that total exceeds the model's token window.
 
 <a id="recipe-6-stronger-collation"></a>
 ### Recipe 6: Collation Model
@@ -192,7 +192,7 @@ This example raises the aggregate budget for a larger-context model. It does not
 }
 ```
 
-Keep the budget, the prompts and the largest retried synthesis cap (32,000 tokens with the defaults) within the model's context. Runs whose extractions stay at ≈3-5K characters each are not trimmed at either budget. A larger budget is billed as collation input when the extractions fill it; see [Cost](ARCHITECTURE.md#cost-estimate) and [Collation Input Budget](ARCHITECTURE.md#collation-input-budget).
+Keep the budget, the prompts and the largest retried synthesis cap (32,000 tokens with the defaults) within the model's context. Check the trim notice to see which limit applied. Raising the aggregate budget cannot restore text already cut by the per-source limit. If the larger allowance admits more text, that text contributes to billed input; see [Cost](ARCHITECTURE.md#cost-estimate) and [Collation Input Budget](ARCHITECTURE.md#collation-input-budget).
 
 <a id="recipe-10-bounded-time-and-spend"></a>
 ### Recipe 10: Smaller Research Budgets
@@ -238,7 +238,7 @@ See [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources) to ma
 
 ### OpenRouter Web Search Server Tool
 
-The search stage normally relies on a search-native model (default: _Sonar_). The `searchWebSearch` setting decouples it: [OpenRouter](https://openrouter.ai)'s `openrouter:web_search` server tool gives the configured chat model access to live web search, so the pipeline is not tied to any search-native model family. The tool is beta upstream; the model decides whether and how many times to search, and search charges depend on the engine, the number of server-side searches, and token usage. `maxResults` limits results per search and `maxUrls` limits pages fetched; neither caps total search spend.
+The search stage normally relies on a search-native model (default: _Sonar_). The `searchWebSearch` setting decouples it: [OpenRouter](https://openrouter.ai)'s `openrouter:web_search` server tool gives the configured chat model access to live web search, so the pipeline is not tied to any search-native model family. The model decides whether and how many times to search, and search charges depend on the engine, the number of server-side searches, and token usage. `maxResults` limits results per search and `maxUrls` limits pages fetched; neither caps total search spend.
 
 `searchWebSearch` requires `searchModel.provider` to be `openrouter`. The tool ID is OpenRouter-specific; on any other provider the setting is ignored without warning.
 
@@ -263,7 +263,7 @@ A probe-validated pairing (2026-09): `openai/gpt-5-nano` with engine `exa` and `
 
 #### searchWebSearch Keys
 
-A supplied object replaces the entire default object; there is no per-key merge. A trusted project's object also replaces the global one. Omitting `reasoning` gives `low`, not `minimal`; omitting `maxResults` sends no result-count override and OpenRouter applies its own default (5).
+A supplied object replaces the entire default object; there is no per-key merge. A trusted project's object also replaces the global one. Omitting `reasoning` gives `low`, not `minimal`; omitting `maxResults` sends no result-count override, so the search engine applies its default.
 
 | Key | Values | Notes |
 |---|---|---|
@@ -272,19 +272,19 @@ A supplied object replaces the entire default object; there is no per-key merge.
 | `maxResults` | 1 to 25 | The extension rounds and clamps the value to this range. The selected engine can impose a lower limit. This is a result count per engine search, not a page or spending limit for the run. |
 | `searchContextSize` | `low` (≈5K chars), `medium` (≈15K), `high` (≈30K) | Engine-specific budgets; some engines ignore it. |
 | `allowedDomains` | array of domains | Combined with the per-call `domains` list and sent to the search engine. Engine support for simultaneous allow and exclude lists varies. Neither list restricts the addresses the fetcher can visit. |
-| `excludedDomains` | array of domains | As above. |
+| `excludedDomains` | array of domains | Passed to the engine as exclusions, not merged into the allowed list. Use only combinations supported by the selected engine. |
 | `reasoning` | `minimal`, `low`, `medium`, `high` | Falls back to `low` when omitted. Use `minimal` explicitly with GPT-5 family models to limit reasoning expenditure under the recorded tool configuration. |
 
 The extension exposes a subset of the server tool's parameters. Upstream `mode`, `max_uses`, `max_total_results`, `max_characters`, and `user_location` are not settable through this block. The `firecrawl` engine additionally requires a separate [_Firecrawl_](https://www.firecrawl.dev/) account configured with OpenRouter (bring your own key, or BYOK); the other engines bill through OpenRouter credits.
 
 ### Choosing an Alternative Search Configuration
 
-The default search model is `perplexity/sonar` (≈$0.007 per search). Two configurable alternatives use the same OpenRouter account:
+All three options use the same OpenRouter account. The costs below are September 2026 estimates, not current quotes or spending limits:
 
 | Option | Model | Setting | Cost per Search |
 |---|---|---|---|
 | Server tool | `openai/gpt-5-nano` + `engine: "exa"` | `searchWebSearch.enabled: true` | ≈$0.008 |
-| Model swap | `perplexity/sonar-pro-search` | `searchModel` only | ≈$0.05 |
+| Model swap | `perplexity/sonar-pro-search` | Set `searchModel`; disable an inherited web search tool | ≈$0.05 |
 | Current default | `perplexity/sonar` | none | ≈$0.007 |
 
 The model swap is settings-only:
@@ -448,28 +448,28 @@ The annotated example below shows the default models and common tuning settings.
 | `searchWebSearch` | 1. Search | see [reference](#openrouter-web-search-server-tool) | Attach OpenRouter's `openrouter:web_search` server tool to the search-stage call so a plain OpenRouter chat model gains access to live search. Off by default; requires `searchModel.provider` to be `openrouter`. Full key reference in [OpenRouter Web Search Server Tool](#openrouter-web-search-server-tool). |
 | `extractModel` | 3. Extract | `openrouter/minimax/minimax-m3` | Reads each fetched page separately. Also judges related cached reports when eligible. Estimate input from `extractMaxChars`, add prompt tokens and reserve room for the largest enabled output attempt. Compare that total with the model's token window and lower the character limit if needed. See [Model Configuration](#model-configuration). |
 | `collateModel` | 4. Collate | `openrouter/minimax/minimax-m3` | Model for cross-source synthesis and deduplication. Allow context for the delivered extraction text, prompts and synthesis output. Lower `collationInputBudgetTokens` for a smaller context window; the report identifies shortened or omitted extractions. See [Model Configuration](#model-configuration). |
-| `defaultUrls` | 1 → 2 | `10` | Fallback when the agent does not pass `maxUrls` per call; also bounds `intelli_search`'s rendered source list, which keeps a cited higher-numbered entry beyond it when the list follows the answer's citation numbering (see [Source Harvesting from Citations](#source-harvesting-from-citations)). Lower values reduce cost and latency but give less thorough results. The agent's [skill guide](../skills/intelli-search/SKILL.md) recommends 3 (targeted), 10 (broad), or 16 (exhaustive). Raised from 8 in v0.13.0: citation harvesting fills the URL list, so the pipeline can use more sources than prose links alone provided. |
+| `defaultUrls` | 1 → 2 | `10` | Page budget for a question when the request omits `maxUrls`. Also limits the ordinary quick-search source list. A matched higher-numbered citation can still appear; see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources). |
 | `maxUrls` | 1 → 2 | `20` | Maximum candidate pages selected per question. Requests above this cap are clamped. It does not cap the number of HTTP requests: a page can have alternate representations, and supplementary documentation is fetched separately. |
 | `cacheDir` | 4, 5 | `.search` | Directory where research runs are cached. Change this to keep project-specific research separate. Example: `".my-research-cache"`. |
-| `extractMaxChars` | 3. Extract | `400000` | Maximum characters of page content fed to the extract LLM per page (1 to 2,000,000). At ≈4 characters per token the default allows ≈100,000 input tokens per page, so a ten-page run over long pages can send ≈1M input tokens to the extract model; see [Cost](ARCHITECTURE.md#cost-estimate). The model's tokenizer determines the actual count. Add prompt tokens and reserved output (`extractionMaxTokens`) before comparing with the token window. Lower this limit if that budget does not fit the extract model, or to bound input spend. Raised from 150,000 in 0.22.0 because long documentation pages were cut before the sections that answered the query. |
+| `extractMaxChars` | 3. Extract | `400000` | Maximum characters of page content fed to the extract LLM per page (1 to 2,000,000). At ≈4 characters per token the default allows ≈100,000 input tokens per page, so a ten-page run over long pages can send ≈1M input tokens to the extract model; see [Cost](ARCHITECTURE.md#cost-estimate). The model's tokenizer determines the actual count. Add prompt tokens and room for the largest enabled extraction output attempt before comparing with the context window. Lower this limit if that budget does not fit the extract model, or to bound input spend. Raised from 150,000 in 0.22.0 because long documentation pages were cut before the sections that answered the query. |
 | `maxBatchEntries` | Batch | `10` | Maximum number of queries accepted in one batch (2 to 100). |
 | `batchConcurrency` | Batch | `4` | Maximum entries running at once (1 to 32). Fetch concurrency applies separately to each running entry. |
 | `batchExtractionConcurrency` | Batch | `8` | Maximum per-page extractions running across all entries (1 to 32), in place of `extractionConcurrency`. |
 | `extractionConcurrency` | 3. Extract | `4` | Number of per-page extractions sent to the extract model simultaneously. Bounded so a wide result set does not fire many concurrent LLM calls and trigger rate limiting. Raise it (6-8) on generous rate limits for faster extraction; lower it (1-2) on tight limits. |
-| `extractionMaxTokens` | 3. Extract | `8000` | Per-page output-token cap. For reasoning models on OpenRouter, the budget includes reasoning as well as visible text. Exhaustion can leave an empty or incomplete extraction; the larger default reduced empty-output failures in recorded probes but does not guarantee completion on every route or page. Within research, an empty extraction that stopped at the cap is retried with the cap doubled, up to `outputBudgetRetries` times; an empty extraction that remains fails with a reason and reported token counts when available. Nonempty extractions that stop at the cap, by finish reason or reported usage, are retained with a truncation warning. Reserve this output budget alongside input and prompt tokens within the model's limits. A higher cap can increase OpenRouter's in-flight credit reservation. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics). |
-| `collationMaxTokens` | 4. Collate | `8000` | Maximum output tokens for the final synthesis. A smaller allowance can shorten or interrupt the answer; it does not guarantee better deduplication. Lower this when using a collation model with a small context window (the output must fit alongside all extraction inputs); for such a model, also lower `collationInputBudgetTokens`. This bounds synthesis output, not the source and cache appendices added afterwards. Within research, a synthesis that stops at this cap is retried with the cap doubled, up to `outputBudgetRetries` times. Raised from 4,000 in 0.22.0 because reasoning models spend part of the cap on hidden reasoning. |
+| `extractionMaxTokens` | 3. Extract | `8000` | Initial output allowance per page, including reasoning tokens on reasoning models. Research can retry an empty extraction that exhausted the allowance. It keeps nonempty text with a warning when the limit is reached. Raising the cap can increase the provider's in-flight credit reservation. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics). |
+| `collationMaxTokens` | 4. Collate | `8000` | Initial output-token allowance for synthesis. A smaller allowance can shorten or interrupt the answer; it does not guarantee better deduplication. Lower this when using a collation model with a small context window (the output must fit alongside all extraction inputs); for such a model, also lower `collationInputBudgetTokens`. This bounds synthesis output, not the source and cache appendices added afterwards. Within research, a synthesis that stops at this cap is retried with the cap doubled, up to `outputBudgetRetries` times. Raised from 4,000 in 0.22.0 because reasoning models spend part of the cap on hidden reasoning. |
 | `outputBudgetRetries` | 3, 4 | `2` | Research retries for an extraction that stops at its output cap without visible text, or a synthesis that stops at its cap (0 to 5; `0` disables). With the defaults, the caps are 8,000, 16,000 and 32,000 tokens if the model permits. The 128,000 ceiling and any reported model limit constrain increases; an increase under 25% is skipped. A lower reported limit does not reduce the initial request. Each attempt's timeout scales with its cap, up to four times `llmTimeoutMs`: 14 minutes across one page's three budget attempts with the defaults, before transport retries under `llmRetryAttempts`. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics). |
 | `collationInputBudgetTokens` | 4. Collate | `221000` | Estimated input allowance for the extractions and their headers (10,000 to 1,000,000 tokens). When the source entries exceed it, the engine shortens or omits text and names the full extractions in the trim notice. In expansion mode the engine checks the combined merge request before the model call. If it does not fit, the member results are returned without a merge. Raise it only within the collation model's context. See [Collation Input Budget](ARCHITECTURE.md#collation-input-budget). |
 | `collationSourceMaxTokens` | 4. Collate | `32000` | Ceiling on one extraction's text sent to collation (256 to 128,000). The planner estimates tokens from characters, so the length of the extraction text determines whether this cap applies in research or manual collation. Raise it to send more of one long page. See [Collation Input Budget](ARCHITECTURE.md#collation-input-budget). |
 | `fetchTimeoutMs` | 2. Fetch | `20000` | Time allowed for a fetch request, in milliseconds. Fetching one page can involve multiple requests, and a wide search can require several rounds of concurrent fetches. This is not a deadline for the whole fetch stage. |
-| `fetchConcurrency` | 2. Fetch | `4` | Number of pages fetched simultaneously. Higher values (6-8) complete the fetch stage faster but may trigger rate limiting. Lower values (2) are gentler on target servers. |
+| `fetchConcurrency` | 2. Fetch | `4` | Maximum pages fetched concurrently per query. Lower this to reduce simultaneous requests to source sites. Higher concurrency permits more overlap but does not guarantee a shorter run. |
 | `browserFingerprint` | 2. Fetch | `chrome_145` | Transport Layer Security (TLS) fingerprint used by [_wreq-js_](https://github.com/sqdshguy/wreq-js) to impersonate a browser. Determines which Hypertext Transfer Protocol (HTTP) client signature the site sees. Available profiles include `chrome_*`, `firefox_*`, `safari_*`, `edge_*`, and `opera_*` across many versions. Change this if a site blocks the default fingerprint. |
 | `llmTimeoutMs` | Research LLM | `120000` | Hard per-call timeout in milliseconds for each model request inside `intelli_research`. Timer expiry aborts the call and is retryable under `llmRetryAttempts`. The default provides additional time for the larger extraction output budget; it does not guarantee completion or extend a host's tool-call deadline. Raise it for slower models only when the model-call timer expires and the host allows the longer duration; lower it to fail faster. |
 | `llmRetryAttempts` | Research LLM | `3` | Total attempts per LLM call including the first. Transient failures (HTTP 429, 5xx, timeouts) are retried with full-jitter exponential backoff that honours any Retry-After hint. Set to `1` to disable retry. |
 | `retryBaseDelayMs` | Research LLM | `1500` | Base delay for retry backoff. Attempt N waits a random duration up to `min(retryMaxDelayMs, retryBaseDelayMs * 2^(N-1))`. |
 | `retryMaxDelayMs` | Research LLM | `20000` | Upper bound on any single retry backoff, and the clamp applied to a Retry-After hint so a large hint cannot stall the pipeline. |
 | `searchRetryAttempts` | 1. Search | `2` | Total attempts for the search stage when it returns a valid response with zero usable links (a degraded result), including the first. Independent of `llmRetryAttempts`, which covers transport errors. |
-| `minRequestIntervalMs` | 3. Extract | `0` | Minimum gap in milliseconds between concurrent extract LLM calls, including budget retries. `0` disables the throttle. For an observed account limit of approximately 0.33 requests per second, use approximately `3000`. Adjust to observed limits rather than payment status. |
+| `minRequestIntervalMs` | 3. Extract | `0` | Minimum spacing between new extraction calls within a run, including larger-budget retries. Batch entries share the throttle. It does not pace other stages, independent runs or transport retries. `0` disables pacing. |
 | `disableLlmsFullDiscovery` | Supplementary Fetch | `false` | Set `true` to skip automatic `llms-full.txt` probes and downloads. This does not disable page fetching or extraction. See [Automatic llms-full.txt Discovery](#automatic-llms-fulltxt-discovery). |
 | `disableTelemetry` | All | `false` | When `false`, completed runs and the degraded exits recorded in `outcome` (`no-links`, `fetch-failed`, `extraction-failed`, `collate-failed`) attempt to write a local `meta.json` sidecar into the configured cache. It contains the full query and per-stage outcomes. The query, and on batch entries the fetched URLs in `stages.fetch.urls` (local browsing history), can contain confidential information; `batch-meta.json` holds cache paths whose names include the first words of each query. The sidecar adds no network transmission or credential fields; ordinary research still sends requests to configured services. Set `true` to suppress both `meta.json` and `batch-meta.json`, not the cache or manifest. |
 

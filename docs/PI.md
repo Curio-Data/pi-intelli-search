@@ -34,7 +34,7 @@ From _GitHub_:
 pi install git:github.com/Curio-Data/pi-intelli-search
 ```
 
-Local development:
+For local development, [build the checkout](../scripts/README.md#development) before loading it:
 
 ```bash
 pi install /path/to/pi-intelli-search
@@ -44,7 +44,7 @@ At session start the extension adds any missing Sonar entries to `models.json`. 
 
 ## Verify Installation
 
-To check search, make one billed lookup. Start a fresh `Pi` session in the project directory and ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” Confirm that the tool ran successfully and returned a source. To check fetching, extraction and synthesis as well, run a [research example](USAGE.md#deep-research) and [inspect its report](RESEARCH-RESULTS.md).
+To check search, make one billed lookup. Start a fresh `Pi` session in the project directory and ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” Confirm that the tool ran successfully and returned a source. To check fetching, extraction and synthesis as well, run a [research example](USAGE.md#deep-research) and [inspect its report](RESEARCH-RESULTS.md). Confirm that this call returned a synthesis and saved a report for this attempt. A failure report or a preserved earlier result is not a pass.
 
 Use `/model` to investigate registration. The three entries are `perplexity/sonar`, `perplexity/sonar-pro` and `perplexity/sonar-pro-search`. After editing `models.json`, reopen the picker to refresh the list. An entry does not establish account access or select the model for research; the extension reads `searchModel` from its settings.
 
@@ -56,7 +56,7 @@ For older npm packages, the [0.9.0 release notes](../CHANGELOG.md#090---2026-05-
 
 ## Customise (Optional)
 
-No configuration is needed to get started. The defaults use OpenRouter for all stages. To limit research to six pages, add this block to `~/.pi/agent/settings.json` or, for a trusted project, `<project>/.pi/settings.json`:
+No extension settings are needed for the default models. To limit each research question to six pages, merge the keys below into `~/.pi/agent/settings.json` or, for one trusted project, `<project>/.pi/settings.json`. Keep unrelated settings. A batch applies the six-page limit to each question separately:
 
 ```json
 {
@@ -68,7 +68,7 @@ No configuration is needed to get started. The defaults use OpenRouter for all s
 }
 ```
 
-`Pi` 1.2.0 publishes the [settings schema](https://pi.dev/schemas/settings.schema.json) referenced by the optional `$schema` line. It provides editor validation and completion for host settings and permits the `pi-intelli-search` namespace without validating or completing its keys. The published [models schema](https://pi.dev/schemas/models.schema.json) accepts the Sonar registrations the extension writes.
+Start a fresh session to load the settings. The optional [`$schema` line](https://pi.dev/schemas/settings.schema.json) helps editors validate host settings, but does not check the extension keys inside `pi-intelli-search`.
 
 See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model selection, [Configuration Recipes](PI-CONFIGURATION.md#configuration-recipes) for complete examples, and [Settings](PI-CONFIGURATION.md#settings) for defaults and the full reference.
 
@@ -77,5 +77,5 @@ See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model sel
 `Pi` 0.86.0 is the minimum supported host. The extension relies on its model registry for authentication and endpoint overrides. For the versions tested and the distinction between local-package tests and published installs, see the [compatibility matrix](COMPATIBILITY.md).
 
 - In print and other non-interactive modes, rely on the returned tool result rather than the interactive status indicators.
-- Page fetching honours the global `httpProxy` setting. The LLM stages already route through `Pi`'s managed HTTP clients, which apply `httpProxy` automatically.
+- Page fetching honours the global `httpProxy` setting. Model requests use `Pi`'s managed HTTP clients and their proxy settings.
 - Configure research retries and timeouts in the extension's settings, not through `Pi`'s `retry.provider.maxRetries`. When called individually, the native search, extraction and collation tools make one model attempt without the research timer.

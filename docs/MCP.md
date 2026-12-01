@@ -86,7 +86,7 @@ claude mcp add intelli_search --scope local \
 
 ### Verify the Connection
 
-Validate the configuration and workspace using the same server package as the registration. The example below matches the unpinned launcher above; if the launcher specifies a version, use its versioned package argument here too:
+Validate the configuration and workspace using the same server package as the registration. The unpinned examples name the same package but can resolve different releases. To check the exact version the host launches, pin the same version in both commands:
 
 ```bash
 npx -y --package @curio-data/mcp-intelli-search \
@@ -143,7 +143,7 @@ codex plugin marketplace add Curio-Data/pi-intelli-search
 codex plugin add intelli-search --marketplace curio-data-plugins
 ```
 
-After installation, open a [_Bash_](https://www.gnu.org/software/bash/) shell in the project folder whose `.search/` directory will hold research results. Store the OpenRouter key with the setup command below. The key travels through standard input, not process arguments or configuration JSON:
+After installation, open Bash in the project folder. Results are saved in that project, but the key is stored in a private per-user file. Setup replaces the contents of the selected key file; another host, including DeepSeek Harness, will use the replacement if it selects the same file. Enter the key at the hidden prompt to send it through standard input:
 
 ```bash
 (
@@ -214,7 +214,7 @@ The [installation example](#verify-the-connection) shows the configuration check
 
 | Check | What It Establishes |
 |---|---|
-| `mcp-intelli-search --check-config` with explicit configuration and workspace | Configuration and workspace are valid. Requires no credentials and performs no inference. |
+| `mcp-intelli-search --check-config` with explicit configuration and workspace | The configuration loads and the workspace resolves to an existing directory. Does not scan cached files, read the credential or perform inference. |
 | Host connection and tool listing | The server starts and completes the MCP connection. Does not establish provider access. |
 | A successful `intelli_search` call with sources | Search inference works with the selected model and credential. Incurs provider charges; does not exercise the full research pipeline. |
 
@@ -253,19 +253,19 @@ Unspecified tuning comes from the canonical [shared defaults](../src/core/defaul
 | Setting | Default and Effect | Accepted Values |
 |---|---|---|
 | `defaultUrls` | `10`: fallback page budget and one-shot search source-list size (a cited higher-numbered entry can exceed it) | Integer from 1 to 100; must not exceed `maxUrls` |
-| `maxUrls` | `20`: hard cap on research pages | Integer from 1 to 100 |
+| `maxUrls` | `20`: maximum candidate pages selected per query, including each batch entry | Integer from 1 to 100 |
 | `extractMaxChars` | `400000`: per-page extraction input character limit (≈100,000 tokens) | Integer from 1 to 2,000,000 |
-| `fetchTimeoutMs` | `20000`: page-fetch timeout in milliseconds | Integer from 1 to 600,000 |
+| `fetchTimeoutMs` | `20000`: timeout in milliseconds for a fetch request, not the whole fetch stage | Integer from 1 to 600,000 |
 | `llmTimeoutMs` | `120000`: application timeout per model call in milliseconds | Integer from 1 to 600,000 |
-| `fetchConcurrency` | `4`: simultaneous page fetches | Integer from 1 to 32 |
+| `fetchConcurrency` | `4`: pages fetched concurrently per query, not across the whole batch | Integer from 1 to 32 |
 | `maxBatchEntries` | `10`: maximum queries per batch | Integer from 2 to 100 |
 | `batchConcurrency` | `4`: maximum entries running at once | Integer from 1 to 32 |
 | `batchExtractionConcurrency` | `8`: shared extraction slots across all entries, in place of `extractionConcurrency` | Integer from 1 to 32 |
 | `extractionConcurrency` | `4`: simultaneous per-page extractions | Integer from 1 to 32 |
 | `extractionMaxTokens` | `8000`: per-page output-token limit (includes hidden reasoning tokens) | Integer from 16 to 128,000 |
-| `collationMaxTokens` | `8000`: synthesis output-token limit | Integer from 16 to 128,000 |
+| `collationMaxTokens` | `8000`: initial synthesis output-token limit; research can make larger-budget retries | Integer from 16 to 128,000 |
 | `outputBudgetRetries` | `2`: research retries at a doubled output cap for an empty capped extraction or any capped synthesis; `0` disables | Integer from 0 to 5 |
-| `collationInputBudgetTokens` | `221000`: tokens available to extractions and their headers in the collation request; in an expansion batch, a merge request above it is skipped before the model call | Integer from 10,000 to 1,000,000 |
+| `collationInputBudgetTokens` | `221000`: estimated token allowance for extractions and their headers in the collation request; in an expansion batch, a merge request above it is skipped before the model call | Integer from 10,000 to 1,000,000 |
 | `collationSourceMaxTokens` | `32000`: ceiling on one extraction's text sent to collation | Integer from 256 to 128,000 |
 | `llmRetryAttempts` | `3`: model-call attempts, including the first | Integer from 1 to 10 |
 | `searchRetryAttempts` | `2`: search attempts after a valid response with no usable links, including the first | Integer from 1 to 10 |
@@ -342,11 +342,11 @@ console.log(result.text);
 
 `execute()` also accepts `intelli_search`, `intelli_extract` and `intelli_collate`, with the canonical tool parameters. Its optional third argument supplies `signal` and `onProgress`. Results contain `text`, `details` and `outcome`; execution failures throw. Degraded research remains a result.
 
-Standalone validation rejects unknown argument keys, empty queries, nonpositive or fractional `maxUrls`, arrays exceeding 100 entries, strings exceeding 2,000,000 characters and unsupported extraction statuses. Most of these standalone validation rules are separate from the native tool schemas; the exception is the rejection of `maxUrls` values below 1, which the shared core schema also declares as `minimum: 1`, so it fails schema validation before the runtime's specific message. Positive fractional values at or above 1 still fail the standalone integer check.
+Use a nonempty query and a positive integer for `maxUrls`. The standalone server rejects unknown argument keys, unsupported extraction statuses, arrays with more than 100 entries and strings longer than 2,000,000 characters. Correct an invalid argument before retrying.
 
 For manual extraction followed by collation, construct each successful collation item from the original `url` and `title`, `result.details.extraction` and `result.details.sourceType`, plus `status: "success"`. Copy `result.details.truncated` into the item's optional `truncated` field when present. If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Do not forward the entire extraction `details` object: its `currentness` field is not a collation input. Supply actual content in `fullPages` if the full-page file must be cached.
 
-`mcp-intelli-search --help` and `--version` need no configuration. `--check-config` validates explicit configuration and workspace syntax without credentials or inference, returning exit status 0 for valid configuration and 1 for invalid input. Neither starts a protocol connection. `loadConfig()` throws an exported `ConfigurationError` for file defects, with a `reason` of `missing`, `unreadable`, `invalid-json` or `invalid`; workspace failures remain separate. JSON syntax diagnostics include a location without echoing file contents. The runtime entrypoint is experimental and has no published TypeScript declaration contract. Execution failures expose a safe `StandaloneError.code`: `INVALID_ARGUMENTS`, `CONFIGURATION`, `WORKSPACE`, `PROVIDER`, `OPERATION` or `CANCELLED`. Cancellation uses the `AbortError` name. Raw provider causes are deliberately not retained. Some shared operations wrap provider exceptions, which become `OPERATION` errors; protocol mapping must not depend on exact diagnostic strings.
+`mcp-intelli-search --help` and `--version` need no configuration. `--check-config` checks that the selected configuration loads and the workspace resolves to an existing directory, without credentials or inference, returning exit status 0 for valid configuration and 1 for invalid input. Neither starts a protocol connection. `loadConfig()` throws an exported `ConfigurationError` for file defects, with a `reason` of `missing`, `unreadable`, `invalid-json` or `invalid`; workspace failures remain separate. JSON syntax diagnostics include a location without echoing file contents. The runtime entrypoint is experimental and has no published TypeScript declaration contract. Execution failures expose a safe `StandaloneError.code`: `INVALID_ARGUMENTS`, `CONFIGURATION`, `WORKSPACE`, `PROVIDER`, `OPERATION` or `CANCELLED`. Cancellation uses the `AbortError` name. Raw provider causes are deliberately not retained. Some shared operations wrap provider exceptions, which become `OPERATION` errors; protocol mapping must not depend on exact diagnostic strings.
 
 ### Filesystem and Privacy Boundaries
 
@@ -354,7 +354,9 @@ All cache paths returned by the standalone adapter are absolute and anchored to 
 
 These checks prevent pre-existing path escapes, not malicious concurrent filesystem replacement by another process with write access. Use a workspace controlled by the same trusted local operator. No operating-system sandbox or protection against hostile same-user mutation is claimed. Fetched URLs are not constrained to public addresses; the runtime is not a hosted service or an unrestricted remote execution endpoint.
 
-The host must be able to read the returned paths. Summaries advise using the host's file-reading capability rather than requiring a tool named `read`. Cache formats and local telemetry retain the shared semantics; standalone telemetry adds package and adapter identity. Credentials are never inserted into prompts, cache metadata or generated launch configuration. Adapter diagnostics use standard error and omit raw provider errors, headers and transport exceptions. During operation execution, async-scoped interception replaces dependency stdout console output with a generic logger warning; a regression drives Defuddle's actual conversion-failure handler, which otherwise prints page content. While serving, the startup stdout guard also diverts import-time output and direct dependency writes to standard error; protocol tests assert clean framing with a deliberately noisy fixture.
+To inspect a report from the host, open the absolute path returned by the tool. The saved files can contain queries, source text and model output. Disabling telemetry suppresses the diagnostic sidecars, not those files or the data sent to the provider. Keep secrets out of queries and supplied page text. The adapter does not add the provider credential to model prompts or cache metadata.
+
+Read standard error for server diagnostics. Provider error bodies and headers are not forwarded in tool errors, and the server suppresses known dependency messages that could otherwise print page content.
 
 ### Timeouts and Troubleshooting
 
@@ -364,7 +366,7 @@ A full research call runs a search stage, up to `maxUrls` dual fetches, up to `m
 
 **Model-Call Timeout:** Raise `llmTimeoutMs` only when the adapter's model-call timer expires and the host allows the longer duration. Client cancellation still aborts the running operation through the shared policy and stage boundaries; a cancelled queued request settles without starting.
 
-Every startup failure is diagnostic-only and lands on standard error; standard output carries protocol frames only. The frequent cases:
+If the host lists no tools, inspect the server's standard-error log first. If a tool returned an error, the host has already reached the server: follow the returned diagnostic rather than repeating installation.
 
 | Symptom | Cause and Remedy |
 |---|---|
@@ -377,7 +379,7 @@ Every startup failure is diagnostic-only and lands on standard error; standard o
 | Diagnostic names a missing credential environment variable | Supply the named variable before host launch. Codex and DeepSeek Harness users can instead run the setup command for [Codex](#codex) or [DeepSeek Harness](DSH.md#credentials) with the key on standard input. For a separately selected configuration, set `providers.openrouter.apiKeyFile` to the printed credential path. Environment or loaded-configuration changes require restart; file credentials are reread on each call. |
 | Catalogue preflight names a model role or capability | Correct the model identifier or required capabilities using [Configuration](#configuration). Read the diagnostic; catalogue lookup failures are not proof of invalid credentials. Restart after changing loaded model selections. |
 | `PROVIDER` reports authentication, access, credit or transport failure | Follow the specific diagnostic: check credentials, model access, account credit or connectivity. Restart after changing an environment credential. For the default per-user configuration shared by Codex and DeepSeek Harness, replace a stored key with `setup` and call again. For a separately selected configuration, replace the file named by `providers.openrouter.apiKeyFile`, or select setup's printed path and restart. The category alone does not identify a rejected key. |
-| Repeated `429` retries | Tune pacing to observed account/provider limits. For an observed limit of approximately 0.33 requests per second, try `minRequestIntervalMs: 3000` and `extractionConcurrency: 2`; adjust retry attempts as needed. Raise `llmTimeoutMs` only when its model-call timer expires. |
+| Repeated `429` retries | To reduce simultaneous page extractions, lower `extractionConcurrency` for single queries or `batchExtractionConcurrency` for a batch. `minRequestIntervalMs: 3000` spaces new extraction calls three seconds apart; it does not pace searches, synthesis, transport retries or separate runs. Use the limits observed on the account. |
 | Cache paths unreadable from the host | Check whether the host's file-reading tool can open the returned absolute path. A remote or sandboxed host needs access to that workspace at that path. |
 
 ## MCP Server Compatibility

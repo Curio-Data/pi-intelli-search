@@ -2,23 +2,23 @@
 
 ## Tools
 
-The native extension and the Model Context Protocol (MCP) server expose the same four operations. Start with `intelli_search` for factual questions, latest versions and release dates; use `intelli_research` for multi-page comparisons, detailed analysis or an evidence gap that search leaves unresolved. The names below are native `Pi` tool names and MCP server tool names; MCP hosts add their own callable-name prefixes. Use the names exposed by the host.
+The native extension and the Model Context Protocol (MCP) server expose the same four operations. Start with `intelli_search` for factual questions, latest versions and release dates; use `intelli_research` for multi-page comparisons, detailed analysis or an evidence gap that search leaves unresolved. When page text is already available, use `intelli_extract` to select relevant passages and `intelli_collate` to combine them. The examples use the server's tool names; use the qualified names displayed by the host when it adds a prefix.
 
 | Tool               | Description                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------- |
 | `intelli_search`   | Search the web and return a concise answer with a source list numbered to the answer's citation markers where they can be matched (see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources)). |
 | `intelli_extract`  | Extract relevant passages from supplied page text. The model is asked to retain exact code, signatures and version details.      |
-| `intelli_collate`  | Deduplicate and synthesise multiple extractions into a summary. Writes cache.                       |
+| `intelli_collate`  | Combine supplied extractions into a report and save it with its source inventory.                       |
 | `intelli_research` | Search, fetch, extract, collate and cache multi-page research in one call.                        |
 
-For research on one question, pass `query`. For two or more distinct questions already known (up to `maxBatchEntries`), pass `queries` with `batchMode: "independent"` for separate answers or `"expansion"` for a combined report. Ask a follow-up that depends on a finding in a later call.
+For research on one question, pass `query`. For two or more distinct questions already known (up to `maxBatchEntries`), pass `queries` with `batchMode: "independent"` for separate answers or `"expansion"` to request a merged report. A successful merge lists its member reports; if the merge cannot run or fails, read the per-query results instead. Ask a follow-up that depends on a finding in a later call.
 
-Each batch entry supplies a `query` and can override the top-level `focusPrompt`, `domains` and `maxUrls`. The page budget applies to each question. Set `maxUrls` to at least 1; the host configuration sets the default and upper limit. See [native settings](PI-CONFIGURATION.md#settings) or [MCP tuning](MCP.md#tuning).
+Each batch entry supplies a `query` and can override the top-level `focusPrompt`, `domains` and `maxUrls`. The page budget applies to each question. Use a positive integer for `maxUrls`; the host configuration sets the default and upper limit. See [native settings](PI-CONFIGURATION.md#settings) or [MCP tuning](MCP.md#tuning).
 
 <a id="quick-start"></a>
 ## Usage Examples
 
-These examples describe tool calls for the agent, not shell commands. MCP hosts add their own tool-name prefixes.
+These examples describe tool calls for the agent, not shell commands.
 
 ### Quick Search
 
@@ -40,7 +40,12 @@ Use manual extraction when the pages are already available or each page needs di
 }
 ```
 
-For `intelli_collate`, keep the original query, URL and title. For a successful, nonempty extraction, set `status` to `success`. If the host exposes the extraction result's `details`, copy `extraction` and `sourceType`, and carry `truncated` through when present. If only text is visible, copy the body under `### Extraction:` without its trailing output-limit warning. Use the first line to identify `sourceType` as described in the [native skill](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration); set `truncated: true` if the warning is present. For an address inferred from search text, also pass `inferred: true`. For example, if the model returned the text below at its output limit, the collation arguments would be:
+Keep the research question as the `intelli_collate` query. For each successful extraction, retain the original URL and title, set `status` to `success` and copy the model's text. How to copy it depends on what the host exposes:
+
+- **Structured result:** Copy `extraction` and `sourceType` from `details`. Carry `truncated` through when present.
+- **Text only:** Copy the body under `### Extraction:`, excluding any trailing output-limit warning. Set `truncated: true` if that warning is present. Use the first line to identify `sourceType` as described in the [native skill](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration).
+
+If the source address was inferred from search text, also pass `inferred: true`. In this example the extraction reached its output limit, so the collation item retains the warning:
 
 ```json
 {
@@ -132,6 +137,8 @@ intelli_research(
 `domains` tells search where to look. It adds a `site:` expression to the query. When the OpenRouter web search tool is enabled, its engine filter also receives the union of the request domains and `searchWebSearch.allowedDomains`. The fetcher does not enforce that list: a report can include pages from other hosts. Engine support for allow and exclude lists differs; see [native searchWebSearch keys](PI-CONFIGURATION.md#searchwebsearch-keys) or [MCP tuning](MCP.md#tuning).
 
 ### Comparing Options
+
+Ask for the same criteria on both sides. A measured bundle size and a blog author's preference are different kinds of evidence; the focus prompt can ask the model to distinguish them.
 
 ```text
 intelli_research(

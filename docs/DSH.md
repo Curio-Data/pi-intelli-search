@@ -9,8 +9,8 @@ The harness names the server `intelli`, so the four tools appear as:
 | Tool | Use |
 |---|---|
 | `mcp__intelli__intelli_search` | Quick search: one concise answer with numbered sources, for facts, current versions and release dates. No page fetching or extraction |
-| `mcp__intelli__intelli_research` | Research: search, fetch up to `maxUrls` pages, extract each page, collate a cited report and cache it. Accepts a batch of questions known at launch, with `batchMode: "independent"` for a separate answer per question or `"expansion"` for one merged report |
-| `mcp__intelli__intelli_extract` | Extract query-relevant content from one page |
+| `mcp__intelli__intelli_research` | Research: select up to `maxUrls` pages per question and synthesise the successful extractions. For several planned questions, use `batchMode: "independent"` for separate results or `"expansion"` to request a merged report as well |
+| `mcp__intelli__intelli_extract` | Extract the material relevant to a question from supplied page text; this tool does not fetch the page |
 | `mcp__intelli__intelli_collate` | Deduplicate and synthesise extractions into a cached report |
 
 Start with a quick search; use research for comparisons, detailed analysis or a gap a search answer leaves. Research fetches the selected pages and adds billed model calls for extraction and synthesis when it reaches those stages.
@@ -27,7 +27,7 @@ Start with a quick search; use research for comparisons, detailed analysis or a 
 
 ## Installation
 
-The bundle installs into one harness profile, and only that profile loads it. Install it into the profile the harness is started with, the name given to `--profile`. The examples set `profile=web`, one of the profiles the harness ships; change that value to the profile in use. A misspelt profile name leaves the tools absent from the profile in use.
+Install into the profile the harness will start: the name given to `--profile`. The examples use the shipped `web` profile. Replace `web` with the actual profile name in every command; installing into a different profile leaves the running one without the tools. The installation checks used an isolated profile based on the headless template, not the shipped Web profile.
 
 ```bash
 profile=web
@@ -81,7 +81,7 @@ With the default configuration, the server reads its OpenRouter key from `OPENRO
 
 After the command succeeds, open the file in an editor, so the key stays out of shell history, and put `OPENROUTER_API_KEY=` followed by the key on its own line, replacing any earlier definition.
 
-**Credential-File Route.** The server's `setup` command reads the key from standard input and stores it in a user-only file. It refuses a terminal as its input. Start _Bash_ and inspect the [bundle rows](#verification). In that Bash session, set `MCP_PACKAGE` to the complete `@curio-data/mcp-intelli-search@VERSION` argument from the `mcp-intelli-search` row, using its actual version. Both commands below require that selection. Setup manages the shared per-user configuration. If the row selects a separate `--config`, that file must explicitly select the key file; see [MCP configuration](MCP.md#configuration). Run the following block in the same shell:
+**Credential-File Route.** Setup writes the key to a user-only file shared with Codex by default. If the per-user configuration already selects a key file, setup replaces its contents. Check which hosts use that file before replacing the key. The server's `setup` command reads the key from standard input. It refuses a terminal as its input. Start _Bash_ and inspect the [bundle rows](#verification). In that Bash session, set `MCP_PACKAGE` to the complete `@curio-data/mcp-intelli-search@VERSION` argument from the `mcp-intelli-search` row, using its actual version. Both commands below require that selection. Setup manages the shared per-user configuration. If the row selects a separate `--config`, that file must explicitly select the key file; see [MCP configuration](MCP.md#configuration). Run the following block in the same shell:
 
 ```bash
 (
@@ -160,7 +160,7 @@ profile=web
 dsh --profile "$profile" --dump-config
 ```
 
-**Configuration Check.** From the project directory, run the server's configuration check. It reads the per-user file, or the built-in defaults when there is none, and applies the server's home and filesystem-root rejection. It needs no key and makes no model call. Match the profile's `XDG_CONFIG_HOME` and the package version in `--dump-config`; if the row overrides `cwd` or `--config`, use those selections too. An unpinned invocation can check a different server.
+**Configuration Check.** From the project directory, run the server's configuration check. It reads the per-user file, or the built-in defaults when there is none, and applies the server's home and filesystem-root rejection. It needs no key and makes no model call. Match the profile's `XDG_CONFIG_HOME` and the package version in `--dump-config`. If the row sets `cwd`, run the check from that directory; do not substitute `--workspace`, which changes how the server checks the launch directory. If the row passes an explicit `--config`, pass the same file. An unpinned invocation can check a different server.
 
 ```bash
 npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \
@@ -185,7 +185,7 @@ Inside the server, the default output-budget retry schedule allows 120, 240 and 
 
 Server startup and tool discovery use a separate bridge request timeout, 60 seconds on `0.2.2-rc.1`. A slow first `npx` download can exceed it and leave the profile without the four tools on its first start.
 
-To keep a call within ten minutes:
+If the host ends the call at its deadline, reduce the work before retrying:
 
 - Ask for fewer pages, for example `maxUrls` 3 in the request, or set lower `defaultUrls` and `maxUrls` in the per-user configuration.
 - Put fewer questions in one batch, or fewer pages in each entry: a batch is one tool call, so all its entries share the limit.
@@ -209,7 +209,7 @@ A longer bridge limit needs a row override setting `toolCallTimeoutMs`, with the
 | A research call fails after ten minutes | The bridge limit expired | Reduce the work as described under timeouts |
 | `PROVIDER` error | Authentication, model access, account credit or connectivity failed; the category alone does not identify a rejected key | Check the account and its model access. Replace a stored key with setup, which applies on the next call, or an environment key, which needs a restart |
 | Preflight names a model role or capability | A configured model is not in OpenRouter's catalogue or lacks a capability its role needs | Correct the model in `config.json` and restart |
-| Repeated `429` retries | Provider rate limits | Set `minRequestIntervalMs` to `3000` and `extractionConcurrency` to `2` in `tuning`, then restart |
+| Repeated `429` retries | Provider rate limits | Space new extraction calls with `minRequestIntervalMs`; reduce `extractionConcurrency` for single queries or `batchExtractionConcurrency` for batches. Restart after changing `tuning`. These settings do not pace every provider request |
 | The `intelli-search` skill differs in one project | On `0.2.2-rc.1`, a project skill with the same name outranks the bundle's registration; a user-level skill does not | Rename or remove the project skill |
 
 The [standalone server's troubleshooting reference](MCP.md#timeouts-and-troubleshooting) gives the full list of diagnostics.
@@ -226,8 +226,8 @@ The [standalone server's troubleshooting reference](MCP.md#timeouts-and-troubles
 │   ├── report.md        # Synthesis and source inventory
 │   ├── query.txt        # The query as sent
 │   ├── meta.json        # Local telemetry sidecar
-│   ├── extractions/     # One extraction per page
-│   └── sources/         # Full fetched page content
+│   ├── extractions/     # Successful, nonempty extractions
+│   └── sources/         # Page representations collected by the engine
 ├── 2026-11-23-batch-node-lts-releases-9c1e04/
 │   ├── manifest.json    # Batch queries, outcomes and member folders
 │   └── batch-meta.json  # Local batch telemetry, when enabled

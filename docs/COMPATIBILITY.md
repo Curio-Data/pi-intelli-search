@@ -4,7 +4,9 @@ The [native extension](../package.json), [standalone Model Context Protocol (MCP
 
 For a host, start with the [native extension](#native-pi-extension-curio-datapi-intelli-search), [standalone server](#standalone-mcp-server-curio-datamcp-intelli-search) or [plugin matrix](#host-plugins). For a release, distinguish checks of a packaged candidate from checks of the published package. For example, the [0.25.0 registry checks](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) and the [later public bundle checks](#published-readme-patches-2026-11-23) used different installation routes.
 
-The verification sections for 0.16.0 to 0.19.1 (Provenance Generation, Floor-Modernisation, 0.18.0, 0.19.0 and 0.19.1) originally cited local logs, probes and review reports in the gitignored `.tmp/` scratch folder. Scratch is not a durable citation target, and that material was never promoted to `evidence/`, so the citations were removed on 2026-11-09. Those sections keep their recorded verdicts but name no retained local witness. Where a section links an exact-commit CI run, that run and the public registry metadata remain checkable; the 0.16.0 and 0.17.0 live-suite and installation results have no remaining witness beyond this record. From 0.20.0 the witnesses are indexed in `evidence/`.
+To check a specific host change, go directly to the audits for `Pi` [1.2.0](#pi-120-verification-2026-10-13), [1.3.0](#pi-130-verification-2026-10-16), [1.5.0](#pi-150-verification-2026-11-03) or [1.6.0](#pi-160-verification-2026-11-21). Registry tags, dependency audit counts and test results below describe the date and commit in each record. They are not current registry or security checks.
+
+For versions 0.16.0 through 0.19.1 the original local logs and review reports were not retained. Links to them were removed on 9 November 2026. Exact-commit continuous integration (CI) runs and registry metadata remain checkable where cited; for the 0.16.0 and 0.17.0 live suites and installation checks, only the recorded verdicts remain. From 0.20.0 the local evidence is indexed in `evidence/` in the maintainer's checkout. Those files are not included in a fresh clone.
 
 ## Evidence Classes
 
@@ -57,7 +59,7 @@ The software development kit (SDK) and native fetch assets are verified separate
 
 | Host | Tested Version | Evidence |
 |---|---|---|
-| Claude Code | 2.1.289, 2.1.292, 2.1.293, 2.1.294, 2.1.296, 2.1.301, 2.1.302, 2.1.311, 2.1.316, 2.1.317, 2.1.319, 2.1.322, 2.1.327 | The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) verified connection and skill discovery on 2.1.327. The [0.25.0 check](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) used the later server pin. Credentialed research used local tarballs |
+| Claude Code | 2.1.289, 2.1.291, 2.1.292, 2.1.293, 2.1.294, 2.1.296, 2.1.301, 2.1.302, 2.1.311, 2.1.316, 2.1.317, 2.1.319, 2.1.322, 2.1.327 | The [0.15.0 candidate](#release-candidate-verification) returned a model-visible research answer on 2.1.291 with a local tarball. The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) verified connection and skill discovery on 2.1.327. The [0.25.0 check](#published-0250-packages-and-pre-bootstrap-dsh-verification-2026-11-22) used the later server pin. Credentialed research used local tarballs |
 | Codex CLI | 0.144.5, 0.160.1 | Local-tarball checks covered startup, missing-key recovery and research. The [0.24.0 registry check](#published-0240-registry-pin-verification-2026-11-18) found the enabled launcher and installed skill on 0.160.1. A separate protocol probe verified the published server; an enabled listing does not establish a connection |
 | DeepSeek Harness | 0.2.2-rc.1, 0.2.2-rc.5 | Credential-free local-bundle installation on both. Public installation by name of the 0.25.0, 0.25.1 and 0.25.2 bundles on rc.1, without inference. Credentialed local-bundle search, research and stored-key fallback on rc.1 only |
 
@@ -121,7 +123,7 @@ The static audit compares installed `Pi` 1.2.0 interfaces with 1.1.0: the `model
 
 The recorded live checks passed `test/e2e/01_main.sh` through the native extension and `test/e2e/11_mcp_stdio.sh` through `Pi`'s MCP client on 2026-10-13. These are targeted research checks, not a full paced-suite result or verification of every setting. `Pi` 1.2.0 no longer lists MCP resources while connecting.
 
-The harness now separates research completion from the agent-loop exit code. `Pi` 1.2.0 print mode exits `1` when the final summary reaches its output-token limit, including after a completed research call. `test/e2e/lib.sh` accepts a fresh sidecar only when it records a completed outcome, successful fetch and nonempty synthesis, regardless of that exit code; it distinguishes a truncated attempt without that evidence. The MCP scenario applies the same completed-outcome predicate in its retry loop and separately checks report existence, adapter identity and completed outcome. The pinned floor-host scenario retains its exit-`0` gate. This harness adaptation does not change the extension's research result or guarantee a complete agent-loop summary.
+The 1.2.0 checks distinguished research completion from the exit status of the host agent. `Pi` 1.2.0 print mode exits `1` when the final summary reaches its output-token limit, including after a completed research call. `test/e2e/lib.sh` accepts a fresh sidecar only when it records a completed outcome, successful fetch and nonempty synthesis, regardless of that exit code; it distinguishes a truncated attempt without that evidence. The MCP scenario applies the same completed-outcome predicate in its retry loop and separately checks report existence, adapter identity and completed outcome. The pinned floor-host scenario retains its exit-`0` gate. This harness adaptation does not change the extension's research result or guarantee a complete agent-loop summary.
 
 [_OpenRouter_](https://openrouter.ai) personalisation filters the built-in chat catalogue before `models.json` entries merge, so the extension's registrations survive. Registration remains unconditional and does not establish account access; see [Native Model Registration](ARCHITECTURE.md#custom-model-registration) for the decision and metadata trade-off. The published [settings schema](https://pi.dev/schemas/settings.schema.json) permits extension namespaces without validating their contents; the [models schema](https://pi.dev/schemas/models.schema.json) accepts the registration shape. The native research schema adds `minimum: 1` for `maxUrls`, displayed as an `@minimum` constraint by `Pi` 1.2.0 codemode; the runtime default and configured upper cap are unchanged.
 
@@ -168,7 +170,7 @@ Following maintainer approval, the registry records MCP publication at 19:59:53 
 - **Codex CLI 0.160.1:** the pinned `0.24.0` server is enabled with `--host codex`, and prompt-input inspection discovers the skill at the versioned plugin-cache path.
 - **Independent Registry Launcher:** `npx` in an isolated consumer reports `0.24.0`. A direct stdio probe of the registry package verifies server identity, returns instructions naming `intelli_search`, lists all four tools and shows `intelli_research` advertising `queries` and `batchMode`. Standard output contains protocol frames only, and the process exits cleanly. Under npm 12 the `npx` install did not land in the configured cache, so the probe ran the command from an isolated `npm install` of the same version.
 
-These checks establish registry installation, skill discovery, connection and tool listing, not a full research call through the registry-installed package. The logs and checksums are in `evidence/2026-11-18-0240-release-verification/registry/`.
+Claude Code connected. Codex listed the enabled launcher; the independent probe, not the Codex listing, verified the protocol and tool list. No registry-installed plugin made a research call in these checks. Logs and checksums: `evidence/2026-11-18-0240-release-verification/registry/`.
 
 ### Published `0.24.0` Native Package Verification (2026-11-18)
 
@@ -472,7 +474,7 @@ Paced live scenario history:
 3. Scenarios 10 to 14 completed in a paced continuation. One configuration recipe passed on retry after a timeout.
 4. The initial scenario 12 assertion still matched an old skill description; it was corrected to match the generated description and rerun successfully.
 
-No mandatory host check was skipped. The versions for this historical candidate are recorded in its release tags and changelog entries. The floor-modernisation release tags identify that published generation; the manifests now identify the shared-schema generation recorded in the changelog. Repaired-configuration recovery is covered by deterministic CLI and protocol tests; the host's historical authentication-cache expiry was not retimed.
+No mandatory host check was skipped. This was the 0.15.0 candidate. For the later minimum-host changes, see [Floor-Modernisation Verification](#floor-modernisation-verification); the package manifests in a current checkout do not identify either historical test. Repaired-configuration recovery is covered by deterministic CLI and protocol tests; the host's historical authentication-cache expiry was not retimed.
 
 ### Published `0.15.0` Registry-Pin Verification (2026-10-07)
 

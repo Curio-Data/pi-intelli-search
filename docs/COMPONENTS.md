@@ -4,32 +4,18 @@ This document lists third-party software used by the native `pi-intelli-search` 
 
 ## Capability Map
 
-The map distinguishes shared dependencies from native-only peers and MCP-only runtime dependencies. Acronyms used across this document:
-
-| Acronym | Expansion |
-|---|---|
-| TLS | Transport Layer Security |
-| HTTP | Hypertext Transfer Protocol |
-| HTML | Hypertext Markup Language |
-| DOM | Document Object Model |
-| LLM | large language model |
-| API | application programming interface |
-| JSON | JavaScript Object Notation |
-| TUI | terminal user interface |
-| SDK | software development kit |
-| stdio | standard input/output |
-| MCP | Model Context Protocol |
+Both packages fetch and clean pages. Only the native extension uses `Pi` for authentication and terminal output; only the standalone server implements the MCP connection.
 
 | Capability | Dependency | Where It Is Used |
 |---|---|---|
-| Fetch pages using a browser TLS and HTTP profile | Wreq-js | Both packages |
-| Convert HTML to Markdown | Defuddle | Both packages |
+| Request pages using a browser's network profile | Wreq-js | Both packages |
+| Convert Hypertext Markup Language (HTML) to Markdown | Defuddle | Both packages |
 | Provide the document on which Defuddle operates | Linkedom | Both packages |
 | Call models through the host's authentication system | Pi AI | Native host |
 | Register extension tools and handle host events | Pi Coding Agent | Native host |
-| Display progress in the terminal | Pi TUI | Native host |
-| Define tool inputs and JSON schemas | TypeBox | Native peer and standalone runtime dependency |
-| Serve tools, report progress and receive cancellation over stdio | MCP Server SDK | Standalone server |
+| Display progress in the terminal | Pi terminal interface | Native host |
+| Define tool inputs and JavaScript Object Notation (JSON) schemas | TypeBox | Native peer and standalone runtime dependency |
+| Serve tools, report progress and receive cancellation over standard input and output | MCP server toolkit | Standalone server |
 
 ## Runtime Dependencies
 
@@ -40,7 +26,7 @@ Both engine packages declare these dependencies. The package manager installs th
 - **Repository:** https://github.com/sqdshguy/wreq-js
 - **Attribution:** The installed manifest names Oleksandr Herasymov as author. The package licence names `will-work-for-meal` and Oleksandr Herasymov as copyright holders; the project's [NOTICE](../NOTICE) names `sqdshguy`.
 - **Licence:** MIT
-- **Usage:** Browser-grade TLS/HTTP fingerprinting for page fetching in `src/core/fetch.ts`. [_wreq-js_](https://github.com/sqdshguy/wreq-js) provides the shared fetch transport.
+- **Usage:** [_wreq-js_](https://github.com/sqdshguy/wreq-js) sends page requests with a browser's Transport Layer Security (TLS) and Hypertext Transfer Protocol (HTTP) profile.
 
 ### `defuddle`
 
@@ -72,22 +58,22 @@ The hosting `Pi` runtime provides these packages; the native extension does not 
 
 - **Repository:** https://github.com/earendil-works/pi
 - **Author:** Mario Zechner
-- **Licence:** MIT
-- **Usage:** Native LLM calls use `Pi`'s authentication system through the required `ctx.modelRegistry.streamSimple()` facade; a host without that facade receives a version error. See [Native Models and Authentication](ARCHITECTURE.md#native-models-and-authentication) for the supported host boundary.
+- **Manifest licence:** MIT; see [Licence Compliance](#license-compliance).
+- **Usage:** The native extension calls models through `Pi`'s authenticated model registry. A host without the required registry interface cannot run those calls. See [Native Models and Authentication](ARCHITECTURE.md#native-models-and-authentication) for the supported host boundary.
 - **Compatibility:** Host interfaces also supply the provider data used for [citation recovery](ARCHITECTURE.md#native-citation-harvesting). See the [native compatibility matrix](COMPATIBILITY.md#native-pi-extension-curio-datapi-intelli-search) for the versions tested.
 
 ### `@earendil-works/pi-coding-agent`
 
 - **Repository:** https://github.com/earendil-works/pi
 - **Author:** Mario Zechner
-- **Licence:** MIT
-- **Usage:** Extension API types (`ExtensionAPI`, `ExtensionContext`, event types).
+- **Manifest licence:** MIT; see [Licence Compliance](#license-compliance).
+- **Usage:** Provides the extension application programming interface (API) for registering tools and receiving host events.
 
 ### `@earendil-works/pi-tui`
 
 - **Repository:** https://github.com/earendil-works/pi
 - **Author:** Mario Zechner
-- **Licence:** MIT
+- **Manifest licence:** MIT; see [Licence Compliance](#license-compliance).
 - **Usage:** Tool-output progress rendering via `Text`. Supplied as a peer dependency by the hosting `Pi` runtime.
 
 ## Standalone Package
@@ -112,4 +98,4 @@ For the three `@earendil-works/pi-*` peers listed above, the installed package m
 
 ## Original Code
 
-The project code is licensed under Apache-2.0. The generated top-level domain list in [`src/core/tlds.ts`](../src/core/tlds.ts) is external data used to recognise possible source addresses. Its header identifies the IANA root zone list and the version used. The runtime packages listed above retain their separate licences.
+The project code is licensed under Apache-2.0. The generated top-level domain list in [`src/core/tlds.ts`](../src/core/tlds.ts) is external data used to recognise possible source addresses. Its header identifies the Internet Assigned Numbers Authority (IANA) root zone list and the version used. The runtime packages listed above retain their separate licences.

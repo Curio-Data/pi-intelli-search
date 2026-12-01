@@ -4,7 +4,7 @@ Some `Pi` extensions return links or page text for the agent to read. Others pro
 
 ## Scope
 
-This section covers the extension comparison. The [Host-Native Web Search](#host-native-web-search) section records its own scope.
+The extension tables describe recorded capabilities. The separate [host-native comparison](#host-native-web-search) describes what two search routes actually returned in one session.
 
 The tables compare `intelli-search` with six alternatives as recorded in May 2026. Four alternatives had monthly download counts on `pi.dev/packages`; the two installed from _GitHub_ had none recorded. The counts do not rank the full set by adoption or suitability. The `intelli-search` rows also reflect repository features checked on 5 October 2026. The prices below use a separate September 2026 basis.
 
@@ -33,7 +33,7 @@ Monthly downloads from `pi.dev/packages` as of May 2026. GitHub-only packages sh
 | Persistent Research Cache | `intelli-search` stores reports, extractions and sources; other recorded caches are transient | [Caching](#caching) |
 | Cost | Extension fees, provider charges and agent inference are distinct | [Cost](#cost) |
 
-The old summary recorded ≈$0.05 per session as a historical estimate. It is not the current default estimate; use [Cost Estimate](ARCHITECTURE.md#cost-estimate). Choose based on workload, not download count.
+For the assumptions behind the ten-page estimate, see [Cost](#cost). The comparison did not measure total session cost across the extensions.
 
 ## Search
 
@@ -53,7 +53,7 @@ How each extension discovers which URLs (uniform resource locators) to fetch. Pr
 
 With the default models, one [_OpenRouter_](https://openrouter.ai) key covers [_Perplexity Sonar_](https://docs.perplexity.ai) search, extraction and collation. The native extension can use other providers if they are separately authenticated. In the snapshot, `pi-web-providers` offered a choice of backends and `pi-web-access` tried them in sequence. Neither the number of backends nor the number of keys measures how many pages support an answer.
 
-Perplexity Sonar is the default search model, and since v0.13.0 the `searchWebSearch` setting attaches OpenRouter's `openrouter:web_search` server tool to the search stage, equipping an OpenRouter chat model with the required tool support to request URL-cited results through Exa, Parallel, Firecrawl, Perplexity, or the base model's native engine. The search stage is therefore not tied to any one model's continued availability: swapping it is a settings change that leaves the rest of the pipeline untouched. Search stages also merge recovered provider-supplied `url_citation` annotations with prose links before page selection. Collection is best-effort and does not establish every source consulted; the page cap applies after merging.
+Instead of Sonar, an OpenRouter chat model with web search tool support can request a search from the selected engine. Research considers links in the answer and any provider citations it recovers before applying the page limit. See [search configuration](PI-CONFIGURATION.md#openrouter-web-search-server-tool) for the available routes.
 
 ## Fetch
 
@@ -61,7 +61,7 @@ How each extension retrieves and processes HTML and other page content. TLS mean
 
 | Extension | Fetch Method | Content Cleaning | Dual-Fetch Comparison | Fallback |
 | --- | --- | :---: | :---: | --- |
-| `intelli-search` | wreq-js browser TLS + Defuddle + Markdown endpoint (parallel) | Defuddle (HTML) + sanitise (Markdown) | **Yes**: scores both, picks best | Defuddle-fallback (basic DOM text extraction) |
+| `intelli-search` | wreq-js browser TLS + Defuddle + Markdown endpoint (parallel) | Defuddle (HTML) + sanitise (Markdown) | **Yes**: selects the higher-scoring representation | Defuddle-fallback (basic DOM text extraction) |
 | **pi-web-providers** | Provider-dependent (Firecrawl, Linkup, etc.) | Provider-dependent | No | Provider-dependent |
 | **pi-web-access** | HTTP fetch → Readability → Jina Reader → Gemini (fallback chain) | Readability + Jina + Gemini | No | Sequential fallback through chain |
 | **pi-smart-fetch** | Browser TLS fingerprinting (chrome_145) + Defuddle | Defuddle | No | Alternate `<link>` discovery for thin content |
@@ -79,7 +79,7 @@ In the original Cloudflare D1 example, the negotiated Markdown response containe
 
 What happens to page content after fetching, before it reaches the agent.
 
-| Extension | Per-Page LLM Extraction | Targets Query Relevance | Handles Code Blocks |
+| Extension | Per-Page LLM Extraction | Targets Query Relevance | Requests Verbatim Code During Extraction |
 | --- | :---: | :---: | :---: |
 | `intelli-search` | **Yes**: configurable model, default MiniMax M3 via OpenRouter | **Yes**: guided by `focusPrompt` | Prompt requests verbatim code |
 | **pi-web-providers** | No | No | No |
@@ -91,7 +91,7 @@ What happens to page content after fetching, before it reaches the agent.
 
 ### Extraction: Key Difference
 
-`intelli-search` is the only extension among those compared that uses an LLM to extract query-relevant content from each page before it enters the agent's context. Extraction length depends on the page, model and question; the [benchmark](BENCHMARKS.md#recorded-results) reports the lengths observed on its particular queries. The `focusPrompt` parameter lets the agent specify exactly what to look for across all pages.
+In the recorded comparison, only `intelli-search` used a model to extract material relevant to the question from each selected page before returning a synthesis. Extraction length depends on the page, model and question; the [benchmark](BENCHMARKS.md#recorded-results) reports the lengths observed on the September Svelte task. The `focusPrompt` parameter lets the agent specify exactly what to look for across all pages.
 
 [_MiniMax_](https://minimax.io) M3 (via [OpenRouter](https://openrouter.ai)) is the default extraction model. A single OpenRouter key covers all three pipeline stages. Set `extractModel` to use another registered, authenticated text model with enough context for the page and its instructions. A change of model can change both the extraction and the cost.
 
@@ -101,7 +101,7 @@ Per-page extraction reduces the material the main agent has to read. It also int
 
 What happens after individual pages are processed, to synthesise findings.
 
-| Extension | Cross-Source Deduplication | Inconsistency Detection | Source Attribution |
+| Extension | Dedicated Synthesis Stage | Conflict Handling During Synthesis | Evidence Inventory for Synthesis |
 | --- | :---: | :---: | :---: |
 | `intelli-search` | **Yes**: LLM-powered | Prompt asks for conflicting claims | Generated inventory identifies sources and saved evidence |
 | **pi-web-providers** | No | No | No |
@@ -113,7 +113,7 @@ What happens after individual pages are processed, to synthesise findings.
 
 ### Collation: Key Difference
 
-`intelli-search` is the only extension among those compared with a collation stage. The model receives the extraction text that fits the input budget and is asked to combine overlapping material and identify conflicting claims. The engine validates references against the supplied evidence; it does not independently verify the claims or compare snippets with the originals.
+Of the extensions reviewed, only `intelli-search` had a dedicated stage for combining evidence from several pages. The model receives the extraction text that fits the input budget and is asked to combine overlapping material and identify conflicting claims. The engine validates references against the supplied evidence; it does not independently verify the claims or compare snippets with the originals.
 
 Like extraction, the collation model is configurable. Swap it via `collateModel` in the `pi-intelli-search` settings namespace to use another registered, authenticated text model with suitable context and capabilities.
 
@@ -123,7 +123,7 @@ What happens to results after the session ends.
 
 | Extension | Persistent Cache | Cache Format | Offline Reuse | Cache Suggest |
 | --- | :---: | --- | :---: | :---: |
-| `intelli-search` | **Yes** | `.search/<date>-<slug>-<hash>/` with `report.md`, `query.txt`, `extractions/`, `sources/`; index at `.search/.index.json` | **Yes**: full pages and extractions preserved | **Yes**: LLM judge finds related previous searches |
+| `intelli-search` | **Yes** | `.search/<date>-<slug>-<hash>/` with `report.md`, `query.txt`, `extractions/`, `sources/`; index at `.search/.index.json` | Saved page text and successful extractions | Can suggest related indexed reports |
 | **pi-web-providers** | In-memory only | N/A | No | No |
 | **pi-web-access** | Per-session (GitHub repos, search results) | Filesystem + response IDs | No | No |
 | **pi-smart-fetch** | No | N/A | No | No |
@@ -133,11 +133,11 @@ What happens to results after the session ends.
 
 ### Caching: Key Difference
 
-`intelli-search` is the only extension among those compared with a persistent, structured cache. A saved run contains the selected page text and the successful extractions, not an untouched copy of the original site. The cache index lists reports rather than individual pages. The cache suggest stage (Stage 5) surfaces related previous searches after the current live pipeline; it never skips that search. Manually reusing a cached report can avoid a subsequent API call. Preserved source data also allows comparisons across dates, subject to differences in fetched sources and content.
+Among the reviewed versions, only `intelli-search` saved a research report with its source inventory for later inspection. A saved run contains the selected page text and the successful extractions, not an untouched copy of the original site. The cache index lists reports rather than individual pages. The cache suggest stage (Stage 5) surfaces related previous searches after the current live pipeline; it never skips that search. Manually reusing a cached report can avoid a subsequent API call. Preserved source data also allows comparisons across dates, subject to differences in fetched sources and content.
 
 ## Cost
 
-The figures below retain the recorded September 2026 price basis for 10-page research runs. They are historical estimates, not refreshed provider quotes. Current default planning costs are single-sourced in [Cost Estimate](ARCHITECTURE.md#cost-estimate).
+The figures below retain the recorded September 2026 price basis for 10-page research runs. They are historical estimates, not refreshed provider quotes. [Cost Estimate](ARCHITECTURE.md#cost-estimate) explains the page lengths, models and retries assumed in the calculation.
 
 **Recorded `intelli-search` Token Rates:**
 
@@ -197,4 +197,4 @@ These are tool-call counts, not equivalent units of work. Each `intelli_research
 
 In this session, `intelli_research` returned cross-source syntheses without further page-fetch requests from the host model. The built-in tools supplied additional official pages for checking the result, including the platform-support table and different marketplace submission guidance. The passages captured in that session establish a discrepancy to investigate, not a confirmed stale-form error.
 
-These observations apply to the native `Pi` route. In the separate Claude Code 2.1.289 verification, the MCP plugin delivered only the structured result to the model and omitted the summary text (finding F2, recorded in the changelog). This comparison session did not retest the plugin route on either newer recorded host version. Separate candidate verification on Claude Code 2.1.291 confirmed the model-visible summary and cache appendix; see [Release Candidate Verification](COMPATIBILITY.md#release-candidate-verification). That later evidence does not change the scope of this comparison.
+These observations apply to the native `Pi` route. In the separate Claude Code 2.1.289 verification, the MCP plugin delivered only the structured result to the model and omitted the summary text (finding F2, recorded in the changelog). This comparison session did not retest the plugin route on either newer recorded host version. Separate candidate verification on Claude Code 2.1.291 confirmed the model-visible summary and cache appendix; see [Release Candidate Verification](COMPATIBILITY.md#release-candidate-verification). The plugin test and the comparison exercised different routes.

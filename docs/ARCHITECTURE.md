@@ -42,7 +42,7 @@ For example, ten extractions of 3,000 to 5,000 characters give the synthesis mod
 
 `extractMaxChars` limits how much page text the extraction model reads. It does not shorten the fetched representation saved in the cache. `extractionMaxTokens` limits the model's output. On models that count reasoning against this allowance, the model can exhaust it before writing any visible text.
 
-An extraction with no text fails for that page; the other pages can still contribute to the report. If the provider reports that an extraction reached its output limit, the engine warns that the text may be incomplete. No warning does not prove that the extraction contains everything relevant. If this attempt saved its files, a page that failed extraction can still be read from its saved representation. A page that failed to fetch has no copy from this attempt.
+If no attempt yields text for a page, extraction fails for that page alone. Other pages can still contribute to the report. A warning identifies text that reached the provider's output limit; the absence of a warning does not establish that the extraction included every relevant passage. If this attempt saved its files, a page that failed extraction can still be read from its saved representation. A page that failed to fetch has no copy from this attempt.
 
 <a id="output-budget-retry"></a>
 ### Retries When a Model Reaches Its Output Limit
@@ -57,7 +57,7 @@ A larger attempt must offer at least 25% more tokens to justify another paid cal
 
 ### Collation Input Budget
 
-Two limits govern the evidence delivered for synthesis. `collationSourceMaxTokens` prevents one long extraction from occupying most of the request. `collationInputBudgetTokens` limits the combined source entries, including their titles, addresses and other metadata. The planner estimates four characters per token rather than using the provider's tokenizer. For the aggregate limit, it counts text as it appears in the JavaScript Object Notation (JSON) request: a newline, for example, needs two characters when escaped. Neither limit changes the saved extractions.
+Two limits govern the evidence delivered for synthesis. `collationSourceMaxTokens` limits the text any one extraction can contribute. `collationInputBudgetTokens` limits the combined source entries, including their titles, addresses and other metadata. The planner estimates four characters per token rather than using the provider's tokenizer. For the aggregate limit, it counts text as it appears in the JavaScript Object Notation (JSON) request: a newline, for example, needs two characters when escaped. Neither limit changes the saved extractions.
 
 If individually capped sources still exceed the aggregate budget, the engine works towards an equal share of the remaining text allowance for each source. It shortens inferred sources before cited ones and longer texts first within each group. If an equal share would leave fewer than 400 request characters, it first drops lower-ranked sources, starting with inferred ones. Where possible, cuts fall between paragraphs, lines, sentences or words rather than inside links or code examples.
 
@@ -65,7 +65,7 @@ The **Collation input trimmed** notice identifies what was shortened or omitted,
 
 ### Collation Evidence
 
-The synthesis model receives the question and the successful extraction text that fits the budget, with source identifiers and metadata. It does not receive the search answer or cache paths. The search answer guides discovery but is not supplied as evidence for synthesis. Inferred addresses are labelled as guesses. After synthesis, the engine supplies the **Source Assessment** and file paths from the run's actual sources.
+The synthesis model receives the question and the successful extraction text that fits the budget, with source identifiers and metadata. The search answer guides discovery; neither that answer nor the cache paths enter the synthesis request. Inferred addresses are labelled as guesses. After synthesis, the engine supplies the **Source Assessment** and file paths from the run's actual sources.
 
 In ordinary prose, a citation such as `[S2]` must identify a source delivered to the model. A link must identify one of those pages or occur in the delivered text. A cross-link within a page is not evidence that the linked page was fetched. The validator distinguishes prose from code examples and rejects invented source inventories and numbered cache references. These checks make a claim inspectable; they cannot establish that the cited passage supports it.
 
@@ -94,7 +94,7 @@ After successful synthesis the engine can also look for supplementary `llms-full
 
 ### Batch Research
 
-A batch gives each planned question its own search, page budget, extractions and report. It checks the required models before starting the entries. `batchConcurrency` limits how many questions run at once; `batchExtractionConcurrency` limits how many pages can be extracted across them. Entries also share the optional extraction throttle. One question's failure does not cancel the others, but cancelling the tool cancels the batch.
+Each question in a batch has its own search and page budget. One question can yield a report even if another finds no usable sources. Before starting any entry, the engine checks the required models. `batchConcurrency` limits how many questions run at once; `batchExtractionConcurrency` limits how many pages can be extracted across them. Entries also share the optional extraction throttle. One question's failure does not cancel the others, but cancelling the tool cancels the batch.
 
 Independent mode returns the results in the order requested. Expansion mode also tries to combine the summaries of at least two completed entries. If their combined request exceeds the input budget, it skips the merge rather than silently shortening the summaries. A skipped or failed merge leaves the per-query results available.
 
@@ -201,7 +201,7 @@ The sidecars send no telemetry over the network, but the full query and, for bat
 
 ## Cost Estimate
 
-The [September 2026 estimate](BENCHMARKS.md#decision-recorded) was ≈$0.09 in pipeline inference for ten successfully fetched pages of ≈50,000 characters each, ten extractions and one synthesis with Sonar and MiniMax M3, without retries. The benchmark measured extraction characters; the cost estimate projected token usage separately. It excludes the host agent's own inference and is neither a live quote nor a spending limit.
+The [September 2026 estimate](BENCHMARKS.md#decision-recorded) was ≈$0.09 for a Sonar search, ten MiniMax M3 extractions, one synthesis and one cache-suggestion call, without retries. The later planning example assumed ≈50,000 characters per fetched page. A fresh workspace without eligible reports makes no suggestion call. The benchmark measured extraction characters; the cost estimate projected token usage separately. It excludes the host agent's own inference and is neither a live quote nor a spending limit.
 
 Long pages increase the text sent to extraction. The default `extractMaxChars` allows 400,000 characters per page, eight times the estimate's assumption. Larger-budget retries can increase output allowances too: the default three attempts together allow up to seven times the initial token cap before any transport retries. An allowance is not a charge for tokens actually used.
 
