@@ -8,6 +8,8 @@ The native `Pi` extension and the standalone server run the same research engine
 - **Native `Pi` Adapter:** `src/index.ts`, `src/tools/` and the native context/model modules register tools through `Pi`'s application programming interface (API), discover trusted settings, and use its authentication and model registry.
 - **Standalone MCP Adapter:** `packages/mcp/` supplies configuration, credentials from an environment variable or selected file, an [_OpenRouter_](https://openrouter.ai) transport and Model Context Protocol (MCP) serving over standard input/output (stdio). It imports no `Pi` runtime libraries. Generated host plugins launch this adapter; they contain no pipeline code.
 
+For the libraries used by each adapter and their licences, see the [component inventory](COMPONENTS.md).
+
 ## Pipeline Overview
 
 <p align="center">

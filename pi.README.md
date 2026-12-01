@@ -33,6 +33,9 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 - [Quick Start](#quick-start)
   - [`Pi` Native Extension](#pi-native-extension)
 - [Documentation](#documentation)
+  - [Tools and Results](#tools-and-results)
+  - [Installation and Configuration](#installation-and-configuration)
+  - [Technical Reference](#technical-reference)
 - [Downloads](#downloads)
 - [Sponsor](#sponsor)
 - [Licence](#licence)
@@ -59,17 +62,48 @@ Start a fresh `Pi` session in the project directory and run `/login openrouter` 
 <a id="settings"></a><a id="settings-reference"></a><a id="configuration-recipes"></a><a id="model-configuration"></a>
 See the [native installation guide](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI.md) for other credential and installation routes, or [native configuration recipes](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md) to change models and page limits.
 
+For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#three-packages-one-engine).
+
 <a id="pipeline"></a><a id="cache-structure"></a><a id="compatibility"></a><a id="development"></a>
 ## Documentation
 
 <a id="tools"></a><a id="usage-examples"></a><a id="planned-research-questions"></a><a id="same-day-repeats-of-batch-members"></a>
 
-- [Use the tools](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/USAGE.md): focused prompts, source selection, manual calls and batch examples.
-- [Inspect a saved report](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/RESEARCH-RESULTS.md): source references, missing or truncated evidence, cached files and [same-day repeats of batch members](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). The cache can contain sensitive queries and page content.
-- [Understand the engine](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/ARCHITECTURE.md): pipeline, model budgets, telemetry and estimated cost. See also the [component and licence inventory](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPONENTS.md).
-- [Check compatibility](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md), [compare search extensions](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPARISON.md) or [read the changelog](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md).
-- Configure `Pi`: [installation and authentication](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI.md), [settings reference](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md#settings-reference) and [recipes](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md#configuration-recipes). The [0.9.0 release notes](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md#090---2026-05-25) explain why npm attestations for versions 0.3.1 through 0.8.0 name commits that no longer resolve.
-- [Choose another host](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#three-packages-one-engine): native `Pi`, standalone MCP or the DeepSeek Harness profile bundle.
+### Tools and Results
+
+- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/USAGE.md)**
+
+  A quick search is enough for a fact such as a release date. When the answer depends on comparing what several pages say, use research. The examples show how to specify which details to extract and how to submit related questions together.
+
+- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/RESEARCH-RESULTS.md)**
+
+  Follow a citation from the report to the saved extraction and the page it came from. The guide explains how to recognise failed sources or evidence left out of the synthesis, and which files to keep if the report needs to be checked later. Those files can contain sensitive queries and page content.
+
+### Installation and Configuration
+
+- **[`Pi` Installation](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI.md)**
+
+  Install the native extension, connect it to a model provider and verify it with a first search. The guide distinguishes a model appearing in `Pi` from a successful call to that model.
+
+- **[`Pi` Configuration](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/PI-CONFIGURATION.md)**
+
+  The recipes show how to change models, limit the number of pages or use different settings for one project. The settings reference gives the default and effect of each option.
+
+### Technical Reference
+
+- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/ARCHITECTURE.md)**
+
+  Trace a research question from the initial search to the saved report. The guide explains why pages are extracted separately before synthesis and how page limits, model budgets and retries affect a run’s cost.
+
+- **[Compatibility](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md)**
+
+  Find the checks recorded for a particular host or package version. Each record identifies what was tested, from installing a package or connecting to the server to completing a research call.
+
+- **[Comparison With Other Search Tools](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPARISON.md)**
+
+  Compare what the tools return to the agent and what remains available after the session. The comparison identifies when the alternatives were examined so the findings can be read in context.
+
+[Full changelog](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md)
 
 ## Downloads
 

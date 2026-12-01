@@ -61,6 +61,10 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
   - [MCP Server](#mcp-server)
   - [DeepSeek Harness](#deepseek-harness)
 - [Documentation](#documentation)
+  - [Tools and Results](#tools-and-results)
+  - [Installation and Configuration](#installation-and-configuration)
+  - [Technical Reference](#technical-reference)
+- [Project Background](#project-background)
 - [Downloads](#downloads)
 - [Sponsor](#sponsor)
 - [Licence](#licence)
@@ -151,32 +155,79 @@ Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript releas
 This bundle launches `@curio-data/mcp-intelli-search@{{MCP_VERSION}}`. If reading a preview from a newer checkout, use the [bundle README at the pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v{{MCP_VERSION}}/plugins/dsh/README.md) for the instructions shipped with that version. See the [operator guide](docs/DSH.md) for detailed setup and the [compatibility record](docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) for separate installation and inference checks.
 -->
 
+<!-- packages:pi,mcp hidden
+For other hosts, see the [package chooser](README.md#three-packages-one-engine).
+-->
+
 <!-- packages:pi,mcp,dsh -->
 <a id="pipeline"></a><a id="cache-structure"></a><a id="compatibility"></a><a id="development"></a>
 ## Documentation
 
 <a id="tools"></a><a id="usage-examples"></a><a id="planned-research-questions"></a><a id="same-day-repeats-of-batch-members"></a>
 
-- [Use the tools](docs/USAGE.md): focused prompts, source selection, manual calls and batch examples.
-- [Inspect a saved report](docs/RESEARCH-RESULTS.md): source references, missing or truncated evidence, cached files and [same-day repeats of batch members](docs/RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). The cache can contain sensitive queries and page content.
-- [Understand the engine](docs/ARCHITECTURE.md): pipeline, model budgets, telemetry and estimated cost. See also the [component and licence inventory](docs/COMPONENTS.md).
-- [Check compatibility](docs/COMPATIBILITY.md), [compare search extensions](docs/COMPARISON.md) or [read the changelog](CHANGELOG.md).
+### Tools and Results
+
+- **[Tools](docs/USAGE.md)**
+
+  A quick search is enough for a fact such as a release date. When the answer depends on comparing what several pages say, use research. The examples show how to specify which details to extract and how to submit related questions together.
+
+- **[Research Reports](docs/RESEARCH-RESULTS.md)**
+
+  Follow a citation from the report to the saved extraction and the page it came from. The guide explains how to recognise failed sources or evidence left out of the synthesis, and which files to keep if the report needs to be checked later. Those files can contain sensitive queries and page content.
+
+### Installation and Configuration
 <!-- /packages -->
 <!-- packages:pi -->
-- Configure `Pi`: [installation and authentication](docs/PI.md), [settings reference](docs/PI-CONFIGURATION.md#settings-reference) and [recipes](docs/PI-CONFIGURATION.md#configuration-recipes). The [0.9.0 release notes](CHANGELOG.md#090---2026-05-25) explain why npm attestations for versions 0.3.1 through 0.8.0 name commits that no longer resolve.
+
+- **[`Pi` Installation](docs/PI.md)**
+
+  Install the native extension, connect it to a model provider and verify it with a first search. The guide distinguishes a model appearing in `Pi` from a successful call to that model.
+
+- **[`Pi` Configuration](docs/PI-CONFIGURATION.md)**
+
+  The recipes show how to change models, limit the number of pages or use different settings for one project. The settings reference gives the default and effect of each option.
 <!-- /packages -->
 <!-- packages:mcp -->
-- Operate the MCP server: [host registration](docs/MCP.md#registration-routes), [tuning](docs/MCP.md#tuning) and [troubleshooting](docs/MCP.md#timeouts-and-troubleshooting).
+
+- **[MCP Server](docs/MCP.md)**
+
+  Connect the standalone server to Codex, Claude Code or another Model Context Protocol host. Each route explains where the server gets its credentials and how to check that the host can call its tools.
 <!-- /packages -->
 <!-- packages:dsh -->
-- Operate a DeepSeek Harness profile: [installation](docs/DSH.md#installation), [credentials](docs/DSH.md#credentials) and [verification](docs/DSH.md#verification).
+
+- **[DeepSeek Harness](docs/DSH.md)**
+
+  Install the research tools in a harness profile and check that they appear when that profile starts. The guide also covers changing credentials, updating the bundle and diagnosing missing tools.
 <!-- /packages -->
-<!-- packages:pi,mcp hidden
-- [Choose another host](README.md#three-packages-one-engine): native `Pi`, standalone MCP or the DeepSeek Harness profile bundle.
--->
+<!-- packages:pi,mcp,dsh -->
+
+### Technical Reference
+
+- **[Architecture](docs/ARCHITECTURE.md)**
+
+  Trace a research question from the initial search to the saved report. The guide explains why pages are extracted separately before synthesis and how page limits, model budgets and retries affect a run’s cost.
+
+- **[Compatibility](docs/COMPATIBILITY.md)**
+
+  Find the checks recorded for a particular host or package version. Each record identifies what was tested, from installing a package or connecting to the server to completing a research call.
+
+- **[Comparison With Other Search Tools](docs/COMPARISON.md)**
+
+  Compare what the tools return to the agent and what remains available after the session. The comparison identifies when the alternatives were examined so the findings can be read in context.
+
+[Full changelog](CHANGELOG.md)
+<!-- /packages -->
+
 <!-- packages:none -->
-- [Build and maintain the project](scripts/README.md#development), including package README generation and the [use of language models in development](scripts/README.md#use-of-large-language-models).
-- [Read the launch post](https://blog.curiodata.pro/posts/22-pi-intelli-search/) for the original design rationale.
+## Project Background
+
+- **[Development Guide](scripts/README.md#development)**
+
+  The maintainer guide covers building and testing the packages, generating their READMEs and the use of language models during development.
+
+- **[Launch Post](https://blog.curiodata.pro/posts/22-pi-intelli-search/)**
+
+  The launch post explains the design choices behind the original `Pi` extension.
 <!-- /packages -->
 
 <!-- packages:pi,mcp,dsh -->

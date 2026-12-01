@@ -241,14 +241,19 @@ describe("repository package READMEs", () => {
       assert.ok((anchorsOf(text) as Set<string>).has("license"));
       assert.doesNotMatch(text, /^#{2,4} (Configuration Recipes|Extraction Diagnostics|MCP Server Reference)$/m);
     }
-    for (const [page, targets] of [
-      [generated.pi, ["docs/PI.md", "docs/PI-CONFIGURATION.md#settings-reference", "CHANGELOG.md#090---2026-05-25"]],
-      [generated.mcp, ["docs/MCP.md#registration-routes", "docs/MCP.md#tuning"]],
-      [generated.dsh, ["docs/DSH.md#credentials", "docs/DSH.md#verification"]],
+    for (const [page, hostGuides] of [
+      [rootView, ["PI.md", "PI-CONFIGURATION.md", "MCP.md", "DSH.md"]],
+      [generated.pi, ["PI.md", "PI-CONFIGURATION.md"]],
+      [generated.mcp, ["MCP.md"]],
+      [generated.dsh, ["DSH.md"]],
     ] as const) {
-      const index = page.split("\n## Documentation\n")[1].split("\n## Downloads\n")[0];
-      for (const target of targets) assert.ok(index.includes(target), `missing Documentation link: ${target}`);
+      const index = page.split("\n## Documentation\n")[1].split(/\n## /)[0].trim();
+      const guides = [...index.matchAll(/^- \*\*\[[^\n]+?\]\([^\n)]*docs\/([\w-]+\.md)\)\*\*\n\n  \S/gm)].map(m => m[1]);
+      assert.deepEqual(guides, ["USAGE.md", "RESEARCH-RESULTS.md", ...hostGuides, "ARCHITECTURE.md", "COMPATIBILITY.md", "COMPARISON.md"]);
+      assert.match(index, /\n\[Full changelog\]\([^\n)]+\)$/);
     }
+    assert.match(rootView, /^## Project Background$/m);
+    for (const page of Object.values(generated)) assert.doesNotMatch(page, /^## Project Background$/m);
     assert.match(generated.pi, /pi install npm:@curio-data\/pi-intelli-search/);
     assert.match(generated.pi, /\/login openrouter/);
     assert.match(generated.mcp, /codex plugin add intelli-search/);

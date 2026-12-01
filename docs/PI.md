@@ -50,6 +50,8 @@ Use `/model` to investigate registration. The three entries are `perplexity/sona
 
 On `Pi` 1.5.0 and later, the next fresh launch after a package update shows newer package release notes under Extension Updates. The first time `Pi` sees the package, it records the version without showing release notes. Notes come from [`PI_CHANGELOG.md`](../PI_CHANGELOG.md), a native-only changelog generated from the canonical [Changelog](../CHANGELOG.md) and declared to the host through `pi.changelogPath`. Hosts before 1.5.0 ignore the field and the file, so the package behaves the same on the supported floor of `Pi` 0.86.0. Set the top-level `Pi` setting `collapseChangelog` to `true` in `~/.pi/agent/settings.json` to show one line per updated package.
 
+For older npm packages, the [0.9.0 release notes](../CHANGELOG.md#090---2026-05-25) explain why attestations for versions 0.3.1 through 0.8.0 name commits that no longer resolve.
+
 ## Customise (Optional)
 
 No configuration is needed to get started. The defaults use OpenRouter for all stages. To limit research to six pages, add this block to `~/.pi/agent/settings.json` or, for a trusted project, `<project>/.pi/settings.json`:
