@@ -6,7 +6,7 @@ This document compares `intelli-search` against other web search and fetch exten
 
 This section covers the extension comparison. The [Host-Native Web Search](#host-native-web-search) section records its own scope.
 
-Competitor capabilities and adoption figures are a May 2026 snapshot of seven extensions listed on `pi.dev/packages` or installed from _GitHub_. This is not a current ecosystem census. Monthly download counts (where available) are sourced from `pi.dev/packages` at that snapshot date. The `intelli-search` descriptions include repository features checked on 2026-10-05; token-price figures retain their recorded September 2026 basis. The [README Cost](../README.md#cost) section is canonical for the current default estimate.
+Competitor capabilities and adoption figures are a May 2026 snapshot of seven extensions listed on `pi.dev/packages` or installed from _GitHub_. This is not a current ecosystem census. Monthly download counts (where available) are sourced from `pi.dev/packages` at that snapshot date. The `intelli-search` descriptions include repository features checked on 2026-10-05; token-price figures retain their recorded September 2026 basis. The [Cost Estimate](ARCHITECTURE.md#cost-estimate) section is canonical for the current default estimate.
 
 Download counts do not reflect quality or suitability for any specific task. They are included only to show why these particular extensions were chosen for comparison: the six with the most community adoption, plus `intelli-search`.
 
@@ -37,7 +37,7 @@ Monthly downloads from `pi.dev/packages` as of May 2026. GitHub-only packages sh
 | Persistent Research Cache | `intelli-search` stores reports, extractions and sources; other recorded caches are transient | [Caching](#caching) |
 | Cost | Extension fees, provider charges and agent inference are distinct | [Cost](#cost) |
 
-The old summary recorded ≈$0.05 per session as a historical estimate. It is not the current default estimate; use [README Cost](../README.md#cost). Choose based on workload, not download count.
+The old summary recorded ≈$0.05 per session as a historical estimate. It is not the current default estimate; use [Cost Estimate](ARCHITECTURE.md#cost-estimate). Choose based on workload, not download count.
 
 ## Search
 
@@ -141,7 +141,7 @@ What happens to results after the session ends.
 
 ## Cost
 
-The figures below retain the recorded September 2026 price basis for 10-page research runs. They are historical estimates, not refreshed provider quotes. Current default planning costs are single-sourced in [README Cost](../README.md#cost).
+The figures below retain the recorded September 2026 price basis for 10-page research runs. They are historical estimates, not refreshed provider quotes. Current default planning costs are single-sourced in [Cost Estimate](ARCHITECTURE.md#cost-estimate).
 
 **Recorded `intelli-search` Token Rates:**
 
@@ -158,7 +158,7 @@ The original `intelli-search` row records ≈$0.007 for Sonar search, ≈$0.08 f
 
 | Extension | Extension Charge | Provider Usage | Agent Inference | Research Total |
 |---|---|---|---|---|
-| `intelli-search` | No separate extension fee | Recorded pipeline estimate above | Excluded from pipeline estimate | Current estimate: [README Cost](../README.md#cost) |
+| `intelli-search` | No separate extension fee | Recorded pipeline estimate above | Excluded from pipeline estimate | Current estimate: [Cost Estimate](ARCHITECTURE.md#cost-estimate) |
 | `pi-web-providers` | Not measured here | Depends on selected provider and tariff | Not measured here | Unknown |
 | `pi-web-access` | Not measured here | Fallback-chain provider tariffs not established here | Not measured here | Unknown |
 | `pi-smart-fetch` | Not measured here | Local fetch; no provider inference stage recorded | Not measured here | Unknown |

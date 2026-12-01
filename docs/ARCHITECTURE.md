@@ -25,7 +25,7 @@ Per-page extraction compresses each page independently to ≈3-5K characters of 
 
 ### Extraction Budgets and Partial Failures
 
-`extractionMaxTokens` bounds each page's completion, including reasoning tokens on the configured reasoning-model transport. The current value is defined in the README [Settings Reference](../README.md#settings-reference) and the shared defaults. Recorded probes show route-dependent reasoning consumption; a larger cap reduces the observed empty-output failure without guaranteeing completion for every page or route. Page input is cut at `extractMaxChars` characters (default 400,000, ≈100,000 tokens), so a ten-page run over long pages can send ≈1M input tokens to the extract model.
+`extractionMaxTokens` bounds each page's completion, including reasoning tokens on the configured reasoning-model transport. The current value is defined in the [native settings reference](PI-CONFIGURATION.md#settings-reference) and the shared defaults. Recorded probes show route-dependent reasoning consumption; a larger cap reduces the observed empty-output failure without guaranteeing completion for every page or route. Page input is cut at `extractMaxChars` characters (default 400,000, ≈100,000 tokens), so a ten-page run over long pages can send ≈1M input tokens to the extract model.
 
 Empty extraction output is rejected. Within research, the failure becomes a per-page failed result rather than aborting successful pages; standalone extraction throws. Nonempty output is retained with a possible-truncation warning when the provider reports finish reason `length` or a token count that reaches the cap in force for that call. The same check warns about synthesis reaching its cap. Without either signal, a response's completeness is not established.
 
@@ -136,7 +136,7 @@ Validation runs before rotation, downloads or cache writes. A failed collation p
 
 After the main pipeline completes, a lightweight LLM judge (using the extract model for cost efficiency) compares the current query against up to 20 recent entries in `.search/.index.json`. It returns semantically related previous searches, which are formatted as a `📚 Related cached searches` table with exact report paths appended to the tool output. Prompt generation and response parsing share the same recent-history window.
 
-This stage is supplementary and never replaces the live search. The pipeline awaits the judge under the configured timeout and retry policy, so it can add latency. Its output cap is 2,000 tokens; this is a completion budget, not an input-token estimate. Empty or unparseable output and thrown attempted calls set `stages.cacheSuggest.degraded` when telemetry is enabled. A parsed empty match list is a valid zero-match verdict. Judge failure is logged without discarding completed research; cancellation still propagates. See [Telemetry Sidecar](#telemetry-sidecar) for `ran` and `degraded` semantics and the README [Cost](../README.md#cost) section for the planning estimate.
+This stage is supplementary and never replaces the live search. The pipeline awaits the judge under the configured timeout and retry policy, so it can add latency. Its output cap is 2,000 tokens; this is a completion budget, not an input-token estimate. Empty or unparseable output and thrown attempted calls set `stages.cacheSuggest.degraded` when telemetry is enabled. A parsed empty match list is a valid zero-match verdict. Judge failure is logged without discarding completed research; cancellation still propagates. See [Telemetry Sidecar](#telemetry-sidecar) for `ran` and `degraded` semantics and [Cost Estimate](#cost-estimate) for the planning estimate.
 
 ### Batch Research
 
@@ -158,7 +158,7 @@ Research dependencies are injected per operation rather than changed through a s
 
 `packages/mcp/` supplies the separate `@curio-data/mcp-intelli-search` runtime. It uses the shared operations with explicit configuration, a canonical workspace, strict argument validation and a non-streaming OpenRouter transport. Shared tuning lives in `src/core/defaults.ts`; standalone model selections and environment-referenced credentials are mandatory. Catalogue preflight precedes paid work, and the shared retry policy applies once to every standalone model call. The standalone adapter sends reasoning effort and exclusion fields only when the catalogue advertises reasoning support; non-reasoning models receive neither. Its CLI has three modes: generic registration with explicit paths, and `--host codex` and `--host dsh` host modes that supply the workspace from the host's own working context and share one per-user configuration directory.
 
-The standalone bundle externalises its declared third-party dependencies and imports no `Pi` library. Its installation gate denies ancestor dependency resolution and exercises both native fetch paths. Existing cache links and traversal are rejected; these checks do not sandbox hostile concurrent filesystem mutation. Results use absolute workspace cache paths and host-neutral file-reading guidance. The [package guide](../packages/mcp/README.md) records exact interfaces and limits.
+The standalone bundle externalises its declared third-party dependencies and imports no `Pi` library. Its installation gate denies ancestor dependency resolution and exercises both native fetch paths. Existing cache links and traversal are rejected; these checks do not sandbox hostile concurrent filesystem mutation. Results use absolute workspace cache paths and host-neutral file-reading guidance. The [server guide](MCP.md) records exact interfaces and limits.
 
 ### Protocol Serving
 
@@ -347,4 +347,20 @@ Expansion records also include `merge`: model, `outcome` (`completed`, `rejected
 
 ## Cost Estimate
 
-The canonical, current cost estimate lives in the README [Cost](../README.md#cost) section so model and engine changes require one edit, not two; alternative search configurations are itemised in the README's [Choosing an Alternative Search Configuration](../README.md#choosing-an-alternative-search-configuration) table.
+The estimate below uses the native default models and tuning, also selected in the minimal MCP configuration example. It is a planning estimate based on the recorded September 2026 price basis, not a live tariff check. The native extension and MCP server both incur inference charges on the configured provider account; MCP does not use host subscriptions or credentials.
+
+Per research run with the default 10 pages: ≈$0.09
+
+| Step                                | Calls                 | Cost      |
+| ---------------------------------- | --------------------- | --------- |
+| Search (Sonar)                      | 1                     | ≈$0.007   |
+| Fetch (Defuddle + Markdown)         | 10 (≤4 concurrent) pairs | $0.00  |
+| Extract (M3 via OpenRouter)         | 10 (≤4 concurrent)    | ≈$0.07    |
+| Collate (M3 via OpenRouter)         | 1                     | ≈$0.01    |
+| Cache Suggest (M3 via OpenRouter)   | 1                     | ≈$0.0002  |
+
+In a batch, each entry has its own search, page budget and collation. Five entries at `maxUrls: 3` can select up to fifteen pages, not three. The extraction pool limits simultaneous extractions, not search or collation calls. Expansion adds one merge call after the entries settle. The whole batch is one tool call, so its entries and, in expansion mode, the merge all count towards a host's tool-call deadline. Use a smaller batch or fewer pages per entry on a constrained account.
+
+Since v0.13.0 the search stage adds recovered provider citation URLs to prose links, increasing the candidate source set; `maxUrls` still caps page selection. The ≈$0.09 figure is the planning estimate for a full 10-page research run with the v0.14.0 default models (M3 and M2.7 had equal per-token prices in the recorded benchmark; M3 wrote ≈2× the extraction characters, with the cost estimate separately projecting greater token usage); lower `defaultUrls` to hold earlier spend. Changing the search model or engine also changes the search step's cost; configure it through [native model settings](PI-CONFIGURATION.md#choosing-an-alternative-search-configuration) or [MCP configuration](MCP.md#configuration). The extract and collate rows scale with the selected models.
+
+The estimate assumes pages of ≈50K characters. `extractMaxChars` (default 400,000) caps the text sent to extraction at ≈100,000 input tokens per page, so a ten-page run over long pages can send ≈1M input tokens to the extract model before collation, at a correspondingly higher cost. Budget retries add output: with the default `outputBudgetRetries`, one affected call's budget attempts can bill up to seven times its configured output cap, before transport retries. Lower `extractMaxChars` or `outputBudgetRetries` to bound that spend.

@@ -219,3 +219,40 @@ The server sends routing and skill-loading guidance in its MCP `instructions` fi
 ## Codex Credential Recovery
 
 [`test/e2e/14_codex_plugin.sh`](../test/e2e/14_codex_plugin.sh) installs the generated local-tarball Codex plugin into a dedicated profile. The scenario resets that profile first, as [Live E2E Runs](#live-e2e-runs) describes. Its first real session has no configuration, workspace or credential exports and must reach the search tool's missing-credential guidance. The script then runs the vendored `setup` command with the OpenRouter key on standard input, unsets those variables and completes research through a second real session launched with `codex exec --cd` from a different directory and a non-default `XDG_CONFIG_HOME`. It also checks that the cache lands in the selected working root and that the recorded modification time of the operator's Codex login file is unchanged.
+
+## Development
+
+Run these commands from the repository root:
+
+```bash
+npm install
+npm run build        # TypeScript -> dist/
+npm test             # Native unit tests
+npm run test:all     # Both packages; aggregate shown in the badge
+npm run build:all    # Native build, standalone type check and bundles
+npm run test:mcp:install # Independent standalone install/fetch gate
+npm run test:smoke   # Smoke test
+
+# Test in pi
+pi -e ./dist/index.js
+
+# Install as package
+pi install /path/to/pi-intelli-search
+```
+
+For plugin generation, including the local tarball workflow, see [`generate-plugin-bundles.mjs`](#generate-plugin-bundlesmjs).
+
+**Package READMEs:** the root `README.md` supplies the shared feature overview, package quick starts and footer. Edit the linked operator, usage and results guides directly under `docs/`. After changing the root README, run `npm run generate:toc`, `npm run generate:readmes` and `npm run generate:plugins`, in that order. `npm run generate:readmes` derives `packages/mcp/README.md` plus the root previews [`pi.README.md`](../pi.README.md), [`mcp.README.md`](../mcp.README.md) and [`dsh.README.md`](../dsh.README.md), and `npm run check:readmes` fails on drift or on any derived link that does not resolve. The native package ships the same derivation, written over the root README by its `prepublishOnly` hook. Untagged content goes to the native and MCP packages; dsh is opt-in and receives only blocks that name it. Wrap package-specific sections in `<!-- packages:pi -->`, `<!-- packages:mcp -->` or `<!-- packages:mcp,dsh -->` and `<!-- /packages -->`, repository-only sections in `<!-- packages:none -->`, and package-only framing in hidden blocks such as `<!-- packages:dsh hidden`. DeepSeek Harness metadata tokens are confined to those hidden blocks. `scripts/generate-plugin-bundles.mjs` uses the same derivation entry point as the sole writer of `plugins/dsh/README.md`, making the preview and registry bundle byte-identical. Every dsh link is absolute, with operational documents pinned to the matching MCP tag and other repository targets following `main`; `node scripts/check-dsh-readme-links.mjs` validates candidate and tagged output. Each derived README regenerates its contents list and validates links against its own selected view. See [`scripts/generate-package-readmes.mjs`](generate-package-readmes.mjs).
+
+## Use of Large Language Models
+
+Large Language Models were used extensively during the development of this project:
+
+- **`Pi` agent** (primary development environment).
+- **_GLM_ 5.1/5.2/5.3:** Primary model family for code generation and architecture, across successive releases.
+- **_Kimi_ K3:** Code generation, review, and vision-dependent verification.
+- **_MiniMax_ M3:** Adversarial review and analysis.
+- **_Qwen_ 3.8 Max:** Review and deep research.
+- **_DeepSeek_ V4 Pro:** Research and data analysis.
+- **_Qwen_ 3.6 Plus:** Secondary model for review and documentation.
+- **_Claude_ Opus 5.0/5.5:** Primary model for MCP variant.

@@ -359,9 +359,8 @@ describe("plugin bundle generation", () => {
       "README.md",
       "LICENSE",
     ]);
-    const rootGuide = readFileSync(join(REPO_ROOT, "README.md"), "utf8").split("\n#### DeepSeek Harness\n")[1]?.split("\n#### ")[0];
-    assert.ok(rootGuide, "root dsh setup section exists");
-    for (const guide of [rootGuide, files["plugins/dsh/README.md"], files["plugins/dsh/skills/intelli-search/SKILL.md"]]) {
+    const operatorGuide = readFileSync(join(REPO_ROOT, "docs/DSH.md"), "utf8");
+    for (const guide of [operatorGuide, files["plugins/dsh/skills/intelli-search/SKILL.md"]]) {
       assert.ok(guide.includes(manifest.engines.dsh), "guide states the manifest's declared range");
       for (const host of DSH_TESTED_VERSIONS) assert.ok(guide.includes(`\`${host}\``), "guide identifies exact hosts checked");
     }
@@ -592,25 +591,20 @@ describe("dsh README single writer", () => {
     assert.ok(!readme.includes("](#"), "no bare same-page anchor");
     assert.ok(!readme.includes("{{") && !readme.includes("}}"), "no double-brace token");
     const self = `https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v${mcpPkg.version}/plugins/dsh/README.md#`;
-    assert.ok(readme.includes(`](${self}prerequisites)`), "contents use release-matched absolute self-anchors");
+    assert.ok(readme.includes(`](${self}quick-start)`), "contents use release-matched absolute self-anchors");
   });
 
   it("states current public evidence, not the stale registry sentence", () => {
     assert.ok(!readme.includes("No registry-pin installation has been verified"), "stale registry claim absent");
     assert.ok(!readme.includes("Check the repository installation guide"), "stale bootstrap pointer absent");
-    assert.match(readme, /\*\*Public installation by name:\*\* the public \d+\.\d+\.\d+ bundle installed by name on `0\.2\.2-rc\.1`/);
     assert.ok(readme.includes("https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits"));
     assert.ok(!/blob\/mcp-v[^/]+\/docs\/COMPATIBILITY\.md/.test(readme), "evidence links follow main, not a frozen tag");
-    for (const host of DSH_TESTED_VERSIONS) assert.ok(readme.includes(`\`${host}\``), `tested host ${host}`);
     assert.ok(readme.includes(DSH_ENGINES_RANGE), "declared range");
   });
 
-  it("gives the pinned setup pipeline and both configuration-check forms", () => {
-    assert.ok(readme.includes(`npx -y --package ${pinned} \\\n    mcp-intelli-search setup`), "setup pipeline pins the launched MCP version");
-    assert.ok(readme.includes("`Setup complete.`"));
-    assert.ok(readme.includes(`npx -y --package ${pinned} \\\n  mcp-intelli-search --host dsh --check-config\n`));
-    assert.ok(readme.includes("- `Configuration is valid.` when the per-user file loads."));
-    assert.ok(readme.includes("- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when there is no per-user file."));
+  it("identifies the pinned server and links the credential setup route", () => {
+    assert.ok(readme.includes(pinned));
+    assert.ok(readme.includes(`blob/mcp-v${mcpPkg.version}/docs/DSH.md#credentials`));
     for (const [, version] of readme.matchAll(/@curio-data\/mcp-intelli-search@([^\s`]+)/g)) {
       assert.strictEqual(version, mcpPkg.version, "every server pin is the manifest version");
     }
@@ -642,7 +636,7 @@ describe("dsh README single writer", () => {
 
       // A canonical edit reaches the bundle README in both modes.
       const canonical = readFileSync(join(fake, "README.md"), "utf8");
-      const marker = "Every check below ran on Linux";
+      const marker = "The default models use one";
       assert.ok(canonical.includes(marker));
       writeFileSync(join(fake, "README.md"), canonical.replace(marker, `SENTINEL-E. ${marker}`));
       for (const mode of ["registry", "tarball"]) {

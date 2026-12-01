@@ -28,9 +28,9 @@ test("configuration is explicit, canonical, deeply frozen and credential-free", 
   }
 });
 
-test("applies the constrained-account tuning fragment from the package guide", async () => {
-  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
-  const block = readme.match(/#### Tuning\n[\s\S]*?```json\n([\s\S]+?)\n```/)?.[1];
+test("applies the constrained-account tuning fragment from the MCP operator guide", async () => {
+  const guide = await readFile(new URL("../../../docs/MCP.md", import.meta.url), "utf8");
+  const block = guide.match(/#### Tuning\n[\s\S]*?```json\n([\s\S]+?)\n```/)?.[1];
   assert.ok(block);
   const f = await fixture();
   try {

@@ -52,7 +52,7 @@ The headless agent, not the harness, composes the tool call. Two checks verify f
 - **Run Adjacency:** Back-to-back runs share more links than runs hours apart; Sonar's index drifts on an hours scale. Interleave models (A, B, A, B) rather than blocking them when comparing more than two.
 - **Task Scope:** Results are for the Svelte user interface (UI) libraries query; other domains may rank differently.
 - **Cache Suggest:** The judge runs only with a populated cache index. Fresh benchmark working directories have no prior entries, so the stage makes no judge call in these runs.
-- **Live Quota:** Each run costs real OpenRouter credit (see the cost table in [README](../README.md)).
+- **Live Quota:** Each run costs real OpenRouter credit (see the [cost estimate](ARCHITECTURE.md#cost-estimate)).
 
 ## Recorded Results
 

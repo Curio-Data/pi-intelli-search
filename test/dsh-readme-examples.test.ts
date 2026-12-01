@@ -14,7 +14,7 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error plain Node module without declarations
@@ -63,6 +63,8 @@ function dshReadme(): string {
   cachedView ??= derivePackageReadme("dsh", REPO_ROOT);
   return cachedView;
 }
+
+const operatorGuide = readFileSync(join(REPO_ROOT, "docs/DSH.md"), "utf8");
 
 interface VariableUse {
   readonly name: string;
@@ -138,7 +140,7 @@ function introducedNames(lines: string[]): Set<string> {
 }
 
 function bashFences(): Fence[] {
-  const fences = extractFences(dshReadme()).filter((fence) => fence.info === "bash");
+  const fences = extractFences(dshReadme() + "\n" + operatorGuide).filter((fence) => fence.info === "bash");
   assert.ok(fences.length > 0, "the dsh view documents at least one Bash fence");
   return fences;
 }
@@ -232,7 +234,7 @@ it("every dsh repository file link targets a tracked file", () => {
 });
 
 it("every unlabelled dsh JSON fence is a complete document", () => {
-  const fences = extractFences(dshReadme()).filter((fence) => fence.info === "json");
+  const fences = extractFences(operatorGuide).filter((fence) => fence.info === "json");
   assert.ok(fences.length > 0, "the dsh view documents at least one JSON fence");
   for (const [index, fence] of fences.entries())
     assert.doesNotThrow(
@@ -243,7 +245,7 @@ it("every unlabelled dsh JSON fence is a complete document", () => {
 
 /** The complete strict configuration examples: providers, models and tuning. */
 function completeConfigurations(): Record<string, unknown>[] {
-  return extractFences(dshReadme())
+  return extractFences(operatorGuide)
     .filter((fence) => fence.info === "json")
     .map((fence) => JSON.parse(fence.lines.join("\n")) as Record<string, unknown>)
     .filter((value) => value.providers && value.models && value.tuning);

@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error plain Node module without declarations
@@ -33,6 +33,8 @@ import { checkDshReadmeLinks, runCheck } from "../scripts/check-dsh-readme-links
 import * as dshMeta from "../scripts/dsh-host-metadata.mjs";
 // @ts-expect-error plain Node module without declarations
 import { generateToc, scanHeadings } from "../scripts/generate-toc.mjs";
+// @ts-expect-error plain Node module without declarations
+import { allLinkTargets, isExternal } from "../scripts/lib/markdown-links.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BLOB = "https://github.com/Curio-Data/pi-intelli-search/blob/main/";
@@ -228,47 +230,24 @@ describe("repository package READMEs", () => {
     assert.doesNotMatch(generated.mcp, /^#{2,4} (`Pi` Native Extension|Settings Reference|Configuration Recipes|Development)$/m);
 
     const rootView = selectLines(readFileSync(join(REPO_ROOT, "README.md"), "utf8"), "root").join("\n");
-    for (const [text, introduction] of [
-      [rootView, "Two packages run the research engine;"],
-      [generated.pi, "`@curio-data/pi-intelli-search` registers four research tools"],
-      [generated.mcp, "`@curio-data/mcp-intelli-search` serves four research tools"],
-    ]) {
-      assert.match(text, /Intelligent web research[^\n]+\n\n<p align="center">\n  <img src="[^"]*docs\/images\/01\.png"/);
+    for (const text of [rootView, generated.pi, generated.mcp, generated.dsh]) {
       const image = text.indexOf("docs/images/01.png");
-      const bundle = text.indexOf("**DeepSeek Harness profile plugin:**");
-      const features = text.indexOf("**Features:**");
-      const intro = text.indexOf(introduction);
+      const features = text.indexOf("## Features");
       const contents = text.indexOf("## Contents");
-      if (text === rootView) assert.ok(image < bundle && bundle < features);
-      else assert.equal(bundle, -1, "only the repository advertises the separate bundle");
-      assert.ok(image < features && features < intro && intro < contents,
-        "opening sentence, main image and features must precede package introductions and contents");
-      assert.equal(text.split("docs/images/01.png").length, 2, "main image occurs once");
+      assert.ok(image >= 0 && image < features && features < contents);
+      assert.match(text, /^## Quick Start$/m);
+      assert.ok(text.includes("docs/USAGE.md"));
+      assert.ok(text.includes("docs/RESEARCH-RESULTS.md"));
+      assert.ok((anchorsOf(text) as Set<string>).has("license"));
+      assert.doesNotMatch(text, /^#{2,4} (Configuration Recipes|Extraction Diagnostics|MCP Server Reference)$/m);
     }
-    // The dsh view links to these references rather than duplicating them.
-    for (const text of [generated.pi, generated.mcp]) {
-      assert.match(text, /Archive failure is logged and the completed run can replace canonical files in place/);
-      assert.match(text, /recovery is best-effort, not a complete record of sources consulted/);
-      assert.match(text, /query and metadata can contain personal or confidential information/);
-      assert.match(text, /can be `0` when none are recovered/);
-      assert.match(text, /does not guarantee unique names/);
-      assert.match(text, /^## Licence$/m);
-      assert.ok((anchorsOf(text) as Set<string>).has("license"), "preserve the old licence anchor");
-      assert.match(text, /^## Usage Examples$/m);
-      assert.match(text, /"batchMode": "expansion"/);
-      assert.match(text, /"batchMode": "independent"/);
-      assert.match(text, /"queries": \[/);
-      assert.ok(text.includes(`${BLOB}docs/BENCHMARKS.md#batch-research-on-the-native-host`));
-      assert.doesNotMatch(text, /publication is pending|post-publication|pre-publication|is unpublished/i);
-      // Preserve existing inbound usage links after renaming the heading.
-      assert.ok((anchorsOf(text) as Set<string>).has("quick-start"));
-    }
-    const nativeInstall = generated.pi.split("### `Pi` Native Extension\n")[1].split("\n## Tools")[0];
-    assert.match(nativeInstall, /pi install npm:@curio-data\/pi-intelli-search/);
-    assert.match(nativeInstall, /#### Prerequisites[\s\S]*#### Install the Extension[\s\S]*#### Verify Installation/);
-    assert.doesNotMatch(nativeInstall, /"extractMaxChars"/);
-
-    const claudeInstall = generated.mcp.split("#### Claude Code\n")[1].split("\n#### Claude Code Plugin")[0];
+    assert.match(generated.pi, /pi install npm:@curio-data\/pi-intelli-search/);
+    assert.match(generated.pi, /\/login openrouter/);
+    assert.match(generated.mcp, /codex plugin add intelli-search/);
+    assert.match(generated.mcp, /mcp-intelli-search setup/);
+    assert.ok(generated.mcp.includes("docs/MCP.md#generic-mcp-host"));
+    const guide = readFileSync(join(REPO_ROOT, "docs/MCP.md"), "utf8");
+    const claudeInstall = guide.split("## Claude Code\n")[1].split("\n## Claude Code Plugin")[0];
     const configBlock = claudeInstall.match(/```json\n([\s\S]*?)\n```/);
     assert.ok(configBlock, "the introductory route includes the complete server configuration");
     const config = JSON.parse(configBlock[1]);
@@ -282,16 +261,31 @@ describe("repository package READMEs", () => {
     assert.match(claudeInstall, /npx -y --package @curio-data\/mcp-intelli-search/);
     assert.match(claudeInstall, /--check-config[\s\S]*Configuration is valid\.[\s\S]*claude mcp list/);
     assert.doesNotMatch(claudeInstall, /packages\/mcp\/dist|#generic-mcp-host|\]\(#verification\)/);
-    assert.match(generated.mcp, /configuration's \[`tuning` object\]\(#tuning\)/);
-    assert.match(generated.mcp, /category alone does not identify a rejected key/);
-    assert.match(generated.pi, /Native calls await background citation reads for up to two seconds/);
+    assert.match(guide, /category alone does not identify a rejected key/);
+    const results = readFileSync(join(REPO_ROOT, "docs/RESEARCH-RESULTS.md"), "utf8");
+    assert.match(results, /query and metadata can contain personal or confidential information/);
+    assert.match(results, /Archive failure is logged and the completed run can replace canonical files in place/);
     assert.doesNotMatch(generated.mcp, /README\.md#settings\)/);
   });
 
-  it("keeps the MCP anchors the generated plugin skills link to", () => {
+  it("preserves legacy MCP anchors and resolves links from the new documentation", () => {
     const anchors = anchorsOf(generated.mcp) as Set<string>;
     for (const anchor of ["configuration", "tuning", "verification", "filesystem-and-privacy-boundaries"]) {
       assert.ok(anchors.has(anchor), anchor);
+    }
+    for (const page of ["PI", "PI-CONFIGURATION", "MCP", "DSH", "USAGE", "RESEARCH-RESULTS"]) {
+      const file = join(REPO_ROOT, `docs/${page}.md`);
+      for (const url of allLinkTargets(readFileSync(file, "utf8")) as string[]) {
+        if (isExternal(url)) continue;
+        const [rel, anchor] = url.split("#");
+        const dest = rel ? join(dirname(file), rel) : file;
+        assert.ok(existsSync(dest), `${page}: missing ${url}`);
+        if (anchor && dest.endsWith(".md")) {
+          const markdown = readFileSync(dest, "utf8");
+          const visible = dest === join(REPO_ROOT, "README.md") ? selectLines(markdown, "root").join("\n") : markdown;
+          assert.ok(anchorsOf(visible).has(anchor), `${page}: missing anchor ${url}`);
+        }
+      }
     }
   });
 });
@@ -336,7 +330,6 @@ const META = {
   referenceVersion: "1.0.0",
   testedVersions: ["1.0.0", "1.1.0"],
 };
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const DSH_SOURCE = [
   "<!-- packages:mcp hidden",
@@ -816,7 +809,8 @@ describe("canonical dsh operator content", () => {
     referenceVersion: string;
     testedVersions: string[];
   };
-  const dsh = derivePackageReadme("dsh") as string;
+  const landing = derivePackageReadme("dsh") as string;
+  const dsh = readFileSync(join(REPO_ROOT, "docs/DSH.md"), "utf8");
   const mcp = derivePackageReadme("mcp") as string;
   const pi = derivePackageReadme("pi") as string;
   const source = readFileSync(join(REPO_ROOT, "README.md"), "utf8");
@@ -825,59 +819,26 @@ describe("canonical dsh operator content", () => {
   const pinned = `@curio-data/mcp-intelli-search@${meta.mcpVersion}`;
   const nodeFloor = meta.nodeEnginesRange.replace(/^>=(\d+\.\d+)\.0$/, "$1");
 
-  it("puts the depth-one title first, before Contents, and nests every other heading below it", () => {
-    const headings = [...dsh.matchAll(/^(#{1,6}) (.+)$/gm)];
-    assert.equal(headings[0][0], "# Intelli Search for DeepSeek Harness", "the title is the first heading");
-    assert.equal(headings.filter((h) => h[1] === "#").length, 1, "exactly one depth-one heading");
-    assert.equal(headings[1][0], "## Contents", "Contents follows the title");
-    assert.ok(dsh.indexOf("# Intelli Search for DeepSeek Harness") < dsh.indexOf("## Contents"));
-    const toc = dsh.split("<!-- TOC:START -->")[1].split("<!-- TOC:END -->")[0];
-    for (const section of [
-      "Prerequisites",
-      "Installation",
-      "Upgrade, Restart and Removal",
-      "Credentials",
-      "Workspace",
-      "Configuration",
-      "Verification",
-      "Timeouts",
-      "Troubleshooting",
-      "Charges, Cache and Privacy",
-      "Evidence and Limits",
-      "Further Documentation",
-      "Licence",
-    ]) {
-      assert.match(dsh, new RegExp(`^## ${escape(section)}$`, "m"), section);
-      assert.ok(toc.includes(`[${section}](${release}plugins/dsh/README.md#`), `contents lists ${section} absolutely`);
-    }
-    // Every section common to both engine guides needs a DSH disposition.
-    // These four have host-specific equivalents, rather than a verbatim copy.
-    const equivalents: Record<string, string> = {
-      'Three Packages, One Engine': 'Further Documentation', Install: 'Installation',
-      Compatibility: 'Evidence and Limits', 'MCP Server Reference': 'Configuration',
-    };
-    const sections = (text: string) => [...text.matchAll(/^## (.+)$/gm)].map(m => m[1]);
-    for (const title of sections(mcp).filter(t => sections(pi).includes(t))) {
-      assert.ok(sections(dsh).includes(equivalents[title] ?? title), `missing shared section: ${title}`);
-    }
-    for (const text of [pi, mcp, dsh]) {
+  it("keeps shared artwork and public anchors on the short landing pages", () => {
+    assert.match(landing, /^# Intelli Search for DeepSeek Harness$/m);
+    for (const text of [pi, mcp, landing]) {
       for (const retained of ['docs/images/01.png', 'docs/images/sponsor.png', 'docs/images/downloads-dark.svg',
         'docs/images/downloads-light.svg', 'Copyright 2026 Ashraf Miah, Curio Data Pro Ltd.', '[Apache License, Version 2.0]']) {
         assert.ok(text.includes(retained), `missing shared project material: ${retained}`);
       }
     }
     // Anchors of the 0.25.0 hand-written page survive as aliases.
-    const anchors = anchorsOf(dsh) as Set<string>;
+    const anchors = anchorsOf(landing) as Set<string>;
     for (const old of ["requirements", "installation", "credentials", "workspace-and-cache", "tools-and-timeouts", "verification", "removal", "evidence-and-limits", "licence"]) {
       assert.ok(anchors.has(old), `old dsh anchor #${old}`);
     }
   });
 
   it("states identity, the four tools and when to choose search, research or a batch", () => {
-    const intro = dsh.split("## Contents")[0];
+    const intro = dsh.split("## Prerequisites")[0];
     assert.match(intro, /`@curio-data\/dsh-intelli-search` adds cited web search and multi-page research/);
     assert.match(intro, /configuration bundle, not an extension/);
-    assert.ok(intro.includes(`version \`${meta.mcpVersion}\``), "names the exact server version it launches");
+    assert.ok(landing.includes(pinned), "names the exact server version it launches");
     for (const tool of ["search", "research", "extract", "collate"]) assert.ok(intro.includes(`\`mcp__intelli__intelli_${tool}\``), tool);
     assert.match(intro, /Quick search: one concise answer with numbered sources/);
     assert.match(intro, /`batchMode: "independent"`[\s\S]*`"expansion"`/);
@@ -892,11 +853,10 @@ describe("canonical dsh operator content", () => {
       assert.ok(pre.includes(needle), needle);
     }
     // Visible root literals are the same values as the metadata module.
-    const shared = rootView.split("\n#### DeepSeek Harness\n")[1].split("\n#### Generic MCP Host")[0];
-    assert.ok(shared.includes(meta.enginesRange));
-    assert.ok(shared.includes(`Node.js ${nodeFloor} or later`));
-    for (const host of meta.testedVersions) assert.ok(shared.includes(`\`${host}\``), host);
-    assert.ok(shared.includes(`60 seconds on \`${meta.referenceVersion}\``));
+    assert.ok(rootView.includes(meta.enginesRange));
+    assert.ok(rootView.includes(`Node.js ${nodeFloor} or later`));
+    for (const host of meta.testedVersions) assert.ok(dsh.includes(`\`${host}\``));
+    assert.ok(dsh.includes(`60 seconds on \`${meta.referenceVersion}\``));
   });
 
   it("documents profile selection, CLI and Web installation, upgrade, restart and removal", () => {
@@ -925,8 +885,8 @@ describe("canonical dsh operator content", () => {
     assert.ok(setup, "setup pipeline present");
     const skill = readFileSync(join(REPO_ROOT, "guidance/setup-dsh.md"), "utf8");
     const skillSetup = bashFences(skill).find((f) => f.includes("mcp-intelli-search setup"));
-    assert.equal(skillSetup?.replace("@curio-data/mcp-intelli-search@{{MCP_VERSION}}", pinned), setup);
-    assert.ok(setup.includes(`npx -y --package ${pinned} `));
+    assert.equal(skillSetup?.replace("@curio-data/mcp-intelli-search@{{MCP_VERSION}}", "@curio-data/mcp-intelli-search"), setup);
+    assert.ok(setup.includes("npx -y --package @curio-data/mcp-intelli-search "));
     assert.doesNotMatch(setup, /OPENROUTER_API_KEY|export|codex/, "never overwrites, exports or starts another host");
     assert.match(cred, /refuses a terminal as its input/);
     assert.match(cred, /setup prints `Setup complete\.`/);
@@ -951,8 +911,8 @@ describe("canonical dsh operator content", () => {
     assert.match(config, /all three model roles are required/);
     assert.match(config, /`defaultUrls` must not exceed `maxUrls`/);
     assert.match(config, /A file without `apiKeyFile` still uses the default credential path/);
-    assert.ok(config.includes(`${release}packages/mcp/README.md#configuration`));
-    assert.ok(config.includes(`${release}packages/mcp/README.md#tuning`));
+    assert.ok(config.includes(`MCP.md#configuration`));
+    assert.ok(config.includes(`MCP.md#tuning`));
     assert.match(config, /built-in defaults stay in force until the profile restarts\. Restart after creating the file/);
     assert.match(config, /reads it again, until a call finds it valid/);
     assert.match(config, /Once a file loads, its selections stay fixed until the profile restarts/);
@@ -980,7 +940,7 @@ describe("canonical dsh operator content", () => {
   it("gives a credential-free configuration check, both success lines and a labelled inference request", () => {
     const verify = dshSection(dsh, "Verification");
     const check = bashFences(verify).find((f) => f.includes("--check-config"));
-    assert.equal(check, `npx -y --package ${pinned} \\\n  mcp-intelli-search --host dsh --check-config\n`);
+    assert.equal(check, `npx -y --package @curio-data/mcp-intelli-search \\\n  mcp-intelli-search --host dsh --check-config\n`);
     assert.match(verify, /From the project directory/);
     assert.match(verify, /It needs no key and makes no model call/);
     assert.ok(verify.includes("- `Configuration is valid.` when the per-user file loads."));
@@ -1003,7 +963,7 @@ describe("canonical dsh operator content", () => {
       assert.ok(trouble.includes(symptom), symptom);
     }
     assert.doesNotMatch(dsh, /substitut\w+ the harness's own web search|do not claim/i, "agent-only rule stays out of the human page");
-    assert.ok(trouble.includes(`${release}packages/mcp/README.md#timeouts-and-troubleshooting`), "full reference in the standalone guide");
+    assert.ok(trouble.includes(`MCP.md#timeouts-and-troubleshooting`), "full reference in the standalone guide");
     const skill = readFileSync(join(REPO_ROOT, "guidance/setup-dsh.md"), "utf8");
     assert.match(skill, /do not substitute the harness's own web search/);
     assert.match(skill, /read -r -s -p 'OpenRouter API key: ' key \|\| exit 1/);
@@ -1031,27 +991,27 @@ describe("canonical dsh operator content", () => {
     }
     assert.match(evidence, /none stands in for another/);
     assert.ok(evidence.includes(meta.enginesRange));
-    assert.ok(evidence.includes("https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits"));
+    assert.ok(evidence.includes("COMPATIBILITY.md#deepseek-harness-evidence-and-limits"));
     assert.doesNotMatch(dsh, /registry-pin installation (has|have) not been (tested|verified)/i, "stale registry negative");
-    const licence = dshSection(dsh, "Licence");
+    const licence = dshSection(landing, "Licence");
     assert.match(licence, /The bundle contains no third-party code, so it carries no `NOTICE`/);
     assert.match(licence, /its own \[LICENSE\]\([^)]+\/LICENSE\) and a \[NOTICE\]\([^)]+\/NOTICE\)/);
   });
 
-  it("links further documentation absolutely and excludes native, other-host and contributor material", () => {
+  it("links to the new canonical guides and excludes native, other-host and contributor material", () => {
     const further = dshSection(dsh, "Further Documentation");
     for (const target of [
-      `${release}packages/mcp/README.md#usage-examples`,
-      `${release}packages/mcp/README.md#cost`,
-      `${release}packages/mcp/README.md#timeouts-and-troubleshooting`,
-      `${release}packages/mcp/README.md#cache-structure`,
-      `${release}packages/mcp/README.md#filesystem-and-privacy-boundaries`,
-      `${release}plugins/dsh/skills/intelli-search/SKILL.md`,
-      "https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md",
+      `USAGE.md#usage-examples`,
+      `ARCHITECTURE.md#cost-estimate`,
+      `MCP.md#timeouts-and-troubleshooting`,
+      `RESEARCH-RESULTS.md#cache-structure`,
+      `MCP.md#filesystem-and-privacy-boundaries`,
+      `../plugins/dsh/skills/intelli-search/SKILL.md`,
+      "../CHANGELOG.md",
     ]) {
       assert.ok(further.includes(target), target);
     }
-    const body = dsh.slice(dsh.indexOf("\n") + 1);
+    const body = landing.slice(landing.indexOf("\n") + 1);
     assert.doesNotMatch(body, /pi install|claude mcp add|codex plugin|Configuration Recipes|npm run |Settings Reference|\| `defaultUrls` \|/);
   });
 
@@ -1065,19 +1025,13 @@ describe("canonical dsh operator content", () => {
     for (const fence of bashFences(mcp).filter((f) => f.includes("dsh"))) assert.deepStrictEqual(bashFenceDefects(fence), [], fence);
   });
 
-  it("gives the MCP view the installation command and current evidence, and corrects frozen root links", () => {
-    const section = mcp.split("\n#### DeepSeek Harness\n")[1].split("\n#### Generic MCP Host")[0];
-    assert.match(section, /dsh plugin --profile "\$profile" add @curio-data\/dsh-intelli-search/);
-    assert.match(section, /read -r -s -p 'OpenRouter API key: ' key/);
-    assert.match(section, /--host dsh --check-config/);
-    assert.match(section, /\*\*Public installation by name:\*\*/);
-    assert.doesNotMatch(mcp, /No registry-pin installation has been verified|published separately from this server|Check the \[repository installation guide\]/);
-    assert.match(mcp, /For DeepSeek Harness, the matrix keeps four classes apart/);
-    assert.match(mcp, /pre-bootstrap launcher check/);
-    assert.doesNotMatch(source, /blob\/mcp-v\d/, "no hand-frozen release links in the canonical source");
-    assert.match(rootView, /\[DeepSeek Harness\]\(#deepseek-harness\) and any \[Generic MCP Host\]/);
-    assert.ok(pi.includes("[DeepSeek Harness](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#deepseek-harness)"));
-    assert.ok((anchorsOf(rootView) as Set<string>).has("deepseek-harness"), "root anchor preserved");
-    assert.doesNotMatch(dsh, /\{\{|\]\(#/);
+  it("links the dsh package page to release-matched operator guides", () => {
+    assert.match(rootView, /dsh plugin --profile "\$profile" add @curio-data\/dsh-intelli-search/);
+    assert.ok((anchorsOf(rootView) as Set<string>).has("deepseek-harness"));
+    for (const file of ["DSH", "USAGE", "RESEARCH-RESULTS", "ARCHITECTURE"]) {
+      assert.ok(landing.includes(`${release}docs/${file}.md`));
+    }
+    assert.doesNotMatch(landing, /\{\{|\]\(#/);
+    assert.doesNotMatch(source, /blob\/mcp-v\d/);
   });
 });

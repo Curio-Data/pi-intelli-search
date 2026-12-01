@@ -106,6 +106,11 @@ export const DSH_SELF_PATH = "plugins/dsh/README.md";
 export const DSH_OPERATIONAL_FILES = new Set([
   SOURCE,
   "packages/mcp/README.md",
+  "docs/DSH.md",
+  "docs/MCP.md",
+  "docs/USAGE.md",
+  "docs/RESEARCH-RESULTS.md",
+  "docs/ARCHITECTURE.md",
   DSH_SELF_PATH,
   "plugins/dsh/skills/intelli-search/SKILL.md",
 ]);

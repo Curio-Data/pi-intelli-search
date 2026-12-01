@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ashraf Miah, Curio Data Pro Ltd
 
-// test/config-recipes.test.ts: README Configuration Recipes, checked deterministically
+// test/config-recipes.test.ts: Native Configuration Recipes, checked deterministically
 //
-// Each recipe's settings block is read from README.md itself, so a recipe that
+// Each recipe's settings block is read from docs/PI-CONFIGURATION.md itself, so a recipe that
 // drifts from the loader (a misspelt key, an out-of-range value, a missing
 // required model key) fails here. The effective settings are then checked key
 // by key, and the recipes whose value lies in pipeline behaviour (page caps,
@@ -22,7 +22,7 @@ import { research } from "../src/core/index.js";
 import type { ResearchSettings } from "../src/core/types.js";
 import { coreContext } from "./helpers/core-context.js";
 
-const README = readFileSync(resolve("README.md"), "utf-8");
+const README = readFileSync(resolve("docs/PI-CONFIGURATION.md"), "utf-8");
 
 /** Recipe number -> its first jsonc block (undefined for a recipe with none). */
 function readRecipes(): Map<number, Record<string, unknown> | undefined> {
@@ -88,7 +88,7 @@ function assertApplied(
   assert.deepEqual(takeSettingsWarnings(), [], `${label}: no settings warning`);
 }
 
-describe("README Configuration Recipes: settings resolution", () => {
+describe("Native Configuration Recipes: settings resolution", () => {
   it("finds all ten recipes, with a settings block for every recipe except Zero Configuration", () => {
     assert.deepEqual([...RECIPES.keys()], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     assert.equal(RECIPES.get(1), undefined);
@@ -118,7 +118,7 @@ describe("README Configuration Recipes: settings resolution", () => {
   });
 });
 
-describe("README Configuration Recipes: pipeline effect", () => {
+describe("Native Configuration Recipes: pipeline effect", () => {
   async function workspace(t: { after(fn: () => Promise<void>): void }) {
     const root = resolve(".tmp");
     await mkdir(root, { recursive: true });

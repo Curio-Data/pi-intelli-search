@@ -5,7 +5,7 @@
 #
 # Every recipe's settings resolution, and the page-count and extract-input
 # caps, are proven deterministically in test/config-recipes.test.ts, which
-# reads each block from README.md. This scenario keeps the recipes whose risk
+# reads each block from docs/PI-CONFIGURATION.md. This scenario keeps the recipes whose risk
 # only a real provider or a real Pi host can expose, and runs them
 # concurrently, each in its own isolated agent dir + cwd:
 #
@@ -34,7 +34,7 @@
 # only page counts, pacing and the collation budget, which the deterministic
 # test covers; R9's collate model is R5's.
 #
-# Settings blocks are read from README.md at run time, so this scenario
+# Settings blocks are read from docs/PI-CONFIGURATION.md at run time, so this scenario
 # exercises the documented text. Up to three attempts per recipe guard the
 # known transient pi agent-loop failure mode; a recipe fails only when every
 # attempt leaves no completed sidecar.
@@ -180,7 +180,7 @@ TRACE_ROOT="${E2E_TRACE_DIR:-}"
 RESULTS="$(mktemp -d -t recipe-results-XXXXXX)"
 PROMPT_SQLITE='Use intelli_research with maxUrls=2 and domains=["sqlite.org"] to research: SQLite WAL mode trade-offs.'
 
-# recipe_settings <n>: the recipe's settings block from README.md.
+# recipe_settings <n>: the recipe's settings block from docs/PI-CONFIGURATION.md.
 recipe_settings() {
   # The single-quoted argument is JavaScript source, not shell expansion.
   # shellcheck disable=SC2016
@@ -191,7 +191,7 @@ recipe_settings() {
     const block = index > 0 && sections[index + 1].split(/^##? /m)[0].match(/^```jsonc\n([\s\S]*?)^```$/m);
     if (!block) { console.error(`README recipe ${process.argv[2]} has no settings block`); process.exit(1); }
     process.stdout.write(JSON.stringify(JSON.parse(block[1])));
-  ' "$PROJECT_DIR/README.md" "$1"
+  ' "$PROJECT_DIR/docs/PI-CONFIGURATION.md" "$1"
 }
 
 # write_global <agent> [recipe json]: the loop model plus an optional recipe.
