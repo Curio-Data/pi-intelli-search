@@ -342,7 +342,7 @@ docs/
 ├── PI-CONFIGURATION.md       # Choose models and tune native extension settings
 ├── MCP.md                    # Connect and configure the standalone server for an MCP host
 ├── DSH.md                    # Install and troubleshoot the plugin in a DeepSeek Harness profile
-├── USAGE.md                  # Choose a research tool and supply its arguments
+├── USAGE.md                  # Ask for search or research in chat and check the answer
 ├── RESEARCH-RESULTS.md       # Interpret report evidence and diagnostics; locate cached files
 ├── ARCHITECTURE.md           # Detailed pipeline and design decisions
 ├── BENCHMARKS.md             # Extract/collate model benchmark: methodology, harness, recorded results

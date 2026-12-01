@@ -23,11 +23,11 @@ async function workspace(t: { after(fn: () => Promise<void>): void }) {
   return path;
 }
 
-it("accepts the usage guide's supplied-page extraction and collation example", async (t) => {
+it("accepts the developer reference's supplied-page extraction and collation example", async (t) => {
   const root = await workspace(t);
   const { context } = coreContext(root);
-  const guide = await readFile(resolve("docs/USAGE.md"), "utf8");
-  const section = guide.split("### Manual Extraction and Collation\n")[1].split("\n### ")[0];
+  const guide = await readFile(resolve("docs/MCP.md"), "utf8");
+  const section = guide.split("\n### Manual Extraction and Collation\n")[1].split("\n### ")[0];
   const params = [...section.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map((m) => JSON.parse(m[1]));
   assert.equal(params.length, 2);
   const [page, request] = params;

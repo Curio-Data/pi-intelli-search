@@ -256,7 +256,7 @@ Other versions in the declared range `>=0.2.2-rc.1 <0.3.0`, the shipped `web` pr
 The following guides cover the shared engine and its other hosts:
 
 - [Three Packages, One Engine](../README.md#three-packages-one-engine): how the standalone server and the two host-specific packages fit together.
-- [Usage examples](USAGE.md#usage-examples), including planned batch research, and the [tool reference](USAGE.md#tools).
+- [Usage examples](USAGE.md#usage-examples): questions to ask in chat, including requests for separate answers or a combined report.
 - [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) for every key, model constraint and accepted range.
 - [Timeouts and Troubleshooting](MCP.md#timeouts-and-troubleshooting) for every diagnostic.
 - [Cost](ARCHITECTURE.md#cost-estimate), [Cache Structure](RESEARCH-RESULTS.md#cache-structure) and [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).

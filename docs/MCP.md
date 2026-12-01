@@ -344,9 +344,43 @@ console.log(result.text);
 
 Use a nonempty query and a positive integer for `maxUrls`. The standalone server rejects unknown argument keys, unsupported extraction statuses, arrays with more than 100 entries and strings longer than 2,000,000 characters. Correct an invalid argument before retrying.
 
-For manual extraction followed by collation, construct each successful collation item from the original `url` and `title`, `result.details.extraction` and `result.details.sourceType`, plus `status: "success"`. Copy `result.details.truncated` into the item's optional `truncated` field when present. If extraction fails, retain that source as a failed item with an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and an optional bounded `error` string describing the failure. Failed items are listed for coverage but do not enter synthesis. Do not forward the entire extraction `details` object: its `currentness` field is not a collation input. Supply actual content in `fullPages` if the full-page file must be cached.
-
 `mcp-intelli-search --help` and `--version` need no configuration. `--check-config` checks that the selected configuration loads and the workspace resolves to an existing directory, without credentials or inference, returning exit status 0 for valid configuration and 1 for invalid input. Neither starts a protocol connection. `loadConfig()` throws an exported `ConfigurationError` for file defects, with a `reason` of `missing`, `unreadable`, `invalid-json` or `invalid`; workspace failures remain separate. JSON syntax diagnostics include a location without echoing file contents. The runtime entrypoint is experimental and has no published TypeScript declaration contract. Execution failures expose a safe `StandaloneError.code`: `INVALID_ARGUMENTS`, `CONFIGURATION`, `WORKSPACE`, `PROVIDER`, `OPERATION` or `CANCELLED`. Cancellation uses the `AbortError` name. Raw provider causes are deliberately not retained. Some shared operations wrap provider exceptions, which become `OPERATION` errors; protocol mapping must not depend on exact diagnostic strings.
+
+### Manual Extraction and Collation
+
+Protocol and direct runtime callers use the same JSON arguments below. Both operations use billed inference and send supplied material to the configured provider. Collation also saves the report and extractions in the workspace; see [Filesystem and Privacy Boundaries](#filesystem-and-privacy-boundaries). First pass the question and page text to `intelli_extract`. This invented reference page illustrates the input; the address identifies the source and does not request a fetch.
+
+```json
+{
+  "query": "What is the retry delay?",
+  "url": "https://example.org/client",
+  "title": "Client reference",
+  "content": "Retry after 30 seconds.",
+  "focusPrompt": "Keep the delay and its unit."
+}
+```
+
+Then pass the same query to `intelli_collate`. Keep the original `url` and `title`. For a successful extraction, set `status: "success"` and copy `extraction`, `sourceType` and, when present, `truncated` from the extraction result's `details`. Direct runtime callers receive `result.details`; MCP protocol clients receive `structuredContent.details`. Do not copy the whole object: `currentness` is not a collation input. In this example the extraction returned text at its output limit:
+
+```json
+{
+  "query": "What is the retry delay?",
+  "extractions": [
+    {
+      "url": "https://example.org/client",
+      "title": "Client reference",
+      "extraction": "API reference: retry after 30 seconds.",
+      "sourceType": "API reference",
+      "status": "success",
+      "truncated": true
+    }
+  ]
+}
+```
+
+The report identifies this as caller-supplied evidence and flags the possible truncation. Pass `inferred: true` if the address was guessed from search text. To save the page alongside the extraction, supply its `url`, `title` and `content` in `fullPages`; these files are not additional synthesis evidence.
+
+If another extraction fails, retain its original `url` and `title`. Include an empty `extraction`, an explicit `sourceType` such as `unknown`, `status: "failed"` and, if available, its `error`. Failed items describe coverage; synthesis requires at least one successful, nonempty extraction. For hosts exposing only result text, see the [native skill's text-only procedure](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration).
 
 ### Filesystem and Privacy Boundaries
 
