@@ -6,9 +6,7 @@ Some `Pi` extensions return links or page text for the agent to read. Others pro
 
 This section covers the extension comparison. The [Host-Native Web Search](#host-native-web-search) section records its own scope.
 
-Competitor capabilities and adoption figures are a May 2026 snapshot of seven extensions listed on `pi.dev/packages` or installed from _GitHub_. This is not a current ecosystem census. Monthly download counts (where available) are sourced from `pi.dev/packages` at that snapshot date. The `intelli-search` descriptions include repository features checked on 2026-10-05; token-price figures retain their recorded September 2026 basis. The [Cost Estimate](ARCHITECTURE.md#cost-estimate) section is canonical for the current default estimate.
-
-The table includes six alternatives to `intelli-search`. Only four have recorded monthly download counts; these counts do not rank the full set by adoption or suitability.
+The tables compare `intelli-search` with six alternatives as recorded in May 2026. Four alternatives had monthly download counts on `pi.dev/packages`; the two installed from _GitHub_ had none recorded. The counts do not rank the full set by adoption or suitability. The `intelli-search` rows also reflect repository features checked on 5 October 2026. The prices below use a separate September 2026 basis.
 
 ## Extensions Compared
 
@@ -41,7 +39,7 @@ The old summary recorded ≈$0.05 per session as a historical estimate. It is no
 
 How each extension discovers which URLs (uniform resource locators) to fetch. Provider access uses API (application programming interface) keys.
 
-| Extension | Search Backend | Multiple Sources | API Keys Required |
+| Extension | Search Backend | Provider or Source Selection | API Keys Required |
 | --- | --- | :---: | :---: |
 | `intelli-search` | Perplexity Sonar via OpenRouter (default; an OpenRouter chat model with supported tools via `searchWebSearch`) | Prose links plus recovered provider citation URLs (best-effort) | 1 (OpenRouter) |
 | **pi-web-providers** | 15+ providers (Exa, Perplexity, Gemini, Brave, Firecrawl, Linkup, etc.) | Configurable per-tool | 1 per provider used |
@@ -53,7 +51,7 @@ How each extension discovers which URLs (uniform resource locators) to fetch. Pr
 
 ### Search: Key Difference
 
-`intelli-search` uses a single [_OpenRouter_](https://openrouter.ai) API key to access [_Perplexity Sonar_](https://docs.perplexity.ai) for search _and_ any model for extraction and collation. `pi-web-providers` and `pi-web-access` give more search backends, but each requires its own API key, account, and setup. `rpiv-web-tools` and `pi-amplike` also require separate provider accounts.
+With the default models, one [_OpenRouter_](https://openrouter.ai) key covers [_Perplexity Sonar_](https://docs.perplexity.ai) search, extraction and collation. The native extension can use other providers if they are separately authenticated. In the snapshot, `pi-web-providers` offered a choice of backends and `pi-web-access` tried them in sequence. Neither the number of backends nor the number of keys measures how many pages support an answer.
 
 Perplexity Sonar is the default search model, and since v0.13.0 the `searchWebSearch` setting attaches OpenRouter's `openrouter:web_search` server tool to the search stage, equipping an OpenRouter chat model with the required tool support to request URL-cited results through Exa, Parallel, Firecrawl, Perplexity, or the base model's native engine. The search stage is therefore not tied to any one model's continued availability: swapping it is a settings change that leaves the rest of the pipeline untouched. Search stages also merge recovered provider-supplied `url_citation` annotations with prose links before page selection. Collection is best-effort and does not establish every source consulted; the page cap applies after merging.
 
@@ -73,7 +71,7 @@ How each extension retrieves and processes HTML and other page content. TLS mean
 
 ### Fetch: Key Difference
 
-`intelli-search` and `pi-smart-fetch` both use browser-grade TLS fingerprinting (via [_wreq-js_](https://github.com/sqdshguy/wreq-js)) and [_Defuddle_](https://github.com/kepano/defuddle) for HTML cleaning. `intelli-search` goes further by also fetching the Markdown variant (when available) and comparing both for quality.
+`intelli-search` and `pi-smart-fetch` both use browser-grade TLS fingerprinting (via [_wreq-js_](https://github.com/sqdshguy/wreq-js)) and [_Defuddle_](https://github.com/kepano/defuddle) for HTML cleaning. `intelli-search` also tries to obtain a Markdown representation. If both representations are usable, it selects one by a heuristic score.
 
 In the original Cloudflare D1 example, the negotiated Markdown response contained 3,696 characters, including structured metadata and promotional links. The Defuddle extraction of the HTML contained 3,047 characters without that material. The example illustrates why the engine scores both available versions rather than assuming Markdown contains less noise. The score does not measure factual accuracy.
 
@@ -93,11 +91,11 @@ What happens to page content after fetching, before it reaches the agent.
 
 ### Extraction: Key Difference
 
-`intelli-search` is the only extension among those compared that uses an LLM to extract query-relevant content from each page before it enters the agent's context. This compresses ≈50K chars per page to ≈3-5K of focused content. The `focusPrompt` parameter lets the agent specify exactly what to look for across all pages.
+`intelli-search` is the only extension among those compared that uses an LLM to extract query-relevant content from each page before it enters the agent's context. Extraction length depends on the page, model and question; the [benchmark](BENCHMARKS.md#recorded-results) reports the lengths observed on its particular queries. The `focusPrompt` parameter lets the agent specify exactly what to look for across all pages.
 
-[_MiniMax_](https://minimax.io) M3 (via [OpenRouter](https://openrouter.ai)) is the default extraction model. A single OpenRouter key covers all three pipeline stages. Any model `Pi` supports can be swapped in via `extractModel` in the `pi-intelli-search` settings namespace. Extraction quality scales independently from cost, from cheap flash models to full reasoning models.
+[_MiniMax_](https://minimax.io) M3 (via [OpenRouter](https://openrouter.ai)) is the default extraction model. A single OpenRouter key covers all three pipeline stages. Set `extractModel` to use another registered, authenticated text model with enough context for the page and its instructions. A change of model can change both the extraction and the cost.
 
-**Trade-Off:** A weak extraction model may miss key details or introduce errors. The other extensions deliver full page content to the agent, which can be advantageous when the main LLM is better equipped to filter noise than a smaller, cheaper extraction model. If the main LLM is confused by non-relevant material, however, pre-extraction keeps the context clean and focused.
+Per-page extraction reduces the material the main agent has to read. It also introduces a selection step: a relevant condition or code fragment can be lost before synthesis. A tool that returns page text lets the agent inspect that material directly, at the cost of bringing more of it into the conversation.
 
 ## Collation
 
@@ -135,7 +133,7 @@ What happens to results after the session ends.
 
 ### Caching: Key Difference
 
-`intelli-search` is the only extension among those compared with a persistent, structured cache. Full pages and extractions are stored in `.search/` and indexed in `.index.json`. The cache suggest stage (Stage 5) surfaces related previous searches after the current live pipeline; it never skips that search. Manually reusing a cached report can avoid a subsequent API call. Preserved source data also allows comparisons across dates, subject to differences in fetched sources and content.
+`intelli-search` is the only extension among those compared with a persistent, structured cache. A saved run contains the selected page text and the successful extractions, not an untouched copy of the original site. The cache index lists reports rather than individual pages. The cache suggest stage (Stage 5) surfaces related previous searches after the current live pipeline; it never skips that search. Manually reusing a cached report can avoid a subsequent API call. Preserved source data also allows comparisons across dates, subject to differences in fetched sources and content.
 
 ## Cost
 
@@ -154,9 +152,9 @@ The figures below retain the recorded September 2026 price basis for 10-page res
 
 The original `intelli-search` row records ≈$0.007 for Sonar search, ≈$0.08 for M3 extract and collate (M3 × 11 calls), ≈$0.0002 for cache suggest, and a total of ≈$0.09. These figures exclude agent-loop inference and remain historical, not a second current estimate.
 
-| Extension | Extension Charge | Provider Usage | Agent Inference | Research Total |
+| Extension | Extension Charge | Provider Usage | Agent Inference | Combined Cost Evidence |
 |---|---|---|---|---|
-| `intelli-search` | No separate extension fee | Recorded pipeline estimate above | Excluded from pipeline estimate | Current estimate: [Cost Estimate](ARCHITECTURE.md#cost-estimate) |
+| `intelli-search` | No separate extension fee | Recorded pipeline estimate above | Excluded from pipeline estimate | Total not measured; see [pipeline estimate and assumptions](ARCHITECTURE.md#cost-estimate) |
 | `pi-web-providers` | Not measured here | Depends on selected provider and tariff | Not measured here | Unknown |
 | `pi-web-access` | Not measured here | Fallback-chain provider tariffs not established here | Not measured here | Unknown |
 | `pi-smart-fetch` | Not measured here | Local fetch; no provider inference stage recorded | Not measured here | Unknown |
@@ -174,7 +172,7 @@ A host agent's built-in web tools are an alternative to `intelli-search`. One se
 
 ### Session Scope
 
-The record is a single qualitative observation from 2026-10-06, not a benchmark. The same Claude Code model requested both routes and assessed their outputs; the `Pi` subprocess and research pipeline used their own model calls. The task was not repeated, and the assessment was not blinded. The assessment drew on the session transcript, cached reports, call counts and source passages.
+The record is a single qualitative observation from 6 October 2026. It is neither a benchmark nor current guidance on submitting a plugin. The same Claude Code model requested both routes and assessed their outputs; the `Pi` subprocess and research pipeline used their own model calls. The task was not repeated, and the assessment was not blinded. The assessment drew on the session transcript, cached reports, call counts and source passages.
 
 | Item | Recorded Value |
 |---|---|

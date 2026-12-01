@@ -1,20 +1,20 @@
 # Model Benchmarks
 
-This document records the extract/collate model benchmark for `intelli-search`: the methodology, the harness, the measured results, and the decisions taken from them. It exists so that future model comparisons are reproducible and comparable with the numbers already recorded here. The harness measures the native `Pi` adapter through a live agent loop, not Model Context Protocol (MCP) transport latency. Baseline run 1A was a direct native tool call rather than a headless loop run.
+The [model comparison](#recorded-results) asks how changing the extraction and synthesis models affected the reports produced for one question. The [methodology](#methodology) explains what the harness requests and which differences the live searches leave uncontrolled. The runs used the native `Pi` adapter, not the Model Context Protocol (MCP) transport. Baseline run 1A used a direct native tool call rather than the headless agent loop.
 
-A separate [batch research study](#batch-research-on-the-native-host) measured the cost of returning to the main model between planned queries and the elapsed time of running the queries inside one tool call.
+The [batch studies](#batch-research-on-the-native-host) ask three different questions: how much input the main model received when the query plan was prescribed, how long the research tool ran without an agent loop, and which route an agent chose without a prescribed plan.
 
 Benchmark numbers are canonical to this file. When a new model is benchmarked, append its runs here rather than editing historical rows.
 
 ## Purpose
 
-The extract and collate stages dominate per-run cost and determine report quality. Choosing a model trades off extraction verbosity, collation evidence handling (stated ranking methodology, caveats for low-evidence claims and compatibility warnings), latency, and price. The harness asks for the same research request with each model. The actual calls and the pages returned by live search can differ.
+The comparison examines how much text each extraction retained and how the synthesis used it: did the report explain its rankings, qualify weak claims and identify compatibility problems? The harness records elapsed time and text lengths; those measurements do not establish the price or quality of a different workload. The harness asks for the same research request with each model. The actual calls and the pages returned by live search can differ.
 
 ## Methodology
 
 ### Harness
 
-The harness writes an owner-only `auth.json` holding provider credentials into each run's agent directory, under a base directory it creates owner-only: `.tmp/bench-<stamp>` in the repository by default, or `BENCH_BASE_DIR`. Use a new base on encrypted storage for each invocation. The script does not clear an existing directory, so an earlier result could be mistaken for a new one.
+The harness writes an owner-only `auth.json` holding provider credentials into each run's agent directory, under `.tmp/bench-<stamp>` by default or the directory selected with `BENCH_BASE_DIR`. Use a new base on encrypted storage for each invocation. The script does not clear an existing directory, so an earlier result could be mistaken for a new one.
 
 Run [`scripts/benchmark-models.sh`](../scripts/benchmark-models.sh) from the repo root:
 
@@ -32,7 +32,7 @@ Per model, the harness:
 
 Only the configured extraction and collation model selections change within a series; the actual pages and responses can vary. For the host agent, each recorded series names its loop model. The default loop model is `qwen-token-plan/qwen3.8-max` when an API key for it exists, else `openrouter/google/gemini-3.8-flash`; `BENCH_LOOP_MODEL` overrides it and must name an API-key login. The baseline series ran on `google/gemini-3.8-flash`; the four later 2026-09-07 series ran on `kimi-coding/k3`. Rerunning on that loop needs `BENCH_LOOP_MODEL=kimi-coding/k3` and an API-key `kimi-coding` login, because the harness refuses an OAuth login.
 
-The [recorded results](#recorded-results) use the measurements available at the time. Equal input character counts do not establish that the pages were byte-identical. Differences in elapsed time alone do not identify a serving route as their cause.
+When interpreting the [recorded results](#recorded-results), read the reported `Per Page` column as a historical figure where its denominator is unknown. Equal rounded input character counts do not establish that pages were byte-identical. In particular, runs 4A and 4B both recorded 55.2K characters; that measurement does not establish an exact content match. The latency series likewise recorded elapsed time, not the cause of the variation. Routing is a possible explanation, not a measured attribution.
 
 ### Fixed Stimulus
 
@@ -176,6 +176,8 @@ Protocol:
 Artefacts land under `<base>/<label>/cwd/.search/<slug>/` with the full `report.md`, `meta.json`, per-page `extractions/`, and raw `sources/`. The base directory is scratch: promote anything worth keeping to `evidence/` before deleting it.
 
 ## Batch Research on the Native Host
+
+Read [Main-Model Input and Elapsed Time](#main-model-input-and-elapsed-time) for the comparison of two complete sessions. The charge there is the main model's reported usage cost, not a reconciled invoice for the whole pipeline. [Research Tool Timings](#research-tool-timings) measures a different interval, without the host's agent loop. [Agent Choice](#agent-choice) records whether the agent selected batching when it was not required.
 
 On 18 November 2026, two fresh `Pi` 1.5.2 sessions wrote an operations note from the same five questions about [_SQLite_](https://sqlite.org/): reader snapshots, checkpoints, durability, writer contention and live backups. One agent had to wait for each answer before issuing the next query. The other submitted the five questions as one expansion batch and received one merged report. Both used `openrouter/openai/gpt-6.2-sol`, the same extraction instructions and two pages per question. Both completed all ten page extractions. The queries and page caps matched; the live pages and model output were not held fixed.
 

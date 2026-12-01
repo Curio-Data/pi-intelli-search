@@ -1,6 +1,6 @@
 # DeepSeek Harness Profile Guide
 
-`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. It is a configuration bundle, not an extension. For first use, follow [Installation](#installation), [Credentials](#credentials) and [Verification](#verification). For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
+`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. It is a configuration bundle, not an extension. For first use, [install the bundle](#installation) in the intended profile and [check the configuration](#verification). Neither step needs a provider key. Then [supply a credential](#credentials) and make a billed lookup to check provider access. For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
 
 The bundle installs the research skill and starts a pinned version of the standalone Model Context Protocol (MCP) server, [`@curio-data/mcp-intelli-search`](https://www.npmjs.com/package/@curio-data/mcp-intelli-search). The server uses [_OpenRouter_](https://openrouter.ai) for inference and saves research reports under `.search/` by default.
 
@@ -22,7 +22,7 @@ Start with a quick search; use research for comparisons, detailed analysis or a 
 - Node.js 24.9 or later, the harness's own floor, with `node` and `npx` on `PATH`. The bridge row starts the server through `npx`.
 - For the `dsh plugin` commands below, put `pnpm` on `PATH` unless the launcher supplies its own package manager. The `pnpmCommand` setting configures the in-harness plugin manager, not these commands.
 - Network access on the first start, when `npx` downloads the MCP server package. Later starts reuse the `npx` cache.
-- An OpenRouter API key on an account with credit. Every search and research call bills that account, separately from any harness subscription.
+- An OpenRouter API key on an account with credit. Provider inference bills that account, separately from any harness subscription. Installing the bundle and inspecting its profile do not require the key.
 - Linux for verified operation. The server's native fetch assets are verified on Linux x86-64 only, and every recorded check of this bundle ran on Linux; _macOS_ and _Windows_ are not verified.
 
 ## Installation
@@ -46,7 +46,7 @@ dsh --profile "$profile"
 <a id="removal"></a>
 ## Upgrade, Restart and Removal
 
-Each bundle version launches one exact MCP server version, so the server changes only when the bundle is updated. For a bundle installed by name, the Web **Plugins** page documents **Versions** and **Update** controls; restart the profile after updating. That route follows the harness's documentation and has not been exercised in this project's checks. From the command line, remove the bundle and add it again, then restart the profile:
+An unmodified bundle starts one pinned MCP server version. If the profile overrides the launch command, check its package version separately after an update. For a bundle installed by name, the Web **Plugins** page documents **Versions** and **Update** controls; restart the profile after updating. That route follows the harness's documentation and has not been exercised in this project's checks. From the command line, remove the bundle and add it again, then restart the profile:
 
 ```bash
 profile=web
@@ -59,7 +59,7 @@ Removal and reinstallation are verified; an update between two published version
 
 Restart the profile from the project directory after installing, updating or removing the bundle, after changing a key in an environment layer and after editing a configuration file the server has already loaded. The harness composes bundle rows and reads environment files at launch, and the server keeps a loaded configuration for its lifetime.
 
-To remove the bundle and confirm that both of its rows are gone from the composed profile:
+If the profile has a custom `mcp-intelli-search` override in `cordis.patch.yml`, remove that override as part of retiring the bundle. Then remove the bundle and inspect the resulting profile:
 
 ```bash
 profile=web
@@ -67,11 +67,11 @@ dsh plugin --profile "$profile" remove @curio-data/dsh-intelli-search
 dsh --profile "$profile" --dump-config
 ```
 
-The dump no longer lists the rows `mcp-intelli-search` and `intelli-search-skill`. Restart the profile to stop a server that is still running. Removal deletes no data: the per-user configuration and stored key under `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/`, any `OPENROUTER_API_KEY` line in a `.env` file, each project's `.search/` cache and the `npx` cache remain until deleted separately. The per-user directory is shared with the Codex launcher. Delete any `mcp-intelli-search` override from the profile's `cordis.patch.yml` as well.
+Check that the dump no longer lists the rows `mcp-intelli-search` and `intelli-search-skill`. Restart the profile to stop a server that is still running. Removal deletes no data: the per-user configuration and stored key under `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/`, any `OPENROUTER_API_KEY` line in a `.env` file, each project's `.search/` cache and the `npx` cache remain until deleted separately. The per-user directory is shared with the Codex launcher. Removing the bundle is not a way to revoke a shared credential.
 
 ## Credentials
 
-The server reads its OpenRouter key from the `OPENROUTER_API_KEY` environment variable or from a credential file. A nonempty environment value takes precedence over the file. Without either, the four tools still start and each call returns an actionable `CONFIGURATION` error. A key saved on the harness model-settings page does not reach this server: the harness resolves that credential through a service a child process cannot read.
+With the default configuration, the server reads its OpenRouter key from `OPENROUTER_API_KEY` or from a credential file. If `providers.openrouter.apiKeyEnv` selects another variable, that variable must reach the server process instead. A nonempty environment value takes precedence over the file. Without either, the four tools still start and each call returns an actionable `CONFIGURATION` error. A key saved on the harness model-settings page does not reach this server: the harness resolves that credential through a service a child process cannot read.
 
 **Environment Route.** The bridge row forwards `OPENROUTER_API_KEY` from the harness environment layer, which takes the first value it finds in the environment that launches the harness, then a `.env` file in the launch directory, then `$DSH_HOME/.env`. The harness reads these once at launch, so restart the profile after changing a key. The server treats an empty value as absent, so the row loads before a key is supplied. To keep the key in the harness-home file, create the file with user-only permissions before entering the key:
 
@@ -113,7 +113,7 @@ For a fixed project root, override the row with id `mcp-intelli-search` in the p
 
 With no per-user configuration file, the server uses built-in defaults: OpenRouter for every role, `perplexity/sonar` for search, `minimax/minimax-m3` for extraction and collation, and the shared tuning defaults, including a default budget of ten search-result pages per query (`defaultUrls`) and a cap of 20 per query (`maxUrls`). The defaults need no file.
 
-The per-user file is `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`, shared with the Codex launcher. It is strict: only `providers`, `models` and an optional `tuning` object are accepted, all three model roles are required, and unknown keys, wrong types and out-of-range values are rejected rather than ignored. `defaultUrls` must not exceed `maxUrls`, and search needs a Sonar model unless the `searchWebSearch` tool is enabled. A file without `apiKeyFile` still uses the default credential path, which the launcher supplies. Custom models must appear in OpenRouter's catalogue with the capabilities their role needs, and be available to the account.
+The per-user file is `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`, shared with the Codex launcher. It is strict: only `providers`, `models` and an optional `tuning` object are accepted, all three model roles are required, and unknown keys, wrong types and out-of-range values are rejected rather than ignored. `defaultUrls` must not exceed `maxUrls`, and search needs a Sonar model unless the `searchWebSearch` tool is enabled. A file without `apiKeyFile` still uses the default credential path when loaded from the implicit per-user location. An explicit `--config` does not add that fallback. Custom models must appear in OpenRouter's catalogue with the capabilities their role needs, and be available to the account.
 
 The following example keeps the default models but changes the page limits. With these settings each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) in the standalone server guide list every key and its accepted values.
 
@@ -153,7 +153,7 @@ Validate the file with the configuration check before restarting. The server rea
 
 ## Verification
 
-**Bundle Rows.** Dump the profile in use (here `web`) and locate `mcp-intelli-search` and `intelli-search-skill`. Set `MCP_PACKAGE` to the versioned server package argument in the first row.
+**Bundle Rows.** Dump the profile in use (here `web`) and locate `mcp-intelli-search` and `intelli-search-skill`. The dump shows what the profile would load; it does not start the server or prove tool discovery. Set `MCP_PACKAGE` to the versioned server package argument in the first row.
 
 ```bash
 profile=web
@@ -169,8 +169,8 @@ npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \
 
 A valid configuration prints one of two lines and exits with status `0`:
 
-- `Configuration is valid.` when the per-user file loads.
-- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when there is no per-user file.
+- `Configuration is valid.` when a configuration file loads, whether selected explicitly or found at the per-user location.
+- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when no file was selected explicitly and no per-user file exists.
 
 An invalid server configuration produces a diagnostic and exit status `1`. If `npx` fails to start the server, the check has not run. The check does not test the key, account credit or model access.
 
@@ -198,7 +198,7 @@ A longer bridge limit needs a row override setting `toolCallTimeoutMs`, with the
 
 | Symptom | Cause | Remedy |
 |---|---|---|
-| The four `mcp__intelli__*` tools are absent | The bridge row did not start. The bundle sets `failOnStartupError: false`, so the harness logs the failure and keeps running. Common causes: the bundle is in another profile; `node` or `npx` is missing or older than the floor; no network on the first start; or the first download outlasted the 60-second discovery timeout | Confirm both bundle rows with `--dump-config` for the profile in use. Run the configuration check with the row's pinned package and workspace, then restart the profile. If the tools are still absent, read the harness log for the `mcp-intelli-search` row |
+| The four `mcp__intelli__*` tools are absent | The profile may lack the bridge row, or the server may have failed to start or list its tools. The bundle sets `failOnStartupError: false`, so the harness logs the failure and keeps running. Common causes: the bundle is in another profile; `node` or `npx` is missing or older than the floor; no network on the first start; or the first download outlasted the 60-second discovery timeout | Confirm both bundle rows with `--dump-config` for the profile in use. Run the configuration check with the row's pinned package and workspace, then restart the profile. If the tools are still absent, read the harness log for the `mcp-intelli-search` row |
 | `WORKSPACE` error naming the home or filesystem root | The harness started in the home directory or `/` | Restart the profile from the project directory, or set `cwd` in a row override |
 | `CONFIGURATION` error naming `config.json` | The per-user file is invalid JSON or fails validation | Run the configuration check, correct the file and call again; the server reads it again on each call until it loads |
 | Edits to `config.json` have no effect | The file had already loaded, or it was created after the profile started | Restart the profile |
@@ -216,9 +216,9 @@ The [standalone server's troubleshooting reference](MCP.md#timeouts-and-troubles
 
 ## Charges, Cache and Privacy
 
-**Charges.** Every search and research call bills the configured OpenRouter account. The planning estimate for one ten-page research run with the default models is ≈$0.09, at the recorded September 2026 prices; it is not a live tariff. Fewer pages cost less. Each batch entry is a separate run, and retries add calls. See [Cost](ARCHITECTURE.md#cost-estimate).
+**Charges.** Search and research incur charges on the configured OpenRouter account when they reach inference. At the recorded September 2026 prices, a ten-page run with the default models was estimated at ≈$0.09. A smaller page budget limits extraction work, not the price of an individual call. Each batch entry has its own budget, and retries can add charges. See [Cost](ARCHITECTURE.md#cost-estimate).
 
-**Cache.** Each research query writes one folder in the project's cache, named by the Coordinated Universal Time (UTC) date, a stem of the query and a short hash:
+**Cache.** When research saves an entry, its folder is named by the Coordinated Universal Time (UTC) date, a stem of the query and a short hash:
 
 ```text
 .search/
@@ -236,7 +236,7 @@ The [standalone server's troubleshooting reference](MCP.md#timeouts-and-troubles
 
 On a successful repeat of the same query on the same UTC date, the server tries to move the earlier run's files to a numbered sibling, `.1` then `.2`. Supplementary documentation downloads stay in the live folder. If the move fails, the new run can overwrite the earlier files; copy the entire run folder before repeating the query if its evidence must be kept. Read the source and extraction files in the copy, not at their original paths. See [Cache Structure](RESEARCH-RESULTS.md#cache-structure).
 
-**Privacy.** The cache keeps full copies of fetched pages, the query and each report in the project directory, readable by anything that can read the project; exclude `.search/` from version control when its content must not be shared. Queries and page content go to OpenRouter and the selected model providers. The server fetches pages from the machine it runs on, and fetched addresses are not restricted to public ones. See [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
+**Privacy.** The cache keeps the query, report and fetched page text in the project. This can include confidential material. The page files contain the representations the engine collected, not untouched copies of the original sites. Exclude `.search/` from version control when its content must not be shared. Queries and page content go to OpenRouter and the selected model providers. The server fetches pages from the machine it runs on, and fetched addresses are not restricted to public ones. See [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
 
 **Telemetry.** `meta.json` is local telemetry, which the server never transmits: it records the query, per-stage outcomes and timings and, for batch entries, the fetched URLs. Setting `"disableTelemetry": true` in `tuning` stops `meta.json` and `batch-meta.json`; reports, extractions, sources, batch manifests and the index are still written, because they are the cache itself.
 
@@ -246,7 +246,7 @@ Every check below ran on Linux in an isolated profile created from the harness's
 
 - **Local bundle, credential-free:** a locally generated bundle installed, composed both rows, registered the four tools and the skill, rejected home and filesystem-root workspaces, delivered a dummy key, and was removed and reinstalled on `dsh` `0.2.2-rc.1` and `0.2.2-rc.5`, without a provider call.
 - **Pre-bootstrap launcher:** before the bundle was public, the packed 0.25.0 bundle started the public 0.25.0 MCP server on `0.2.2-rc.1`, discovered the four tools, loaded the skill and passed the configuration check.
-- **Public installation by name:** the public 0.25.0 bundle installed by name on `0.2.2-rc.1`, with four tools, the skill, the configuration check, removal and reinstallation, and no model call.
+- **Public installation by name:** the public 0.25.0 bundle and the [two subsequent patches](COMPATIBILITY.md#published-readme-patches-2026-11-23) were checked on `0.2.2-rc.1` for tool and skill discovery, configuration, removal and reinstallation without a model call.
 - **Credentialed research:** with a local bundle on `0.2.2-rc.1` only, a quick search, a three-page research call and the credential-file route completed through real OpenRouter calls.
 
 Other versions in the declared range `>=0.2.2-rc.1 <0.3.0`, the shipped `web` profile, the Web **Add plugin**, **Versions** and **Update** routes, and macOS and Windows hosts are untested. The [compatibility record](COMPATIBILITY.md#deepseek-harness-evidence-and-limits) gives dates and details, including [public installation by name](COMPATIBILITY.md#public-dsh-profile-installation-2026-11-22).

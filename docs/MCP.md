@@ -1,6 +1,6 @@
 # MCP Server
 
-`@curio-data/mcp-intelli-search` serves four research tools over the Model Context Protocol (MCP) using standard input/output (stdio). Install only one registration per host to avoid duplicate tool sets.
+`@curio-data/mcp-intelli-search` serves four research tools over the Model Context Protocol (MCP) using standard input/output (stdio). Choose one registration route for the agent session. Enabling both the plugin and a direct registration exposes duplicate tools.
 
 ## Registration Routes
 
@@ -18,7 +18,7 @@ DeepSeek Harness uses a separate [profile bundle](DSH.md).
 - [_Node.js_](https://nodejs.org/) 22 or later for the standalone package, with `node` and `npx` on `PATH`. The [DeepSeek Harness](DSH.md#installation) bundle follows that host's own floor, Node.js 24.9 or later.
 - The chosen host installed. Only the two Claude Code routes require [_Claude Code_](https://code.claude.com/docs/en/overview).
 - An [OpenRouter API key](https://openrouter.ai/keys) with credit for inference. One key covers all three model roles; charges are separate from the host subscription.
-- An existing project folder for the research cache. The server and host must be able to read the same filesystem.
+- An existing project folder for the server's research cache. To inspect the saved evidence, the host must also be able to read the returned paths. Queries and selected page content go to the configured provider; disabling telemetry does not disable that traffic or the research cache.
 
 Generic registration requires an explicit JavaScript Object Notation (JSON) configuration and absolute workspace path. The Codex and DeepSeek Harness launchers use the host working directory and built-in model defaults when no per-user configuration exists. The server reads no host credential stores, `Pi` settings or discovered project configuration. Native fetch assets are verified on _Linux_ x86-64; _macOS_ and _Windows_ are not verified. See [Compatibility](#mcp-server-compatibility) for the recorded scope.
 
@@ -58,15 +58,19 @@ These are explicit model selections, not inherited defaults. The configuration c
 
 ### Supply the API Key
 
-Enter the key at the hidden prompt, rather than writing it into shell history or a configuration file:
+Enter the key at the hidden prompt in the Bash session that will launch the host. Disable command tracing first. If the prompt is interrupted, repeat this step before proceeding:
 
 ```bash
-read -r -s -p 'OpenRouter API key: ' OPENROUTER_API_KEY
+set +x
+if IFS= read -r -s -p 'OpenRouter API key: ' OPENROUTER_API_KEY; then
+  export OPENROUTER_API_KEY
+else
+  unset OPENROUTER_API_KEY
+fi
 printf '\n'
-export OPENROUTER_API_KEY
 ```
 
-The export lasts for this shell session. Launch Claude Code from this shell so its server inherits the key. Repeat this step in a new shell, or use a secret manager to supply the variable. Restart Claude Code after changing the key; the server snapshots credentials at startup.
+The export lasts for this shell session. Launch Claude Code from this shell so its server inherits the key. Repeat this step in a new shell, or use a secret manager to supply the variable. After changing an environment key, restart Claude Code from the shell that holds the replacement. A separately configured key file follows different [reload rules](#configuration).
 
 ### Register the Server
 
@@ -101,7 +105,7 @@ claude mcp list
 claude
 ```
 
-Confirm `intelli_search` shows as connected. In the session, run `/mcp` to inspect its four tools: `intelli_search`, `intelli_extract`, `intelli_collate` and `intelli_research`. To test inference, ask: “Use intelli_search to find the current TypeScript release and cite the official source.” This call incurs OpenRouter charges. A successful answer with sources verifies inference separately from the connection check.
+Confirm `intelli_search` shows as connected. In the session, run `/mcp` to inspect its four tools: `intelli_search`, `intelli_extract`, `intelli_collate` and `intelli_research`. To test inference, ask: “Use intelli_search to find the current TypeScript release and cite the official source.” This call incurs OpenRouter charges. Confirm the host ran this server's search tool and that its result contained sources. A plausible answer from the host without that tool call does not check the server.
 
 ### Customise the Server
 
@@ -187,7 +191,7 @@ Any stdio host, including [_Open Code_](https://opencode.ai/docs/mcp-servers/), 
 }
 ```
 
-Replace both paths with existing absolute paths. Supply `OPENROUTER_API_KEY` through the host's secret mechanism or inherited environment, not committed configuration. Run the [configuration check](#verify-the-connection) with the same package version and absolute paths as the registration, then confirm the host connects and lists the four tools. The host reads cached pages with its own file-reading capability.
+Replace both paths with existing absolute paths. Supply `OPENROUTER_API_KEY` through the host's secret mechanism or inherited environment, not committed configuration. Run the [configuration check](#verify-the-connection) with the same package version and absolute paths as the registration, then confirm the host connects and lists the four tools. To check provider access, make the [billed search below](#verification). To inspect a saved page, open the returned path with the host's file-reading tool.
 
 MCP hosts qualify tool names; use the names exposed by the host. The native `Pi` extension and the MCP server are independent installations; enabling both in one agent gives duplicate tool sets, which is not a supported configuration.
 
@@ -214,7 +218,7 @@ The [installation example](#verify-the-connection) shows the configuration check
 | Host connection and tool listing | The server starts and completes the MCP connection. Does not establish provider access. |
 | A successful `intelli_search` call with sources | Search inference works with the selected model and credential. Incurs provider charges; does not exercise the full research pipeline. |
 
-Use the same configuration and workspace as the registered server. If a project-scoped Claude Code server shows pending approval, open the host in that folder and approve it before checking again.
+For the billed check, ask the host to use this server's `intelli_search` tool to find the current TypeScript release and cite the official source. Confirm that the tool itself returned an answer with sources; an answer from the host without a tool call is not a pass. Use the same configuration and workspace as the registered server. If a project-scoped Claude Code server shows pending approval, open the host in that folder and approve it before checking again.
 
 ### Serving the Protocol
 
@@ -224,8 +228,8 @@ An invocation without `--check-config` validates the selected workspace, then se
 - **Results.** Successful calls return the complete operation text both as text content and as `structuredContent.text`, alongside `outcome` and `details`. Hosts that prefer the structured representation receive the same answer, sources and cache suggestions. The duplication is intentional for host compatibility; a host that forwards both representations can consume extra context. Degraded research (`no-links`, `fetch-failed`, `extraction-failed`, `collate-failed`) remains a normal result. Execution failures return `isError` results tagged with the safe `StandaloneError` category rather than raw provider causes.
 - **Queueing.** One operation runs at a time and up to eight further requests queue; requests beyond the bound settle immediately with a busy tool error. A queued request whose client cancels settles without starting its operation.
 - **Progress and Cancellation.** When the client supplies a progress token, stage progress is forwarded as `notifications/progress` (percentage of one hundred). Client cancellation aborts the running operation through the shared model policy and stage boundaries.
-- **Shutdown.** Closing standard input aborts in-flight and queued work, closes the transport and exits. `SIGINT` and `SIGTERM` trigger the same drain with a bounded hard-exit backstop. No unanswered request or runaway child work remains.
-- **Framing.** Standard output carries protocol messages only. Before the server module loads, a guard diverts `process.stdout.write` (including console output, import-time writes and direct dependency writes) to standard error; the transport writes frames through the original stream, so the SDK's own output is never corrupted. Adapter diagnostics use standard error.
+- **Shutdown.** Closing standard input or receiving `SIGINT` or `SIGTERM` cancels queued and active operations as the server shuts down.
+- **Framing.** The host reads protocol messages on standard output. Read standard error for diagnostics; the server redirects dependency console output there so it does not appear as a tool response.
 - **Annotations.** `intelli_search` and `intelli_extract` are marked read-only; `intelli_collate` and `intelli_research` write cache files and carry `destructiveHint: true` because repeating a query replaces the canonical cache folder's contents (attempting to archive the previous set to a numbered sibling; archive failure falls back to in-place replacement). No tool claims idempotence. Operations use external services; inference and search charges apply to the configured provider account. Invalid calls and startup validation do not perform inference.
 
 Startup diagnostics go to standard error. The SDK version range is declared in `package.json` (the lockfile pins the verified release); the protocol implementation is the official split server package verified in the repository handoff.
@@ -297,7 +301,7 @@ For a constrained account, merge this fragment into the server configuration. It
 
 **Reasoning:** The adapter sends reasoning fields only when the catalogue advertises reasoning support; non-reasoning models receive neither effort nor exclusion fields.
 
-**Output Budget:** Empty extraction output fails instead of becoming successful evidence; empty synthesis is rejected before a completed report is written. When output stops at the stage's cap, by finish reason `length` or reported usage, nonempty output is retained with a truncation warning. Standalone `intelli_extract` returns `details.truncated`; pass it into manual `intelli_collate` to preserve the warning in its inventory and report. A capped synthesis is warned about in the report and tool result. Only `intelli_research` writes the telemetry sidecar, and only when enabled. Without either signal, the absence of a warning does not establish completeness. Research retries an empty capped extraction, and any capped synthesis, at a doubled cap under `outputBudgetRetries`; one-shot extraction and collation make one attempt at the configured cap. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics) for recovery and the limits of these signals, and [Collation Input Budget](ARCHITECTURE.md#collation-input-budget) for trimming.
+**Output Budget:** If a page extraction reaches its limit without text, research can try again with a larger allowance; if there is text, research keeps it with a warning. A synthesis that reaches its limit can be retried even when it contains text. Only a response that passes reference validation can become the report. When called separately, `intelli_extract` and `intelli_collate` do not increase the allowance. They can still retry temporary transport failures at the same allowance. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics) for recovery and the limits of these signals, and [Collation Input Budget](ARCHITECTURE.md#collation-input-budget) for trimming.
 
 ### Direct Engine Verification
 
@@ -313,7 +317,9 @@ The installation gate packs the artefact, installs production dependencies into 
 
 The recorded live scenario `test/e2e/11_mcp_stdio.sh` exercises a real research call through the MCP client of an isolated `Pi` profile. Its evidence is recorded separately in the [compatibility matrix](COMPATIBILITY.md), not supplied by the installation gate.
 
-The experimental runtime entrypoint supports direct engine verification after installation:
+#### Experimental Runtime
+
+The installed package can also be called directly from JavaScript. Unlike the tests above, the following example sends a real research request and incurs provider charges when run with a valid key:
 
 ```javascript
 import {
@@ -334,7 +340,7 @@ const result = await runtime.execute("intelli_research", {
 console.log(result.text);
 ```
 
-This example incurs inference and search charges when run with a real credential. `execute()` also accepts `intelli_search`, `intelli_extract` and `intelli_collate`, with the canonical tool parameters. Its optional third argument supplies `signal` and `onProgress`. Results contain `text`, `details` and `outcome`; execution failures throw. Degraded research remains a result.
+`execute()` also accepts `intelli_search`, `intelli_extract` and `intelli_collate`, with the canonical tool parameters. Its optional third argument supplies `signal` and `onProgress`. Results contain `text`, `details` and `outcome`; execution failures throw. Degraded research remains a result.
 
 Standalone validation rejects unknown argument keys, empty queries, nonpositive or fractional `maxUrls`, arrays exceeding 100 entries, strings exceeding 2,000,000 characters and unsupported extraction statuses. Most of these standalone validation rules are separate from the native tool schemas; the exception is the rejection of `maxUrls` values below 1, which the shared core schema also declares as `minimum: 1`, so it fails schema validation before the runtime's specific message. Positive fractional values at or above 1 still fail the standalone integer check.
 
@@ -344,7 +350,7 @@ For manual extraction followed by collation, construct each successful collation
 
 ### Filesystem and Privacy Boundaries
 
-All cache paths returned by the standalone adapter are absolute and anchored to the selected workspace. Cache and staging content stay beneath the configured cache directory. Existing symlinks, dangling links and hardlinked files in cache ancestors or artefact subtrees are rejected before an operation; checks repeat after model preflight. Special filesystem entries and an oversized safety scan are rejected. The full scan runs at runtime construction and twice per operation, so its cost grows with cache size; queued requests wait behind that scan. At 100,000 inspected entries, select a smaller cache directory or archive old entries after stopping all processes using that cache. Same-query runs on the same Coordinated Universal Time (UTC) date refresh one cache directory. A completed refresh attempts to archive the prior artefacts to a numbered sibling; archive failure is logged and can lead to in-place replacement. A degraded repeat preserves prior successful output. Another UTC date produces a different directory.
+All cache paths returned by the standalone adapter are absolute and anchored to the selected workspace. Cache and staging content stay beneath the configured cache directory. Existing symlinks, dangling links and hardlinked files in cache ancestors or artefact subtrees are rejected before an operation; checks repeat after model preflight. Special filesystem entries and an oversized safety scan are rejected. The full scan runs at runtime construction and twice per operation, so its cost grows with cache size; queued requests wait behind that scan. If the scan exceeds 100,000 entries, select a smaller cache directory or archive old entries after stopping all processes using that cache. Same-query runs on the same Coordinated Universal Time (UTC) date refresh one cache directory. A completed refresh attempts to archive the prior artefacts to a numbered sibling; archive failure is logged and can lead to in-place replacement. A degraded repeat preserves prior successful output. Another UTC date produces a different directory.
 
 These checks prevent pre-existing path escapes, not malicious concurrent filesystem replacement by another process with write access. Use a workspace controlled by the same trusted local operator. No operating-system sandbox or protection against hostile same-user mutation is claimed. Fetched URLs are not constrained to public addresses; the runtime is not a hosted service or an unrestricted remote execution endpoint.
 
@@ -354,7 +360,7 @@ The host must be able to read the returned paths. Summaries advise using the hos
 
 A full research call runs a search stage, up to `maxUrls` dual fetches, up to `maxUrls` extractions, a collation and an optional cache suggestion. Retries can add model calls. Progress notifications are not a guarantee against a host's total request deadline.
 
-**Host Deadline:** If the host aborts a long tool call, reduce work with a lower per-call `maxUrls` (or lower `defaultUrls` and the configured cap), or adjust the host's own request deadline where supported. Budget retries lengthen a call. Each attempt's timeout scales with its cap, up to four times `llmTimeoutMs`, so with the defaults one page's budget attempts alone take up to 14 minutes (120 + 240 + 480 seconds). Transport retries under `llmRetryAttempts` repeat a timed-out attempt, so one page can take ≈30 minutes or more. Pages are extracted `extractionConcurrency` at a time, and collation has its own schedule, so a whole research call can take longer still. Set `outputBudgetRetries` to `0`, or lower `llmRetryAttempts` and `maxUrls`, where the host deadline is short. Changing `llmTimeoutMs` does not extend a host deadline.
+**Host Deadline:** If the host ends the whole call, request fewer pages or split the batch. All questions in a batch share the same deadline. For repeated overruns, reduce `outputBudgetRetries` or `llmRetryAttempts`, or change the host's deadline if it allows that. Increasing the server's `llmTimeoutMs` cannot extend the host deadline. See [Retries When a Model Reaches Its Output Limit](ARCHITECTURE.md#output-budget-retry) for how individual attempts consume time.
 
 **Model-Call Timeout:** Raise `llmTimeoutMs` only when the adapter's model-call timer expires and the host allows the longer duration. Client cancellation still aborts the running operation through the shared policy and stage boundaries; a cancelled queued request settles without starting.
 
@@ -372,7 +378,7 @@ Every startup failure is diagnostic-only and lands on standard error; standard o
 | Catalogue preflight names a model role or capability | Correct the model identifier or required capabilities using [Configuration](#configuration). Read the diagnostic; catalogue lookup failures are not proof of invalid credentials. Restart after changing loaded model selections. |
 | `PROVIDER` reports authentication, access, credit or transport failure | Follow the specific diagnostic: check credentials, model access, account credit or connectivity. Restart after changing an environment credential. For the default per-user configuration shared by Codex and DeepSeek Harness, replace a stored key with `setup` and call again. For a separately selected configuration, replace the file named by `providers.openrouter.apiKeyFile`, or select setup's printed path and restart. The category alone does not identify a rejected key. |
 | Repeated `429` retries | Tune pacing to observed account/provider limits. For an observed limit of approximately 0.33 requests per second, try `minRequestIntervalMs: 3000` and `extractionConcurrency: 2`; adjust retry attempts as needed. Raise `llmTimeoutMs` only when its model-call timer expires. |
-| Cache paths unreadable from the host | The host must share the server's filesystem. Sandboxed or remote hosts cannot read local cache paths; run the server where the host can read the workspace. |
+| Cache paths unreadable from the host | Check whether the host's file-reading tool can open the returned absolute path. A remote or sandboxed host needs access to that workspace at that path. |
 
 ## MCP Server Compatibility
 

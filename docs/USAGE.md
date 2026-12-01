@@ -11,7 +11,7 @@ The native extension and the Model Context Protocol (MCP) server expose the same
 | `intelli_collate`  | Deduplicate and synthesise multiple extractions into a summary. Writes cache.                       |
 | `intelli_research` | Search, fetch, extract, collate and cache multi-page research in one call.                        |
 
-For research on one question, pass `query`. For distinct questions already known, pass `queries` with `batchMode: "independent"` for separate answers or `"expansion"` for a combined report. Ask a follow-up that depends on a finding in a later call.
+For research on one question, pass `query`. For two or more distinct questions already known (up to `maxBatchEntries`), pass `queries` with `batchMode: "independent"` for separate answers or `"expansion"` for a combined report. Ask a follow-up that depends on a finding in a later call.
 
 Each batch entry supplies a `query` and can override the top-level `focusPrompt`, `domains` and `maxUrls`. The page budget applies to each question. Set `maxUrls` to at least 1; the host configuration sets the default and upper limit. See [native settings](PI-CONFIGURATION.md#settings) or [MCP tuning](MCP.md#tuning).
 
@@ -28,7 +28,7 @@ intelli_search(query="TypeScript 5.8 release date")
 
 ### Manual Extraction and Collation
 
-When the page text is already available, supply it directly to `intelli_extract`. These arguments use an invented reference page; the URL identifies the source, not a page the tool will fetch.
+Use manual extraction when the pages are already available or each page needs different extraction instructions. If only the addresses are known, retrieve the pages first. Pass the text to `intelli_extract`; the URL identifies the source but does not request a fetch. This example uses an invented reference page.
 
 ```json
 {
@@ -40,7 +40,7 @@ When the page text is already available, supply it directly to `intelli_extract`
 }
 ```
 
-For `intelli_collate`, keep the original query, URL and title. Set `status` to `success`. If the host exposes the extraction result's `details`, copy `extraction` and `sourceType`, and carry `truncated` through when present. If only text is visible, copy the body under `### Extraction:` without its trailing output-limit warning. Use the first line to identify `sourceType` as described in the [native skill](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration); set `truncated: true` if the warning is present. For an address inferred from search text, also pass `inferred: true`. For example, if the model returned the text below at its output limit, the collation arguments would be:
+For `intelli_collate`, keep the original query, URL and title. For a successful, nonempty extraction, set `status` to `success`. If the host exposes the extraction result's `details`, copy `extraction` and `sourceType`, and carry `truncated` through when present. If only text is visible, copy the body under `### Extraction:` without its trailing output-limit warning. Use the first line to identify `sourceType` as described in the [native skill](../skills/intelli-search/SKILL.md#complex-multi-angle-research-use-manual-orchestration); set `truncated: true` if the warning is present. For an address inferred from search text, also pass `inferred: true`. For example, if the model returned the text below at its output limit, the collation arguments would be:
 
 ```json
 {
@@ -58,7 +58,7 @@ For `intelli_collate`, keep the original query, URL and title. Set `status` to `
 }
 ```
 
-The report identifies the extraction as caller-supplied and marks it as possibly truncated. To keep a full-page file beside it, also pass the original `url`, `title` and `content` in `fullPages`. Neither operation establishes that research fetched the page.
+The report identifies the extraction as caller-supplied and marks it as possibly truncated. To keep a full-page file beside it, also pass the original `url`, `title` and `content` in `fullPages`. `fullPages` supplies files for inspection, not additional synthesis evidence. If one of several extractions fails, include its URL and title with `status: "failed"`, an empty `extraction`, a `sourceType` such as `unknown` and, if available, its `error`. Failed items describe coverage; at least one successful extraction is needed for synthesis.
 
 ### Planned Research Questions
 
@@ -101,9 +101,9 @@ For a request such as “Prepare separate notes on backup consistency and path h
 }
 ```
 
-Read the entry outcomes before relying on coverage. An expansion needs two completed entries and a merge request that fits `collationInputBudgetTokens`. If the merge is skipped or fails, the result explains why and gives the per-query sections instead. If every entry raised an error, the call instead lists the individual errors and the manifest path if saved. A degraded result such as `no-links` is not an execution error.
+Check the completion count at the top of the batch result. The merge covers only completed entries; a merged answer can therefore leave some questions unanswered. An expansion needs at least two completed entries and a merge request that fits `collationInputBudgetTokens`. If the merge is skipped or fails, the result explains why and gives the per-query sections instead. If every entry raised an error, the call instead lists the individual errors and the manifest path if saved. A degraded result such as `no-links` is not an execution error.
 
-A successful merge lists the member reports, including a saved failure report when available. Source identifiers such as `[S1]` belong to the report that cites them. See [Evidence and Provenance](RESEARCH-RESULTS.md#evidence-and-provenance) for what the merge model sees and how its references are checked. Before repeating a member query on the same day, [retain its evidence](RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). For a measured comparison of a batch with five separate calls, see the [native benchmark](BENCHMARKS.md#batch-research-on-the-native-host).
+In **Per-Query Reports**, distinguish a new member report from an earlier report kept after a failed repeat. The latter is not evidence from this attempt. To retain a merge, check for a saved batch report path as well as a synthesis in the tool result. Source identifiers such as `[S1]` belong to the report that cites them. See [Evidence and Provenance](RESEARCH-RESULTS.md#evidence-and-provenance) for what the merge model sees and how its references are checked. Before repeating a member query on the same day, [retain its evidence](RESEARCH-RESULTS.md#same-day-repeats-of-batch-members). For a measured comparison of a batch with five separate calls, see the [native benchmark](BENCHMARKS.md#batch-research-on-the-native-host).
 
 ### Deep Research
 
@@ -116,6 +116,8 @@ intelli_research(
 )
 ```
 
+Check the result before opening the cache. If this run saved a report, use its inventory or **Failed Sources** list to locate the relevant passages. A search answer returned after every fetch failed is a lead, not evidence from those pages. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics) before repeating a billed call.
+
 ### Targeted Research With Domain Guidance
 
 ```text
@@ -127,7 +129,7 @@ intelli_research(
 )
 ```
 
-`domains` guides source selection, it is not a security boundary: the query gains a `site:` expression, and with the web search tool enabled the same domains are also combined with `searchWebSearch.allowedDomains` and sent as an engine filter. The lists are combined, not intersected, and returned uniform resource locators (URLs) are not checked against a local hostname allowlist before fetching. Engine support for allow and exclude lists differs; see [native searchWebSearch keys](PI-CONFIGURATION.md#searchwebsearch-keys) or [MCP tuning](MCP.md#tuning).
+`domains` tells search where to look. It adds a `site:` expression to the query. When the OpenRouter web search tool is enabled, its engine filter also receives the union of the request domains and `searchWebSearch.allowedDomains`. The fetcher does not enforce that list: a report can include pages from other hosts. Engine support for allow and exclude lists differs; see [native searchWebSearch keys](PI-CONFIGURATION.md#searchwebsearch-keys) or [MCP tuning](MCP.md#tuning).
 
 ### Comparing Options
 

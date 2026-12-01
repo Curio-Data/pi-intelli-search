@@ -957,8 +957,8 @@ describe("canonical dsh operator content", () => {
     assert.equal(check, `npx -y --package "\${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \\\n  mcp-intelli-search --host dsh --check-config\n`);
     assert.match(verify, /From the project directory/);
     assert.match(verify, /It needs no key and makes no model call/);
-    assert.ok(verify.includes("- `Configuration is valid.` when the per-user file loads."));
-    assert.ok(verify.includes("- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when there is no per-user file."));
+    assert.ok(verify.includes("- `Configuration is valid.` when a configuration file loads, whether selected explicitly or found at the per-user location."));
+    assert.ok(verify.includes("- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when no file was selected explicitly and no per-user file exists."));
     assert.match(verify, /\*\*Inference Check \(Billed\)\.\*\*/);
     assert.match(verify, /a quick search does not exercise page fetching, extraction or collation/);
   });
@@ -989,10 +989,11 @@ describe("canonical dsh operator content", () => {
 
   it("carries the charge notice, cache map, privacy warning and telemetry distinction", () => {
     const notices = dshSection(dsh, "Charges, Cache and Privacy");
-    assert.match(notices, /Every search and research call bills the configured OpenRouter account/);
+    assert.match(notices, /Search and research incur charges on the configured OpenRouter account when they reach inference/);
     assert.match(notices, /≈\$0\.09/);
     assert.match(notices, /```text\n\.search\/\n/);
-    assert.match(notices, /full copies of fetched pages/);
+    assert.match(notices, /cache keeps the query, report and fetched page text/);
+    assert.match(notices, /not untouched copies/);
     assert.match(notices, /fetched addresses are not restricted to public ones/);
     assert.match(notices, /`meta\.json` is local telemetry, which the server never transmits/);
     assert.match(notices, /reports, extractions, sources, batch manifests and the index are still written/);

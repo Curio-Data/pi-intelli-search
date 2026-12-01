@@ -1,355 +1,208 @@
 # Architecture
 
-The native `Pi` extension and the standalone server run the same research engine. The engine decides what to fetch, what evidence to send to each model and what to save. The adapters connect those operations to the host's tools, settings and credentials.
+The native `Pi` extension and the standalone Model Context Protocol (MCP) server run the same research engine. For either host, the central question is what evidence reaches the model that writes the report. Finding a link, fetching its page and sending an extraction to the model are three different events. The source inventory and trimming notices identify available evidence and omissions. A citation points to material to inspect; it does not prove which passage the model relied on.
 
 ## Engine and Adapters
 
-- **Shared Engine:** `src/core/` owns the operations, cache formats, prompts and single model retry/timeout policy. Adapters supply resolved settings, model calls, workspace paths, identity, progress, cancellation and diagnostics.
-- **Native `Pi` Adapter:** `src/index.ts`, `src/tools/` and the native context/model modules register tools through `Pi`'s application programming interface (API), discover trusted settings, and use its authentication and model registry.
-- **Standalone MCP Adapter:** `packages/mcp/` supplies configuration, credentials from an environment variable or selected file, an [_OpenRouter_](https://openrouter.ai) transport and Model Context Protocol (MCP) serving over standard input/output (stdio). It imports no `Pi` runtime libraries. Generated host plugins launch this adapter; they contain no pipeline code.
-
-For the libraries used by each adapter and their licences, see the [component inventory](COMPONENTS.md).
+The engine chooses pages, prepares model requests, checks the references in a synthesis and saves the results. Each adapter supplies a way to call models, a workspace for the files and a way to report progress and errors. The native adapter uses [`Pi`](https://github.com/earendil-works/pi)'s settings, authentication and model registry. The standalone adapter uses its own configuration and an [_OpenRouter_](https://openrouter.ai) account. Host plugins launch the standalone server rather than implementing a third research pipeline. The [component inventory](COMPONENTS.md) identifies the libraries each package uses.
 
 ## Pipeline Overview
 
+`intelli_research` searches for candidate sources and fetches the selected pages. An extraction model reads each page in light of the question. A synthesis model then combines those extractions into a report. The engine checks its references and supplies the source inventory. After fresh research, it can also suggest related reports already in the cache. These are direct stages of one operation; neither adapter needs a host facility for calling one tool from another.
+
 <p align="center">
-  <img src="images/07B.png" alt="Vintage engraving-style infographic titled &quot;INTELLI_RESEARCH: The Five-Stage Pipeline,&quot; showing five sequentially linked numbered stages triggered by intelli_research(query): (1) Search: web discovery via Perplexity Sonar, OpenRouter/pi-native auth; (2) Fetch: dual fetch and quality comparison using wreq-js + Defuddle against raw markdown; (3) Extract: per-page parallel LLM extraction, MiniMax M2.7, the native model configuration at the illustration's creation; (4) Collate: deduplication and persistent cache via MiniMax M2.7 (the native configuration at creation), flags conflicts; (5) Cache Suggest: additive stage, LLM judge surfaces related prior searches. Stages are connected by bold arrows; each is illustrated with a period-appropriate vignette (armillary sphere, scrolls, alchemical still, filing cabinet, owl with documents)." width="800" />
+  <img src="images/07B.png" alt="The five research stages: search, fetch, extract, collate, then suggest related cached reports." width="800" />
 </p>
 
-`intelli_research` runs each stage directly. It needs no host facility for calling one tool from another, so the standalone server and older supported `Pi` hosts can use the same pipeline. *The illustration shows the native pipeline with the model configuration at its creation, including [_MiniMax_](https://minimax.io) M2.7 and `Pi` authentication. It does not show the current defaults or standalone authentication; alternative search configurations use the same five-stage pipeline.*
+The illustration depicts the native models and authentication at the time it was drawn. For the current choices see [Native Models and Authentication](#native-models-and-authentication).
+
+<a id="fetch-strategy-compare-dont-guess"></a>
+### Fetch Variant Selection
+
+The same page can have a useful Hypertext Markup Language (HTML) version but a cluttered Markdown version, or vice versa. The fetcher tries two approaches in parallel. One requests the page directly and uses [_Defuddle_](https://github.com/kepano/defuddle) to convert HTML to Markdown. The other requests `text/markdown` and, if negotiation fails, looks for a declared Markdown alternate. When both yield content, the engine scores length, document structure and navigation clutter. The score selects a representation; it does not establish that it is complete.
+
+Markdown and supported text or code responses can be read directly. If HTML cleanup fails, basic document text can still be usable. Unsupported binary responses, including PDF files, are rejected. A failed alternate does not disqualify a usable direct response.
+
+The requested address identifies the source throughout the report. `alternateUrl` identifies a discovered Markdown representation. `finalUrl` records a different address from which the selected content was served, whether because the engine selected an alternate or followed a redirect. Relative links in HTML resolve against the document's base rather than the address used to file the source.
+
+### Inferred Assets
+
+A search answer can mention `install.sh` without linking it. The string could be a filename, but `.sh` is also a top-level domain. The engine can try `https://install.sh` rather than discard a potentially useful source. It ranks such guesses after explicit links and provider citations so a guess cannot take a cited page's place when the page budget is small.
+
+The **Inferred Assets** table shows what the search text said, which address was tried and what it returned. A source file is listed only if this run saved one. A usable response establishes what that address served, not that it was the site the search model meant. See [Reading a Research Report](RESEARCH-RESULTS.md#inferred-assets) for the labels and saved paths.
 
 <a id="why-per-page-extraction-before-collation"></a>
 ### Per-Page Extraction Before Collation
 
-[_Defuddle_](https://github.com/kepano/defuddle) converts Hypertext Markup Language (HTML) to Markdown. Even after cleaning, ten pages of ≈50,000 characters each would put ≈500,000 characters into a single synthesis request. Instead, the extraction model reads each page separately and selects material relevant to the question. A `focusPrompt` such as “keep the form validation patterns and error messages” guides that selection before details are lost.
+Even after HTML cleanup, ten pages of ≈50,000 characters each would put ≈500,000 characters into a single synthesis request. Instead, the extraction model reads each page separately and selects material relevant to the question. A `focusPrompt` such as “keep the form validation patterns and error messages” guides that selection before details are lost.
 
 For example, ten extractions of 3,000 to 5,000 characters give the synthesis model 30,000 to 50,000 characters of text before metadata. Actual lengths vary; the [collation input budget](#collation-input-budget) controls how much reaches the model.
 
 ### Extraction Budgets and Partial Failures
 
-`extractionMaxTokens` bounds each page's completion, including reasoning tokens on the configured reasoning-model transport. The current value is defined in the [native settings reference](PI-CONFIGURATION.md#settings-reference) and the shared defaults. Recorded probes show route-dependent reasoning consumption; a larger cap reduces the observed empty-output failure without guaranteeing completion for every page or route. Page input is cut at `extractMaxChars` characters (default 400,000, ≈100,000 tokens), so a ten-page run over long pages can send ≈1M input tokens to the extract model.
+`extractMaxChars` limits how much page text the extraction model reads. It does not shorten the fetched representation saved in the cache. `extractionMaxTokens` limits the model's output. On models that count reasoning against this allowance, the model can exhaust it before writing any visible text.
 
-Empty extraction output is rejected. Within research, the failure becomes a per-page failed result rather than aborting successful pages; standalone extraction throws. Nonempty output is retained with a possible-truncation warning when the provider reports finish reason `length` or a token count that reaches the cap in force for that call. The same check warns about synthesis reaching its cap. Without either signal, a response's completeness is not established.
-
-Completed research writes fetched pages even when extraction failed, and the failed-source appendix links to a full-page file only when one exists. Fetch failures have no fetched copy. When every fetch fails, research exits before extraction and returns the search summary and up to ten failed URLs with their fetch errors. `pagesFailed` counts fetch failures; `extractionFailed` counts failed extraction calls. Manual collation accepts caller-supplied `truncated` and `error` fields but synthesises only successful, nonempty evidence.
+An extraction with no text fails for that page; the other pages can still contribute to the report. If the provider reports that an extraction reached its output limit, the engine warns that the text may be incomplete. No warning does not prove that the extraction contains everything relevant. If this attempt saved its files, a page that failed extraction can still be read from its saved representation. A page that failed to fetch has no copy from this attempt.
 
 <a id="output-budget-retry"></a>
 ### Retries When a Model Reaches Its Output Limit
 
-During research, a model can use its output allowance on reasoning before it returns any text. If that happens while extracting a page, the engine can repeat the call with a larger allowance. If the model has already returned some extraction text, the engine keeps it and warns that it may be incomplete.
+During research, a model can use its output allowance on reasoning before it returns any text. If a page extraction is empty and the engine detects that the allowance was exhausted, it can repeat the call with more tokens. An empty answer alone does not trigger a larger attempt. If the model has already returned some text at the limit, the engine keeps it and warns that it may be incomplete.
 
-The final report is handled differently. Even if the model returns text, reaching the output limit can leave the synthesis unfinished. The engine can try again with a larger allowance while keeping earlier answers. It checks the references in a response that finished within its limit first. If no such response passes, it checks the truncated answers, longest first. A truncated answer that passes can still be used, with a warning; if none passes, the run follows the [failure-report policy](#failure-reports).
+The final report is handled differently. Even if the model returns text, reaching the output limit can leave the synthesis unfinished. The engine can try again with a larger allowance while keeping earlier answers. It first checks the references in answers that showed no sign of reaching the output limit. If none passes the reference checks, it checks the truncated answers, longest first. A truncated answer that passes can still be used, with a warning; if none passes, the run follows the [failure-report policy](#failure-reports).
 
-By default, the first call allows 8,000 output tokens and 120 seconds. Up to two larger attempts are available: 16,000 tokens in 240 seconds, then 32,000 in 480 seconds. The time allowance grows with the token allowance, up to four times the initial timeout. The three allowances total 14 minutes, not an expected duration or a deadline for the run. A timeout or temporary provider failure can trigger a separate retry at the *same* token limit. Standalone extraction and manual collation do not make larger-budget retries.
+By default, the first call allows 8,000 output tokens and 120 seconds. `outputBudgetRetries` controls the number of larger attempts. With the default of two, the next allowances are 16,000 tokens and 240 seconds, then 32,000 tokens and 480 seconds, if the model's limit permits. The time allowance grows with the token allowance, up to four times the initial timeout. The three allowances total 14 minutes before transport retries; this is neither an expected duration nor a deadline for the run. A timeout or temporary provider failure can trigger a separate retry at the *same* token limit. The `intelli_extract` and `intelli_collate` tools do not make larger-budget retries.
 
 A larger attempt must offer at least 25% more tokens to justify another paid call. For example, with a reported model limit of 16,384 tokens, the engine can go from 8,000 to 16,000, but skips a third call for just 384 more tokens. The reported model limit and the shared ceiling of 128,000 tokens constrain increases; a lower reported model limit does not reduce the initial request. See the [retry schedule](../src/core/output-budget.ts) for the calculation and [model output limits](PI-CONFIGURATION.md#model-output-limits) for native configuration.
 
-### Failure Reports
-
-When synthesis fails after at least one successful extraction, research returns the `collate-failed` outcome instead of an execution error. When every fetched page fails extraction, it returns `extraction-failed`. Both write a failure report through the same commit path, `writeCacheArtifacts()`, and the decision is made under the cache lock. With no successful report in the cache folder, which is keyed by query and UTC date, research writes the report, the telemetry sidecar and the run's saved files. A `collate-failed` run saves its extractions and pages, with a report that states the reason and lists the saved extractions. An `extraction-failed` run saves every fetched page under `sources/` and writes no extraction file; its report lists each saved page's path and extraction-failure reason under `## Failed Sources`, the one section name the tool result, the report and the inferred-assets table share, and the report also carries the search summary. Either commit archives and replaces an earlier failure report as on a successful repeat, removes any index entry for the folder, downloads no supplementary documentation and skips the cache-suggest judge.
-
-When a successful report is already in place, including one a concurrent run committed meanwhile, it is preserved with its metadata and any index entry. The failed attempt's sidecar is written separately under `attempts/attempt-*/meta.json` when telemetry is enabled. This run's pages and extractions are not saved, `details.cachePath` is empty and `details.preservedCachePath` names the folder. The preserved `extraction-failed` result still lists up to ten failed pages with their bounded reasons, inline, because no saved report exists to point at. A report that cannot be read is treated the same way.
-
-A saved failure report opens with a generated marker line, `<!-- intelli-search:extraction-failed -->` or `<!-- intelli-search:collate-failed -->`, which `writeReportFile()` hoists above the `# <query>` title; the tool result strips it. `isCollationFailureReport()` in `src/core/provenance.ts` recognises a failure report only by that first line, which caller-controlled text cannot reach: every other report opens with its title, and a multiline query can only add lines after it. Marker lines in model synthesis are stripped, so a synthesis that mentions a failure is never mistaken for one. A report without a line-1 marker is never treated as a failure report. Failure reports written by earlier unpublished development builds of 0.22.0 carry no line-1 marker, so a repeat preserves them like any existing report and does not save that attempt's pages; nothing is ever displaced. No published release wrote such a report.
-
 ### Collation Input Budget
 
-`planCollationBudget()` in `src/core/collation-budget.ts` decides what the collation model receives, in research and in manual collation, at ≈4 characters per token (`CHARS_PER_TOKEN`). The per-source cap counts an extraction's own characters. The total budget counts the space each extraction takes in the collation request: the request is JSON, so the budget uses the escaped length (`serializedLength()`), in which a newline, tab, quote or backslash counts as two characters and other control characters as six. Each source is also charged at least ≈100 tokens of header, or its measured metadata (`collationSourceOverheadChars()`) when a long URL or title needs more. It runs in three steps:
+Two limits govern the evidence delivered for synthesis. `collationSourceMaxTokens` prevents one long extraction from occupying most of the request. `collationInputBudgetTokens` limits the combined source entries, including their titles, addresses and other metadata. The planner estimates four characters per token rather than using the provider's tokenizer. For the aggregate limit, it counts text as it appears in the JavaScript Object Notation (JSON) request: a newline, for example, needs two characters when escaped. Neither limit changes the saved extractions.
 
-1. Cap each extraction at `collationSourceMaxTokens` (default 32,000), independent of the extraction's output cap, so a retry's larger reasoning allowance cannot let one page take the budget. Within research, the cap binds only when an extraction's largest retried cap (`extractionMaxTokens` doubled `outputBudgetRetries` times, 32,000 tokens with the defaults) exceeds it, or when a page's text runs above ≈4 characters per token. In manual `intelli_collate` it applies to whatever the caller supplies. The cut uses the same boundary rule as step 2.
-2. If the escaped capped text plus each source's header or metadata charge still exceeds `collationInputBudgetTokens` (default 221,000: ≈256,000 tokens, the range in which the default collation model was observed to work well, minus ≈3,000 for prompts and 32,000 for a synthesis at the largest retried cap), trim the longest extractions to a fair share of the budget, inferred references before cited sources, cutting at a paragraph, line, sentence or word boundary where one falls in the last fifth of the allowance. `safeCutLength()` then moves the cut back to the start of an open code fence, of a token the cut split (such as a URL) or of a Markdown link or image still open on the last line, taking each step only if at least half of the cut prefix survives. A model shown half a link could complete it from memory, and the URL would then fail provenance validation.
-3. Only when a fair share would keep fewer than 400 request characters, leave whole sources out, lowest-ranked first and inferred references first; within a group the later source in the search order ranks lower.
+If individually capped sources still exceed the aggregate budget, the engine works towards an equal share of the remaining text allowance for each source. It shortens inferred sources before cited ones and longer texts first within each group. If an equal share would leave fewer than 400 request characters, it first drops lower-ranked sources, starting with inferred ones. Where possible, cuts fall between paragraphs, lines, sentences or words rather than inside links or code examples.
 
-Each trim records two independent flags, `sourceCap` and `budget`, so a source reduced by both limits is reported under both. `overBudget` measures the escaped source-capped text plus per-source charges before aggregate trimming. `formatCollationTrimNotice()` in `src/core/messages.ts` appends the **Collation input trimmed** notice to the synthesis, so it reaches both the result and `report.md`. It names each limit that bound and its setting, groups sources as trimmed to the per-source limit, trimmed by both limits, trimmed to a fair share of the input budget, left out because the retained text was empty, or left out to fit it, and gives each untrimmed extraction file's path under the run's cache folder. A sentence after the heading says the omitted text is in those files and that re-running research, or repeating manual collation, does not recover it. The trim-order line appears only when the aggregate budget reduced or dropped a source. A closing **Configuration** line names the setting to raise next time, replaced by a statement when that limit is already at its maximum. Saved files are never altered.
+The **Collation input trimmed** notice identifies what was shortened or omitted, which limit applied and where the full extraction can be read. An extraction can appear in the report's inventory even when none of its text reached the model. Reading the named file recovers the omitted detail without paying for another call. For the accounting and cut rules, see the [input planner](../src/core/collation-budget.ts).
 
-`finalizeCollation()` checks prose URLs against the text the model received, not the saved extractions, so a synthesis that cites a URL only the omitted text held fails validation. Research then falls back to any other synthesis already received from an output-cap retry, with no new model call, and otherwise ends as `collate-failed`; manual collation returns the error. The validation error names the first rejected URL; research bounds the reason to 300 characters with `failureDetail()`, so a long URL can be cut off. If every candidate fails validation, research attempts to save nonempty candidates with their full rejection reasons and output caps in `rejected-synthesis.json`, labelled `accepted: false`. The diagnostic sits beside a committed failure report, or in the separate attempt folder when an earlier report is preserved. The result and any new failure report name it only after a successful write. It is not synthesis evidence and is not indexed; disabling telemetry does not suppress it. When the input was trimmed, research wraps the failure in `CollationTrimmedInputError`, which carries the delivery figures and the trim notice, so the `collate-failed` report carries the notice after its source assessment, and telemetry records `collate.inputBudget` beside the error.
+### Collation Evidence
 
-<a id="fetch-strategy-compare-dont-guess"></a>
-### Fetch Variant Selection
+The synthesis model receives the question and the successful extraction text that fits the budget, with source identifiers and metadata. It does not receive the search answer or cache paths. The search answer guides discovery but is not supplied as evidence for synthesis. Inferred addresses are labelled as guesses. After synthesis, the engine supplies the **Source Assessment** and file paths from the run's actual sources.
 
-Each page is fetched two ways in parallel:
+In ordinary prose, a citation such as `[S2]` must identify a source delivered to the model. A link must identify one of those pages or occur in the delivered text. A cross-link within a page is not evidence that the linked page was fetched. The validator distinguishes prose from code examples and rejects invented source inventories and numbered cache references. These checks make a claim inspectable; they cannot establish that the cited passage supports it.
 
-1. **HTML to Defuddle:** Browser-grade Transport Layer Security (TLS) fingerprint plus Defuddle content extraction.
-2. **Markdown endpoint:** `Accept: text/Markdown` header, `<link rel="alternate">`, or `.md` suffix.
-3. **Compare quality:** Score on code blocks, headings, tables versus nav chrome noise. Pick the better one.
+A failed reference check does not itself trigger another model call. Research can use another answer it already obtained during an output-budget retry. If none passes, it follows the failure policy below. Manual `intelli_collate` returns an error instead. For manual collation the evidence is caller-supplied; **Not cached** means no corresponding full page was supplied. The optional `searchSummary` is not synthesis evidence.
 
-`processFetchedResponse()` in `src/core/fetch.ts` applies one case-insensitive media dispatch to direct, negotiated and alternate bodies. HTML (`text/html`, `application/xhtml+xml`, and bare `application/xhtml` as a compatibility input) takes the Defuddle path; `text/markdown` is kept as Markdown; any other `text/*` type and a fixed set of code media types (JSON, JavaScript, XML, YAML, TOML, shell, Python, C and others) are saved as raw text or code assets, classified `code` by media type or file extension and otherwise `text`. Binary types, including PDF and `application/octet-stream`, are rejected with `Unsupported content type`. An unsupported alternate falls back to usable HTML. A saved text asset records fetch winner `text` in telemetry.
+### Failure Reports
 
-Three URLs are kept distinct. `page.url` is the stable identity: the requested or guessed URL, which keys the cache files and provenance. `alternateUrl` names a discovered Markdown representation, and `finalUrl` the response URL after redirects, recorded only when it differs from the request beyond parser normalisation; saved sources carry a `> Final URL:` header when one applies. Selected HTML resolves its relative links against the actual response URL, the document base, while provenance retains `page.url`.
+A failed stage can still leave evidence worth reading. What survives depends on where research stopped:
 
-### Inferred Assets
+| Outcome | What the Current Attempt Can Provide |
+|---|---|
+| `no-links` | Search answer, but no usable links and no new report. |
+| `fetch-failed` | Search answer and up to ten failed addresses with their errors. No new pages or report. |
+| `extraction-failed` | Pages were fetched but none yielded an extraction. A new failure report, when saved, lists the pages and reasons under **Failed Sources**. |
+| `collate-failed` | Some extractions succeeded but no synthesis was accepted. A new failure report, when saved, identifies the reason and the saved extractions. |
 
-The search stage also extracts protocol-less references from search prose (`plausibleDomainReference()` in `src/core/util.ts`, with the delegated top-level domain set in `src/core/tlds.ts`). A reference ending in a delegated top-level domain is kept, even one that looks like a filename (`install.sh`, `manage.py`, `README.md`): the owner decided that a guessed file may be the right download, so classification happens after fetching rather than by filtering. Such references carry `inferred` and the original token (`originalReference`), and `mergeCitations()` ranks them after prose links and harvested citations before the `maxUrls` clamp. The token becomes the host name. Internationalised names are converted with `domainToASCII()`, queries, fragments and numeric ports are preserved, and non-numeric ports and a bare `host:port` without a top-level domain are rejected. `extractSourceUrls()` skips a dotted token in the label of a Markdown link to an `http` or `https` URL, because the link target is already the source.
+A failed attempt must not displace a usable report. The engine checks the existing report under the cache lock, so the protection also applies if a concurrent run just succeeded. If an extraction or collation failure finds a successful or unreadable report, it leaves it in place. The result names the earlier folder, not a new report path, and the current attempt's pages and extractions are not saved. A report marked as a failure on its first line can instead be archived and replaced. A newly saved failure report is not indexed for cache suggestions.
 
-`inferredAssetsSection()` in `src/core/provenance.ts` renders the `Inferred Assets` table in the result and in `report.md`, and `inferredAssetDetailsField()` in `research.ts` supplies `details.inferredAssets`. Each entry shows the original token, the normalised URL, the outcome (`page`, `code`, `text`, `unknown` or `nothing`, with a bounded `failureDetail()` reason), any alternate and final URL, and the saved `sources/` path. `redirectedToDifferentHost()` compares lowercased ASCII hostnames after removing one leading `www.`; any other hostname change is disclosed as "redirected to a different host". There is no public-suffix reasoning: a different hostname is not evidence of a different organisation. A committed failure points at the shared `Failed Sources` list; a preserved result, which saved nothing, carries the reason inline, shows "Not saved in this attempt" and omits `sourceFile`. A saved inferred asset uses the ordinary numbered `sources/` file; its provenance lives in the result and report, never in the filename.
+When source validation rejects nonempty synthesis text, research also tries to save the text and rejection reasons in `rejected-synthesis.json`, beside the failure report or in the separate attempt folder. The result names this file only if it was written. It is diagnostic material, not accepted evidence. See [Extraction Diagnostics](RESEARCH-RESULTS.md#extraction-diagnostics) for the recovery options.
 
-For sites that provide `llms-full.txt` ([Cloudflare](https://developers.cloudflare.com), [Next.js](https://nextjs.org), [Vite](https://vite.dev), and others), the raw file is downloaded to `sources/` alongside individual pages. No large language model (LLM) processing is applied. The agent can grep or search it for offline lookup.
+### Cache Suggest (Stage 5)
 
-Dependency-specific console suppression uses async-local scopes and a single reference-counted dispatcher in `src/core/console.ts`. Console methods are patched only while a suppression region is active, then restored after the last region exits. Overlapping fetches cannot capture one another's diagnostic flags, and unrelated async work passes through. The fetch comparison emits no direct debug line; operation diagnostics use the injected logger. Native prefix formatting remains outside the core.
+After a completed single-query run, the extraction model can compare the question with up to 20 recent eligible entries from the configured cache index. If at least one batch member completed, the batch can make one comparison using its combined questions, excluding the batch and its members. Its suggestions link to earlier reports; they neither replace the live search nor supply evidence for its synthesis. The tool waits for this call under the model timeout and retry policy. A failed judge can therefore add latency, but does not invalidate completed research. A valid empty match list is different from a judge that could not return a usable answer.
+
+After successful synthesis the engine can also look for supplementary `llms-full.txt` documentation on the hostnames it fetched. These files are saved raw for offline consultation. They were not read by the model that wrote the report. See [Supplementary Documentation](RESEARCH-RESULTS.md#supplementary-documentation).
+
+### Batch Research
+
+A batch gives each planned question its own search, page budget, extractions and report. It checks the required models before starting the entries. `batchConcurrency` limits how many questions run at once; `batchExtractionConcurrency` limits how many pages can be extracted across them. Entries also share the optional extraction throttle. One question's failure does not cancel the others, but cancelling the tool cancels the batch.
+
+Independent mode returns the results in the order requested. Expansion mode also tries to combine the summaries of at least two completed entries. If their combined request exceeds the input budget, it skips the merge rather than silently shortening the summaries. A skipped or failed merge leaves the per-query results available.
+
+The merge model reads member summaries and a combined source list. Its references are checked against the full successful member extractions, including text withheld by a member's input budget. A merged reference can therefore pass without showing that the merge model saw the supporting passage. A page selected by several questions appears once in the merged inventory, with an extraction for each question that used it. To verify a merged claim, consult the relevant member's evidence.
+
+The batch manifest records individual outcomes and available paths. Only an accepted merge can publish a separate batch report. Member paths refer to the folders at batch completion; they do not follow a later rotation. See [Same-Day Repeats of Batch Members](RESEARCH-RESULTS.md#same-day-repeats-of-batch-members) before repeating a query whose evidence must be retained.
+
+## Dependency Boundary
+
+The core knows neither how a host authenticates nor how it displays a tool call. It receives resolved settings, model access, paths, progress, cancellation and diagnostics from the adapter. It returns the operation text, structured details and outcome. This lets both adapters use the same evidence and cache rules without requiring standalone installations to load `Pi`. Known fetch-library diagnostics are suppressed only within the affected asynchronous work; unrelated operations retain their own diagnostics.
 
 <a id="provider-and-model-choices"></a>
 ### Native Models and Authentication
 
-All three model stages (search, extract, collate) use independently configurable models. The following defaults and authentication paths belong to the native `Pi` adapter:
-
-- **Extract and Collate:** [_MiniMax_](https://minimax.io) M3 via [_OpenRouter_](https://openrouter.ai). Native model calls default to `reasoning: "low"`, with the configured `searchWebSearch.reasoning` override on search-tool calls. Authentication and dispatch use only the `ctx.modelRegistry.streamSimple()` facade on the `Pi` >= 0.86.0 floor. The facade normalises the context so the system prompt reaches the model, resolves host authentication and applies endpoint overrides. The legacy provider path and its manual authentication/`baseUrl` mirror are removed. A host without the facade receives an actionable version error rather than falling back to a direct provider call. Override `extractModel` or `collateModel` in the `pi-intelli-search` settings namespace to select another registered, authenticated text model with suitable context and capabilities.
-- **Search:** a search-grounded model. The default is [_Perplexity Sonar_](https://docs.perplexity.ai) via [OpenRouter](https://openrouter.ai), which returns a synthesised answer with inline citations. This is better than a bare URL (uniform resource locator) list because the agent gets immediate context plus source URLs for follow-up. Two alternatives use the same account: `perplexity/sonar-pro-search` (a settings-only model swap), and the `searchWebSearch` setting, which attaches OpenRouter's `openrouter:web_search` server tool to an OpenRouter chat model with the required tool support through the provider's `onPayload` hook (distinct from the deprecated `:online` suffix and `plugins` configuration). Override `searchModel` in the `pi-intelli-search` settings namespace.
+`Pi`'s model registry resolves credentials and endpoint overrides and puts the system prompt into the form the provider expects. The extension requires that registry interface rather than opening a separate provider connection. The native defaults are [_Perplexity Sonar_](https://docs.perplexity.ai) for web search and [_MiniMax_](https://minimax.io) M3 for extraction and synthesis through OpenRouter. The roles can be configured independently. See [Native Model Configuration](PI-CONFIGURATION.md#model-configuration) for alternatives, including a chat model with a web search tool.
 
 <a id="harvesting-citations-from-the-response-body"></a>
 ### Native Citation Harvesting
 
-Search-grounded models attach machine-readable `url_citation` annotations to the assistant message, identifying cited sources. Recognised annotations can increase the candidate source set, but neither their presence nor harvesting establishes every source consulted. `Pi`'s chat-completions adapter reassembles only text, thinking, and tool-call blocks, so those annotations are absent from the normalised response returned to extension code.
+Some providers send source addresses in `url_citation` annotations rather than links in the answer. The normalised native chat response does not retain those fields. The extension therefore reads annotations from provider stream events as they arrive. It also reads a copy of the Hypertext Transfer Protocol (HTTP) response for older supported hosts without that event hook. Both routes deduplicate addresses and keep each attempt separate, so late data from a failed call cannot add a citation to a successful retry. Recovery is best-effort, with a bounded wait of two seconds for background reads.
 
-Rather than fork the adapter, the extension uses two citation channels. On `pi-ai` >= 0.99.0, the `onProviderStreamEvent` option receives every parsed server-sent event (SSE) chunk from the chat-completions adapter before normalisation. `harvestChunkAnnotations()` extracts recognised citation entries from those chunks. A wrapped `fetch` through `ProviderRequestOptions.fetch` remains the fallback for hosts whose `pi-ai` predates 0.99.0 and ignores the stream option. Both channels remain attached and feed the same sink, deduplicating by exact URL.
-
-The fetch wrapper tees each response body: the software development kit (SDK) consumes the original stream unchanged, while a clone is read in the background and parsed for citations from SSE or plain JavaScript Object Notation (JSON). `response.clone()` is called synchronously before the SDK can touch the body. Clone and background-read failures are swallowed so citation recovery does not gate search. Each retry attempt owns a separate sink, so late citations from a failed attempt cannot contaminate a successful response. `callLlm()` awaits successful background reads (bounded at 2 seconds) before copying citations to the caller. Harvesting remains best-effort, including when a provider emits no recognised annotations.
-
-Merging is text-first: prose links (with their Markdown titles) come before annotation-only URLs, and exact URL duplicates are removed. The search prompt asks the model to end with a Sources section. The shared search operation extracts URLs from the full response, then removes the model-rendered Sources section before passing the summary downstream. The `intelli_search` result builder renders a canonical source list. Research uses the stripped search summary for degraded results, but completed collation receives only successful, non-empty extractions. Search-only claims and cache paths are excluded from the collation input. This is not a new pipeline stage: harvesting belongs to search. See `src/core/annotations.ts`.
+Research gives explicit links in the answer priority over annotation-only addresses, then considers inferred addresses. Citations expand the set of candidate pages; they neither prove that a page was fetched nor enumerate every source the search provider consulted. For the numbering in a quick search answer, see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources).
 
 <a id="custom-model-registration"></a>
 ### Native Model Registration
 
-[_Perplexity Sonar_](https://docs.perplexity.ai) and its siblings are not in `Pi`'s built-in model list for [OpenRouter](https://openrouter.ai). The extension writes `perplexity/sonar`, `perplexity/sonar-pro`, and `perplexity/sonar-pro-search` to `~/.pi/agent/models.json` on first load (merging by id, non-destructive, adding only what is missing) and refreshes the model registry. This operation is idempotent. Invalid or unreadable existing files are preserved and reported rather than replaced. Valid merges retain existing overrides, follow valid operator-managed symlinks, and use a short lock and atomic replacement.
+At the first session start for an extension instance, the adapter adds missing Sonar entries to `models.json` in the active `Pi` agent directory. It preserves existing definitions and refreshes the registry when it adds entries. Invalid or unreadable files are reported without replacement.
 
-Registration remains unconditional across the supported host range. On `Pi` 1.2.0, OpenRouter catalogue personalisation filters the built-in chat catalogue to models available to the key and saves that list for offline use. `models.json` entries merge afterwards, so the extension's registrations remain available even when absent from the personalised list. Registration does not grant account access; the provider can still reject a call.
-
-A conditional merge based on the personalised catalogue was rejected. An offline first run without a saved list cannot establish key-specific availability; host-version conditions would produce different registration files and expand the verification matrix; and entries deleted from `models.json` would no longer be restored consistently on the next load. The accepted trade-off is that the registrations supply static context, output-limit and token-price metadata instead of the key-specific values. Context and output limits affect request budgeting, not just display; token prices inform `Pi`'s cost estimates but omit Sonar's per-request search fee. Existing operator-defined entries are preserved. See the [`Pi` 1.2.0 verification](COMPATIBILITY.md#pi-120-verification-2026-10-13) for the audit basis.
+Registration cannot depend on a personalised provider catalogue: a first offline launch might not have one. The entries make model names available to `Pi`, not necessarily to the account. The trade-off is that context and output limits are registered metadata, not measurements of the current route; registered token prices also omit Sonar's separate search fee. See the [`Pi` 1.2.0 audit](COMPATIBILITY.md#pi-120-verification-2026-10-13) for how custom entries interact with catalogue personalisation.
 
 <a id="rate-limit-resilience"></a>
 ### Native Rate-Limit Resilience
 
-The extension monitors `after_provider_response` events to detect Hypertext Transfer Protocol (HTTP) `429` (rate-limiting) and 5xx (server errors) from [OpenRouter](https://openrouter.ai). Rate-limit status appears in the `Pi` footer via `ctx.ui.setStatus()`, debounced to avoid flooding.
+A `429` response can produce a rate-limit notice in the interactive footer. Recovery is separate: research backs off for transient failures, varies the delay between attempts and honours `Retry-After` within its configured bounds. Native provider retries are disabled so that only one policy decides whether to repeat the call. A permanent credential or billing error is not remedied by waiting.
 
-Recovery is owned by `runModelWithPolicy()` in `src/core/llm.ts`, which `callLlm()` invokes once around native dispatch. Native streams receive `maxRetries: 0` so SDK retries do not compound with the shared policy. The policy's retry classifier mirrors the audited host's own retry list (pi-ai `utils/retry.js`, captured for 1.6.0), covering transient provider load, gateway and wrapper wording, network and transport failures, premature stream endings and explicit retry guidance, while account quota, credit-budget and billing exhaustion fail fast without consuming the retry budget. Completion-token exhaustion is a separate extraction diagnostic, not a transient transport failure. Retries use full-jitter exponential backoff that honours any Retry-After hint, bounded by `llmRetryAttempts`, `retryBaseDelayMs`, and `retryMaxDelayMs`. On the [OpenRouter](https://openrouter.ai) path, the provider stream converts a failed HTTP request into `stopReason: "error"` with diagnostic text in `errorMessage`. The extension's classifier inspects that text rather than a raw HTTP response. SDK retries are disabled (`maxRetries: 0`); the shared policy owns reattempts. The `onResponse` callback only observes (it captures a Retry-After header) and never throws, because a throw would propagate out of the stream and bypass the retry loop.
-
-A hard per-call timeout (`llmTimeoutMs`) is applied with an `AbortController` via `callWithAbortTimeout()`, combined with the tool signal so Esc still cancels. This is necessary because the SDK request timeout does not cover a stalled streaming body, which a provider can hold open after a 200 under load. Stage 1 additionally retries a degraded-200 search (a valid response with zero links) up to `searchRetryAttempts` times, and `minRequestIntervalMs` optionally spaces the concurrent extract calls for keys with tight rate limits. These configured retries and application timeouts apply inside `intelli_research`. Native standalone search, extract and collate retain one attempt without an application-level timeout. The pure helpers live in `src/core/util.ts` and are unit-tested. Only actual application timer expiry is classified as an application timeout; permanent provider exceptions are not retried as timeouts.
+The timeout covers the streamed body as well as the headers: a provider can return a successful HTTP status and then stop sending data. Cancelling the tool aborts the call rather than waiting for its timer. Research can also repeat a search that returned a valid answer but no usable links. This is a new search, not a transport retry. The native quick search, manual extraction and manual collation tools each use one model attempt without the application's timer. The standalone server applies its configured model-call policy to those tools as well.
 
 <a id="working-indicator-and-progress-bar"></a>
 ### Native Working Indicator and Progress Bar
 
-During `intelli_research` execution, the extension sets a custom animated spinner (🔍 🌐 📄 ✨) via `ctx.ui.setWorkingIndicator()` (requires `Pi` 0.69.0+). This is restored to the default on completion or error.
-
-In addition, the tool streams stage progress updates via `onUpdate()` and renders a progress bar in the tool output via `renderResult`. The progress bar shows overall completion, stage pills (✓/●/○), the current stage message, and a per-page sub-progress bar during extraction. The LLM receives structured `Stage X/5` prefixed text through `onUpdate` content. The `renderResult` function is a standard `Pi` tool API feature and requires no minimum version beyond what the extension already needs. Final results append an execution-duration line when `Pi` >= 1.1.0 supplies `durationMs` of at least 1,000 milliseconds in the render context. Older hosts omit that line.
-
-### Collation Evidence
-
-`src/core/provenance.ts` builds the Source Assessment inventory from the successful extraction set and the same `SourceIdentity` used for cache writes. The inventory includes successful extractions even when the input budget shortens or omits them. The model receives only the selected source IDs, metadata and budgeted text as JavaScript Object Notation (JSON), and returns synthesis only. An inferred source carries `inferredFromText: true` and its `finalUrl`, and the collation prompt instructs the model not to give such sources citation-equivalent authority. The engine supplies the inventory and cache-file paths after synthesis.
-
-Source IDs in prose, including grouped references, must resolve to entries supplied to the model. Prose URLs must occur in the supplied extraction content or identify an evidence page; fragments and trailing-slash differences are accepted, but different hosts, schemes or query parameters are not merged. URLs in evidence and synthesis are read by one routine: it removes trailing sentence punctuation, an unbalanced closing parenthesis and the closers of Markdown emphasis opened earlier in the URL's paragraph, such as the `**` in `**[label](URL)**`. The paragraph includes soft line breaks and the continuation lines of a list item or blockquote; emphasis opened across a paragraph, list-item, heading or code-block boundary does not count. Balanced parentheses, as in `Foo_(bar)`, and trailing `*` or `_` with no open emphasis to close stay part of the URL, because both are legal URL characters. Cross-links remain content, not additional fetched sources. Model-generated numbered cache references and source inventories are rejected. Fenced, indented and inline code examples are preserved as data; ordinary project filenames such as `report.md` are not treated as cache declarations. These are reference checks, not proof that every factual claim is correct or grounded.
-
-Validation precedes report rotation and writes. If no synthesis passes, research follows the [`collate-failed` path](#failure-reports): it saves a failure report unless it must preserve an earlier successful or unreadable report. Manual collation returns an error instead.
-
-Manual collation rejects an empty evidence set and duplicate extraction URLs. Its inventory labels evidence as caller-supplied and marks absent full pages `Not cached`. The optional `searchSummary` does not enter synthesis. `collate.summaryChars` measures the model's synthesis without the generated inventory.
-
-### Cache Suggest (Stage 5)
-
-After the main pipeline completes, a lightweight LLM judge (using the extract model for cost efficiency) compares the current query against up to 20 recent entries in `.search/.index.json`. It returns semantically related previous searches, which are formatted as a `📚 Related cached searches` table with exact report paths appended to the tool output. Prompt generation and response parsing share the same recent-history window.
-
-This stage is supplementary and never replaces the live search. The pipeline awaits the judge under the configured timeout and retry policy, so it can add latency. Its output cap is 2,000 tokens; this is a completion budget, not an input-token estimate. Empty or unparseable output and thrown attempted calls set `stages.cacheSuggest.degraded` when telemetry is enabled. A parsed empty match list is a valid zero-match verdict. Judge failure is logged without discarding completed research; cancellation still propagates. See [Telemetry Sidecar](#telemetry-sidecar) for `ran` and `degraded` semantics and [Cost Estimate](#cost-estimate) for the planning estimate.
-
-### Batch Research
-
-Both adapters call the same research operation. It validates exactly one of `query` and `queries`, requires `batchMode` with `queries` only, and rejects repeated or empty batch queries and sizes outside 2 to `maxBatchEntries` before calling a model. The batch runner preflights the models once for all entries, rather than once per entry; the standalone adapter keeps its own catalogue check before the operation. It runs up to `batchConcurrency` entries at a time, sharing a semaphore of `batchExtractionConcurrency` slots and one `minRequestIntervalMs` extraction throttle. Search, fetch and collation remain per entry. An entry failure does not cancel its siblings; cancellation of the call applies to the whole batch.
-
-Independent mode returns each entry's result in caller order. Expansion mode passes the summaries of at least two completed entries to the collation model. `collationInputBudgetTokens` trims each member's evidence but cannot trim whole summaries, so the merge measures its request first and skips the call when it exceeds that budget. The merge renumbers citations into one inventory, with one row per distinct source URL; a page several entries fetched lists each entry's extraction, because each used its own focus. Renumbering leaves fenced, indented and inline code, including code inside block quotes, unchanged, and keeps a link label's own page first. It checks merged references against the full successful member extractions, even though the merge model received summaries rather than those extractions, and appends paths to the per-query reports. The member paths are those at batch completion and do not follow a later rotation of a member. A skipped, failed or rejected merge returns its reason and the independent-mode sections instead. Cache suggestion runs once over the joined queries when any entry completed, excluding the batch and its members.
-
-Both modes write `<date>-batch-<slug>-<hash>/manifest.json` alongside the members' folders. The hash covers the mode and ordered query texts. The manifest records arguments after defaults, entry outcomes and available paths at batch completion; it does not follow a member's later rotation. Only a successful merge writes and indexes a batch `report.md`. A same-day batch repeat attempts to archive the previous batch folder; if no new report is written the batch leaves the index. `rejected-synthesis.json` retains nonempty rejected merge candidates, including candidates rejected before another was accepted. A transport failure without candidates writes no such file.
-
-## Dependency Boundary
-
-Native tools construct an explicit operation context through `src/native-operation-context.ts`, then invoke `src/core/operations/`. The core receives resolved settings, model client, workspace paths, package identity, cancellation, progress and diagnostics. It returns text, details and an explicit completed or degraded outcome. Native wrappers preserve existing result payloads, registry diagnostics and rendering.
-
-Model calls pass through `src/native-model-client.ts` to `callLlm()`. The native transport owns authentication, provider hooks and facade-only dispatch; `src/core/llm.ts` owns the single retry/timeout policy. Host settings discovery and model registration stay outside the core. Canonical schemas and shared helpers live in the core, with forwarding exports at former paths.
-
-Research dependencies are injected per operation rather than changed through a shared engine harness. The complete engine has no host imports; native callback and rendering types remain in `src/host-types.ts`.
+Interactive `Pi` shows the current research stage and, during extraction, how many pages have settled. Progress is not a verdict on the evidence: a finished page may have failed. The extension restores the default indicator when the call ends and shows elapsed time if the host supplies it and it is at least one second.
 
 ### Standalone Adapter
 
-`packages/mcp/` supplies the separate `@curio-data/mcp-intelli-search` runtime. It uses the shared operations with explicit configuration, a canonical workspace, strict argument validation and a non-streaming OpenRouter transport. Shared tuning lives in `src/core/defaults.ts`; generic registration requires explicit model selections, while Codex and DeepSeek Harness have built-in defaults. Catalogue preflight precedes paid work, and the shared retry policy applies once to every standalone model call. The standalone adapter sends reasoning effort and exclusion fields only when the catalogue advertises reasoning support; non-reasoning models receive neither. Its CLI has three modes: generic registration with explicit paths, and `--host codex` and `--host dsh` host modes that supply the workspace from the host's own working context and share one per-user configuration directory.
-
-The standalone bundle externalises its declared third-party dependencies and imports no `Pi` library. Its installation gate denies ancestor dependency resolution and exercises both native fetch paths. Existing cache links and traversal are rejected; these checks do not sandbox hostile concurrent filesystem mutation. Results use absolute workspace cache paths and host-neutral file-reading guidance. The [server guide](MCP.md) records exact interfaces and limits.
+The standalone server calls OpenRouter without streaming. It checks selected models against the provider catalogue before inference, including whether the model advertises capabilities its role needs. A successful catalogue check establishes neither account access nor available credit. Generic registration requires explicit configuration and workspace paths. The Codex and DeepSeek Harness launch modes instead offer model defaults and a shared per-user configuration directory. See the [server guide](MCP.md) for credential and workspace selection.
 
 ### Protocol Serving
 
-The standalone package serves the four canonical tools as an MCP server over stdio through the official split server package (`@modelcontextprotocol/server`, lockfile-pinned). Tool names and input parameters mirror the native tools. The initialize response carries server `instructions` for routing and optional skill loading, and the tool descriptions carry the same guidance. Hosts that defer tool definitions receive server instructions before loading those definitions; the guidance does not enforce model choice. One operation runs at a time with a bounded queue; stage progress maps to `notifications/progress` when the client supplies a token, and client cancellation aborts through the shared model policy. A startup guard diverts every non-protocol write away from standard output, so the stream carries protocol frames only; diagnostics use standard error. Closing standard input or receiving `SIGINT`/`SIGTERM` drains and aborts in-flight and queued work.
+The server exposes the four shared tools over standard input and output. Standard output carries protocol messages; diagnostics go to standard error. A protocol connection establishes that the host can communicate with the server, not that a model call will succeed. For example, a defective selected configuration file can leave all four tools visible; calls report the error until the repaired file loads. A loaded configuration or inherited environment change needs a restart. A replacement key in the selected credential file takes effect on the next call if the environment key is empty or unset.
 
-Successful and degraded results carry the same complete operation text in `content` and `structuredContent.text`. An explicitly selected defective configuration file leaves the protocol available with actionable tool errors and is reread on each call until it loads. Missing generic launcher arguments or a workspace that fails path validation stop startup. If Codex or DeepSeek Harness starts in the home or filesystem root by default, tools remain visible but return a `WORKSPACE` error. Restart to change loaded settings or an inherited environment credential. When the configured variable is empty or unset, each operation rereads the selected key file, so replacing its contents needs no restart.
+One operation runs at a time per server. Up to eight more can wait; cancelling a queued request prevents it from starting. A batch counts as one operation even though several entries can run concurrently. A client can request progress notifications and cancel an active call. Closing standard input or receiving a shutdown signal aborts queued and active work. Successful and degraded results carry equivalent operation text in `content` and `structuredContent.text`; a host may display only a preview.
 
 ### Host Plugins
 
-Thin plugin bundles for [_Claude Code_](https://code.claude.com/docs/en/plugins) and [_Codex_](https://developers.openai.com/codex/plugins) live in `plugins/`, generated from the canonical root `README.md`, shared guidance in `guidance/` and host metadata by `scripts/generate-plugin-bundles.mjs`; repository marketplace catalogues live at `.claude-plugin/marketplace.json` and `.agents/plugins/marketplace.json`. The third bundle, `plugins/dsh`, serves [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness): a publishable npm package (`@curio-data/dsh-intelli-search`) with no marketplace entry, whose Cordis patch inserts one bridge row launching the pinned standalone package with `--host dsh` and a registrar for the shared skill. Runtime registration does not parse frontmatter, so the registrar strips it and registers the body with the skill's directory as its resource base. The host namespaces the tools `mcp__intelli__<tool>`. Launchers pin the exact MCP package version through `npx` and contain no pipeline code or credentials; each host's credential and workspace forwarding follows its own environment rules, documented in the package READMEs and generated skills. `npm run check:plugins` is the bidirectional drift gate between the generator and the committed tree.
+The [_Claude Code_](https://code.claude.com/docs/en/plugins), [_Codex_](https://developers.openai.com/codex/plugins) and [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) plugins provide host-specific launch and skill registration around the standalone server. Their published launchers pin the exact server version. The bundles contain neither pipeline code nor credentials. Claude Code and Codex use repository marketplaces. DeepSeek Harness uses an npm bundle installed into a profile and exposes the tools under `mcp__intelli__`. The [compatibility record](COMPATIBILITY.md#host-plugins) distinguishes installation, tool discovery and paid research checks.
 
 ## Source Code Structure
 
-```
-src/
-├── index.ts              # Extension entry: registers tools, events, model setup
-├── core/
-│   ├── operations/         # Search, extract, collate and research
-│   │   ├── batch-research.ts # Batch scheduling, member outcomes and manifest
-│   │   └── batch-merge.ts    # Expansion summary and batch-wide source inventory
-│   ├── contracts.ts        # Context, model, progress, result and identity contracts
-│   ├── schemas.ts          # Canonical tool parameters
-│   ├── defaults.ts         # Tuning shared by native and standalone adapters
-│   ├── llm.ts              # Shared retry, timeout and cancellation policy
-│   ├── output-budget.ts    # Budget-retry caps, timeouts and candidate ranking
-│   ├── collation-budget.ts # Collation input budget and trim order
-│   ├── paths.ts            # Physical workspace roots and display policy
-│   ├── fetch.ts            # Dual fetch and documentation downloads
-│   ├── console.ts          # Async-scoped dependency diagnostic suppression
-│   ├── cache.ts            # Artifacts, locks and index
-│   ├── telemetry.ts        # Injected identity and local sidecar
-│   ├── annotations.ts      # Citation harvesting
-│   ├── messages.ts         # Prompt messages and cache appendices
-│   ├── provenance.ts       # Evidence validation and deterministic source inventory
-│   ├── prompts.ts          # System prompts
-│   ├── progress.ts         # Host-neutral pipeline progress
-│   ├── types.ts            # Shared data types
-│   └── util.ts             # Pure helpers and concurrency
-├── native-operation-context.ts # Native context and result/progress mapping
-├── native-model-client.ts  # Model adapter delegating to callLlm()
-├── native-identity.ts      # Native manifest identity
-├── agent-dir.ts            # Native host-directory discovery
-├── host-types.ts           # Native callback, result and theme types
-├── llm.ts                  # Native auth, dispatch and provider hooks
-├── providers.ts            # Custom model registration
-├── settings.ts             # Trusted host settings and migration
-├── telemetry.ts            # Compatibility facade with native identity
-├── cache.ts, fetch.ts, ... # Forwarding exports to shared helpers
-└── tools/                  # Native registration, wrappers and rendering
-
-packages/mcp/
-├── src/                    # CLI, strict config, workspace, provider, runtime and protocol adapters
-└── dist/                   # Generated self-contained executable and runtime bundles
-
-guidance/                   # Shared host-neutral guidance source and per-host setup fragments
-plugins/                    # Generated Claude Code, Codex and DeepSeek Harness bundles
-scripts/templates/dsh/     # Hand-edited dsh registrar and icon; the README derives from the canonical root README
-```
+| Design Question | Implementation |
+|---|---|
+| What does the host supply? | [Core contracts](../src/core/contracts.ts), [native context](../src/native-operation-context.ts) and [standalone runtime](../packages/mcp/src/runtime.ts) |
+| What runs for one question or a batch? | [Research](../src/core/operations/research.ts), [batch scheduling](../src/core/operations/batch-research.ts) and [expansion merge](../src/core/operations/batch-merge.ts) |
+| What evidence reaches the model and which references pass? | [Input budget](../src/core/collation-budget.ts), [model messages](../src/core/messages.ts) and [provenance checks](../src/core/provenance.ts) |
+| What happens after a failed request? | [Transport policy](../src/core/llm.ts) and [output-budget retries](../src/core/output-budget.ts) |
+| What gets stored? | [Cache writer](../src/core/cache.ts), [paths](../src/core/paths.ts) and [telemetry schema](../src/core/telemetry.ts) |
+| How are packages assembled? | [Standalone build](../scripts/build-mcp.mjs) and [plugin generator](../scripts/generate-plugin-bundles.mjs). Third-party runtime dependencies remain external to the standalone bundle. |
 
 <a id="cache-structure"></a>
 ## Cache Writes and Rotation
 
-For the directory layout, including batch folders, failed attempts and supplementary downloads, see [Cache Structure](RESEARCH-RESULTS.md#cache-structure).
+Repeating a query on the same Coordinated Universal Time (UTC) date selects the same live directory. Its name combines the date, a readable query stem and six hexadecimal characters from a Secure Hash Algorithm 1 (SHA-1) hash of the full query. The hash reduces collisions without guaranteeing uniqueness. See the [cache layout](RESEARCH-RESULTS.md#cache-structure) for the contents of a run.
 
-Each research run writes a cache entry named `<date>-<slug>-<hash>`. The `<hash>` is six hexadecimal characters from a Secure Hash Algorithm 1 (SHA-1) hash of the full query. It distinguishes queries sharing a readable stem and reduces collision risk; it does not guarantee unique names. The same query produces the same hash. Runs of that query on the same Coordinated Universal Time (UTC) date refresh the same directory; a different UTC date produces a different directory.
+A completed repeat tries to move the previous report, numbered sources, extractions and diagnostics to a sibling folder with `.1`, `.2` or a later suffix. Supplementary `llms-full-*` downloads stay in the live folder. The engine tries to update references in the archived report, but some can still name the live directory, for example after an unclosed code fence in a failure report. Rotation moves individual files. A failed or interrupted move can leave a partial archive, and a new run can replace files in place. To retain evidence, copy the whole run folder before repeating the query and read the named files from that copy.
 
-A completed refresh attempts to archive the previous report, extractions, numbered sources and diagnostics (including `meta.json`) to a numbered sibling folder (`<slug>.1`, then `.2` and so on). Rotation also attempts to rebase the archived report's cache references to the allocated sibling. New synthesis output keeps its generated inventory outside unfinished top-level or list code fences. Rotation recognises the final generated source-assessment preamble in older reports, so an unclosed model fence cannot hide that inventory from rebasing; quoted headings and fenced examples stay unchanged. An extraction-failure report has a different layout: an unclosed fence in its search summary can still hide saved-asset references from rebasing, leaving them pointed at the live folder.
-
-Rotation moves files individually, not atomically: failure is logged and falls back to in-place replacement, and an interrupted rotation can leave a partial archive. To retain evidence, copy the whole run folder before repeating a query and read its extraction and source files from the copy. Supplementary `llms-full-*` documentation stays with the live folder.
-
-A degraded refresh preserves a prior successful report and its metadata, extractions and sources, recording the failed attempt separately under `attempts/attempt-*/meta.json` when telemetry is enabled. Rejected synthesis diagnostics from that attempt use the same folder; a committed failure report keeps them beside the report. A `no-links` or `fetch-failed` refresh also preserves an earlier failure report; an `extraction-failed` or `collate-failed` refresh archives and replaces one (see [Failure Reports](#failure-reports)).
-
-Writers use a short cache lock and per-file atomic replacements; lockless readers are not promised whole-directory snapshot visibility.
+Writers take short locks and replace individual files atomically. Readers do not take those locks, so a reader opening several files during a refresh is not guaranteed to see one consistent generation. A degraded repeat follows the [failure-report policy](#failure-reports).
 
 ### Physical and Display Paths
 
-Both cache-writing tools resolve physical paths against the absolute session workspace, including the shared index and locks. `makeCachePath()` returns an absolute path. Prompts, result details, appendices and report headers use a separate display path, preserving native relative paths such as `.search/<slug>/`. Absolute and parent-relative native cache settings remain supported.
+File writes, cache indexes and locks use paths resolved against the session workspace. The path shown to the reader can differ: the native adapter can display `.search/<run>/`, while the standalone server gives absolute cache paths. Native configuration can use absolute or parent-relative cache roots. The standalone server instead validates that its cache stays within its workspace; its checks are not a sandbox against concurrent changes to the filesystem.
 
-Documentation downloads stage in unique directories under the configured cache root's `.staging/`, not the operating-system temporary directory. Writers settle before unconditional cleanup, including cancellation and cache-write failure. Downloads occur outside cache locks. Optional staging setup or cleanup failure is logged and does not discard the completed research result. Failed cleanup can leave a staging directory; there is no automatic sweep. Stop all research processes using the cache before inspecting the logged path and removing an abandoned directory. Native absolute and parent-relative cache settings can place staging outside the workspace; the standalone adapter separately validates workspace containment and rejects existing cache links.
+Supplementary downloads use separate directories under `.staging/` in the configured cache. A slow download therefore does not hold a publication lock. The engine waits for the download writers before attempting cleanup, including on cancellation. A staging or cleanup error is logged without invalidating the synthesis; failed cleanup can leave an abandoned directory.
 
 ### Telemetry Sidecar
 
-Unless disabled, completed and documented degraded `intelli_research` paths attempt a best-effort `meta.json` write, including no links found, all fetches failed and all extractions failed. When an earlier report is preserved, the sidecar goes in `attempts/attempt-<id>/meta.json` beneath that cache entry, so the entry's own `meta.json` keeps describing its report. Cancellation and thrown failures do not all produce a sidecar. The `outcome` field records which exit path produced the file, so the analysis script can measure degradation rates, not just success. The schema is owned by `src/core/telemetry.ts` and is additive-only: future versions add optional fields and never rename or remove existing ones.
+The local `meta.json` file describes one research attempt. Read `outcome` first: a completed synthesis, for example, can still include failed pages. A stage the run never reached can retain default counters. Completed and degraded runs attempt to write the sidecar; cancellation, an exception or a write failure can leave none. Counting sidecars counts records found, not every tool call. When a report is preserved, the current attempt's record belongs under `attempts/attempt-<id>/`, not beside the earlier report as its `meta.json`.
 
-Illustrative sidecar from an adapter version that supports the budget diagnostics below. Version and model strings are placeholders; the counts describe one completed run with partial extraction failure, possible truncation and an empty judge response.
+| Field Under `stages` | How to Interpret It |
+|---|---|
+| `search.annotationsHarvested` | Recovered provider citations, including addresses already in the answer or beyond the page cap. It does not count extra pages fetched. Zero does not identify why no citation was recovered. |
+| `fetch.succeeded`, `fetch.failed`, `fetch.winners` | Fetch outcomes and selected representations: `defuddle`, `defuddle-fallback`, `markdown` or `text`. An extraction failure is not a fetch failure. |
+| `extract.totalInputCharsApprox` | Page text counted up to the input cap once per fetched page. Excludes prompt wrappers and repeat calls. It measures text volume, not billed tokens. |
+| `extract.truncated`, `collate.truncated` | A count of retained extractions, or a flag for the selected synthesis, with an output-limit signal. Absence of a warning does not establish completeness. |
+| `extract.failureReasons` | Separates extractions that exhausted their allowance from other extraction failures. |
+| `extract.budgetRetries`, `collate.budgetRetries` | Additional attempts with larger token allowances, not retries after transient transport failures. `collate.budgetRetried` also flags when synthesis used this policy. |
+| `collate.summaryChars`, `collate.error`, `collate.inputBudget` | Synthesis length excludes the generated inventory. A failed synthesis can still record a reason and input reductions. Before/after lengths are extraction characters, not tokens; trimmed and dropped sources are counted separately. |
+| `extract.provider`, `collate.provider` | Observed serving routes. The extraction field is present when available observations agree; it does not identify a route for every page. |
+| `cacheSuggest.ran`, `cacheSuggest.degraded` | An attempted judge that throws can leave `ran: false` and `degraded: true`. A valid empty match list is not a failure. |
 
-```jsonc
-{
-  "schemaVersion": 1,
-  "extensionVersion": "<emitting adapter version>",
-  "query": "...",
-  "timestamp": "2026-11-02T12:00:00.000Z",
-  "durationMs": 12345,
-  "outcome": "completed",
-  "stages": {
-    "search": {
-      "model": "...",
-      "linksReturned": 10,
-      "retryFired": false,
-      "attempts": 1,
-      "degraded": false,
-      "annotationsHarvested": 20
-    },
-    "fetch": {
-      "requested": 10,
-      "succeeded": 8,
-      "failed": 2,
-      "winners": {
-        "defuddle": 6,
-        "markdown": 2
-      }
-    },
-    "extract": {
-      "model": "...",
-      "succeeded": 7,
-      "failed": 1,
-      "totalInputCharsApprox": 200000,
-      "totalOutputChars": 16000,
-      "truncated": 1,
-      "failureReasons": {
-        "budgetExhausted": 1,
-        "other": 0
-      },
-      "provider": "Novita"
-    },
-    "collate": {
-      "model": "...",
-      "summaryChars": 4000,
-      "truncated": true,
-      "provider": "Novita"
-    },
-    "cacheSuggest": {
-      "ran": true,
-      "surfaced": 0,
-      "degraded": true,
-      "slugs": [
-      ]
-    }
-  }
-}
-```
+`schemaVersion` identifies the record format; `extensionVersion` identifies the emitting adapter version. Interpret missing optional fields against that version and the stages reached. The [schema](../src/core/telemetry.ts) gives the full field inventory. The [session analyser](../scripts/README.md) summarises the records it finds.
 
-`outcome` is one of `completed`, `no-links`, `fetch-failed`, `extraction-failed` or `collate-failed`. `schemaVersion` is decoupled from `extensionVersion` so consumers can branch on payload shape without parsing the product semver. `stages.extract.totalInputCharsApprox` is a lower bound: it sums the truncated page content fed to extraction and excludes the per-call wrapper text, so it understates real input; relative comparisons across runs remain valid. `stages.search.annotationsHarvested` counts `url_citation` entries recovered from the response body; it can include URLs already present in the text and URLs beyond the fetch limit, so it is not the number of extra pages fetched. A zero count does not distinguish a model that emits no annotations from a search that ran and cited nothing; historical records and runs that never reached the search stage omit the field entirely. Standalone `intelli_search` calls do not write this sidecar.
+A batch member records its position and successfully fetched addresses. The separate `batch-meta.json` records entry outcomes, timing and concurrency. The batch `outcome` describes how many entries completed, not whether an expansion merge succeeded. Read `merge.outcome` for the latter. Merge `outputChars` measures accepted output, and `contradictions` and `gaps` count items the model listed, not independently verified disagreements or omissions.
 
-Budget diagnostics are optional members of `stages`. Their absence must be interpreted with the emitting version and the stages reached:
-
-- `extract.truncated` counts successful extractions that stopped at their output cap: finish reason `length`, or a reported output-token count reaching the cap. The field is written only when the count is nonzero. It warns of possible incomplete text, not a verified cut-off; without either signal it cannot be triggered.
-- `extract.budgetRetries` counts budget-retry attempts across all pages, so one page retried twice counts two. It is written only when nonzero.
-- `extract.failureReasons` is written when at least one extraction failed. `budgetExhausted` counts failures identified by finish reason `length`, reported output reaching the cap, or an adapter's structured budget-exhaustion signal; `other` counts the remaining extraction failures. Fetch failures are recorded separately in `fetch.failed`.
-- `collate.truncated` is written as `true` when the final synthesis stopped at its output cap, by finish reason or reported usage. An absent field does not prove completeness when neither signal is available.
-- `collate.budgetRetried` is written as `true`, and `collate.budgetRetries` with the number of retry attempts, when synthesis was retried with a doubled output cap. `collate.error` carries a bounded failure reason on a `collate-failed` run.
-- `collate.inputBudget` is written when the [collation input budget](#collation-input-budget) reduced anything, including on a `collate-failed` run: `budgetTokens`, `sources`, `trimmed`, `dropped`, `charsBefore` and `charsAfter`.
-- `fetch.winners` can include `text` for a saved text or code asset, beside `defuddle`, `defuddle-fallback` and `markdown`.
-- `extract.provider` records a route only when all available per-page route observations agree; unobserved routes are not evidence of agreement. It is omitted when no route is available or observed routes differ. `collate.provider` records the synthesis route when available. Native capture reads `provider` from stream events; standalone capture reads the completion's `provider` field. A standalone completion that throws before returning does not supply a route to the core. These fields do not identify a provider for every failed page.
-- `cacheSuggest.degraded` is written as `true` when an attempted judge call returns empty or unparseable output, or throws. A thrown call can leave `ran: false` with `degraded: true`; a parsed empty match list is a valid zero-match verdict, not degradation. Older records omit this distinction.
-
-These fields are additive. Records from versions before their introduction do not establish zero truncations, zero budget failures or a healthy judge.
-
-The file is written atomically (temp file then `rename`) so a crash never leaves a partial `meta.json`, and a best-effort sweep cleans up any `.tmp` orphan left by a prior crashed write. The write is fail-safe: failures are caught and logged, never surfacing to the pipeline result or the agent.
-
-The adapter supplies package identity; the core never discovers a manifest relative to its own module. `extensionVersion` retains the emitting adapter version. Native records keep their existing shape, while non-native records add optional `packageName` and `adapter` fields. This is local telemetry: the sidecar adds no network transmission or credential/account-identifier fields. It stores the full query and local result metadata, which can include personal or confidential information. Ordinary research still sends requests to configured external services. Set `disableTelemetry: true` to suppress the sidecar entirely. The bundled `scripts/analyze-sessions.sh` aggregates sidecars across projects to report per-stage success rates.
-
-Batch member sidecars carry `batch.id`, `batch.mode`, `batch.size` and one-based `batch.position`. On those entries `stages.fetch.urls` records the successfully fetched URLs: this is local browsing history. Single queries do not record that list. `disableTelemetry` suppresses both the member sidecars and the separate `batch-meta.json`, not the manifest or reports.
-
-`batch-meta.json` has `kind: "batch"` and its own `schemaVersion`. It records package identity, `id`, `mode`, start `timestamp`, `durationMs`, `size`, `concurrency` (entry limit capped at batch size), `extractionPool` (shared slot limit), and `cacheSuggest`. `entries` gives position, outcome, duration in milliseconds and committed path when present. The batch `outcome` describes entry completion, independently of the merge: `completed` for all, `partial` for some and `failed` for none.
-
-Expansion records also include `merge`: model, `outcome` (`completed`, `rejected`, `failed` or `skipped`), `entries`, `sourcesBeforeDedup` and `sources`, `inputChars`, `outputChars` and `durationMs`. `contradictions` and `gaps` count list items reported under those headings, not independently verified disagreements or omissions. The record includes `truncated`, `budgetRetries`, serving `provider` and `error` where available. `outputChars` is the accepted summary's length, so it is `0` for a rejected or failed merge whatever its candidates contained; a merge skipped for its input size records its measured `inputChars`.
+The sidecars send no telemetry over the network, but the full query and, for batch members, fetched addresses can be sensitive. Ordinary research still calls external services. `disableTelemetry` suppresses the member and batch sidecars, not reports, manifests or rejected-synthesis diagnostics.
 
 ## Cost Estimate
 
-A ten-page research run with the default models was estimated at ≈$0.09 in pipeline inference at the recorded September 2026 rates. The estimate assumes ten successful fetches of ≈50,000 characters each, ten extractions and one synthesis, without retries. It excludes the host agent's own inference and is neither a live quote nor a spending limit.
+The [September 2026 estimate](BENCHMARKS.md#decision-recorded) was ≈$0.09 in pipeline inference for ten successfully fetched pages of ≈50,000 characters each, ten extractions and one synthesis with Sonar and MiniMax M3, without retries. The benchmark measured extraction characters; the cost estimate projected token usage separately. It excludes the host agent's own inference and is neither a live quote nor a spending limit.
 
-| Step                                | Calls                 | Cost      |
-| ---------------------------------- | --------------------- | --------- |
-| Search (Sonar)                      | 1                     | ≈$0.007   |
-| Fetch (Defuddle + Markdown)         | 10 (≤4 concurrent) pairs | $0.00  |
-| Extract (M3 via OpenRouter)         | 10 (≤4 concurrent)    | ≈$0.07    |
-| Collate (M3 via OpenRouter)         | 1                     | ≈$0.01    |
-| Cache Suggest (M3 via OpenRouter)   | 0 or 1, if eligible cache history exists | ≈$0.0002 when run |
+Long pages increase the text sent to extraction. The default `extractMaxChars` allows 400,000 characters per page, eight times the estimate's assumption. Larger-budget retries can increase output allowances too: the default three attempts together allow up to seven times the initial token cap before any transport retries. An allowance is not a charge for tokens actually used.
 
-In a batch, each entry has its own search, page budget and collation. Five entries at `maxUrls: 3` can select up to fifteen pages, not three. The extraction pool limits simultaneous extractions, not search or collation calls. Expansion requests a merge when at least two entries complete and the summaries fit the input budget. The whole batch is one tool call, so its entries and, in expansion mode, the merge all count towards a host's tool-call deadline. Use a smaller batch or fewer pages per entry on a constrained account.
-
-Since v0.13.0 the search stage adds recovered provider citation URLs to prose links, increasing the candidate source set; `maxUrls` still caps page selection. The ≈$0.09 figure is the planning estimate for a full 10-page research run with the v0.14.0 default models (M3 and M2.7 had equal per-token prices in the recorded benchmark; M3 wrote ≈2× the extraction characters, with the cost estimate separately projecting greater token usage); lower `defaultUrls` to hold earlier spend. Changing the search model or engine also changes the search step's cost; configure it through [native model settings](PI-CONFIGURATION.md#choosing-an-alternative-search-configuration) or [MCP configuration](MCP.md#configuration). The extract and collate rows scale with the selected models.
-
-The estimate assumes pages of ≈50K characters. `extractMaxChars` (default 400,000) caps the text sent to extraction at ≈100,000 input tokens per page, so a ten-page run over long pages can send ≈1M input tokens to the extract model before collation, at a correspondingly higher cost. Budget retries add output: with the default `outputBudgetRetries`, one affected call's budget attempts can bill up to seven times its configured output cap, before transport retries. Lower `extractMaxChars` or `outputBudgetRetries` to bound that spend.
+In a batch the page budget applies per question: five entries at `maxUrls: 3` can select fifteen pages. The extraction pool controls simultaneous calls, not their number. Expansion can add a merge call; eligible cache history can add a suggestion call. For the settings that control those costs, see [native configuration](PI-CONFIGURATION.md#settings-reference) or [standalone tuning](MCP.md#tuning).
