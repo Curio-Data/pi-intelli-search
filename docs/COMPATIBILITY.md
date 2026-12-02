@@ -6,6 +6,7 @@ Find the host and installation route in the table below. A **local candidate** i
 |---|---|---|---|---|
 | `Pi` 0.86.0 (minimum) | Native extension, local 0.17.0 candidate | Research completed and recovered citations without the newer provider stream hook. | One floor-host scenario, not every setting or a registry install. | [8 October suite](#floor-modernisation-verification) |
 | `Pi` 1.6.0 | Native extension and standalone Model Context Protocol (MCP) server, local 0.25.0 candidates | The full 18-scenario suite passed twice, including native research and research through `Pi`'s MCP client. The floor scenario used 0.86.0. | Installation from the public registry. | [22 November suite](#0250-candidate-verification-2026-11-22) |
+| `Pi` 1.7.0 | Native extension and standalone MCP server built from `d765912` | Native search returned a citation supplied only by a loopback fixture. The host connected to the standalone server and listed all four tools. | Real-provider calls, `intelli_research`, MCP tool calls, interactive rendering and registry installation. | [2 December audit](#pi-170-verification-2026-12-02) |
 | Node.js 26.13.1 on Linux x86-64 | Standalone 0.24.0 candidate, independent installation from a local tarball | The installed server answered protocol requests and fetched a page from a local test server using its native fetch libraries. | Provider access and fetching on macOS or Windows. | [Runtime and dependency checks](#standalone-mcp-server-curio-datamcp-intelli-search) |
 | Claude Code 2.1.330 | Plugin with local 0.25.0 server tarball | The host called the plugin and returned research in the credentialed scenario. | Research with the published server. | [22 November suite](#0250-candidate-verification-2026-11-22) |
 | Claude Code 2.1.327 | Marketplace plugin, public MCP 0.24.0 | The host connected and exposed the installed skill. | Inference. | [18 November registry check](#published-0240-registry-pin-verification-2026-11-18) |
@@ -30,7 +31,7 @@ Two details determine how far a result applies: **where the package came from** 
 |---|---|
 | Deterministic | Unit, contract, protocol and packaging tests exercise the selected behaviour without model inference. Package installation can still need registry access. |
 | Live: `Pi` host | Research ran through the native extension or `Pi`'s MCP client with a real provider. |
-| Live: credential-free host | Installation, connection, tool or skill discovery, or credential delivery was checked as stated. A dummy key cannot establish provider access. |
+| Live: credential-free host | Installation, connection, discovery, credential delivery or tool execution against a fixture was checked as stated. A dummy key cannot establish provider access. |
 | Live: credentialed host | A real host session used the credential route named in the record. The repeatable Claude Code scenario used a non-refreshing token; the Codex scenario used a dedicated test login, not a copy of the operator's login. |
 | One-time recorded | The 4 October credentialed observations are historical, not repeatable test instructions. Copying an OAuth login can invalidate the operator's refresh-token chain. |
 
@@ -38,7 +39,7 @@ In the records, **local-tarball** means installation from a packed local build. 
 
 ## Host and Runtime Records
 
-- [`Pi` versions and native peers](#native-pi-extension-curio-datapi-intelli-search), including targeted [1.6.0](#pi-160-verification-2026-11-21), [1.5.0](#pi-150-verification-2026-11-03), [1.3.0](#pi-130-verification-2026-10-16) and [1.2.0](#pi-120-verification-2026-10-13) interface audits.
+- [`Pi` versions and native peers](#native-pi-extension-curio-datapi-intelli-search), including targeted [1.7.0](#pi-170-verification-2026-12-02), [1.6.0](#pi-160-verification-2026-11-21), [1.5.0](#pi-150-verification-2026-11-03), [1.3.0](#pi-130-verification-2026-10-16) and [1.2.0](#pi-120-verification-2026-10-13) interface audits.
 - [Standalone server runtimes and fetch libraries](#standalone-mcp-server-curio-datamcp-intelli-search).
 - Host plugins: [Claude Code](#claude-code-evidence-and-limits), [Codex](#codex-evidence-and-limits) and [DeepSeek Harness](#deepseek-harness-evidence-and-limits).
 
@@ -57,6 +58,7 @@ In the records, **local-tarball** means installation from a packed local build. 
 | 1.5.0 | [Native and MCP-client research](#pi-150-verification-2026-11-03) on the 0.20.0 and 0.21.0 trees. |
 | 1.5.2 | The [0.23.0 suite](#0230-candidate-verification-2026-11-11) passed 15 of 15 in one run. For [0.24.0](#0240-candidate-verification-2026-11-18), 15 of 17 passed together; the other two passed separately. |
 | 1.6.0 | [Targeted native and MCP-client runs](#pi-160-verification-2026-11-21) and two subsequent full suites on the [0.25.0 candidate](#0250-candidate-verification-2026-11-22). |
+| 1.7.0 | [Native search against a fixture and MCP tool discovery](#pi-170-verification-2026-12-02). The retry comparison found a difference in error handling. |
 
 **Minimum-host check.** On `a52bd31`, scenario 15 completed native research on 0.86.0 and recovered 13 provider citations without the newer stream hook (`search.linksReturned=1`, `search.annotationsHarvested=13`). The host installation was isolated, but the extension still resolved its one runtime peer value, `CONFIG_DIR_NAME`, from the checkout. The value was identical across the supported range. The subsequent catalogue-hint fix (`3ddd9f7`) affected only the error path. On the same commit, scenario 01 on 1.1.0 recorded one successful fetch and 1,464 synthesis characters. Neither targeted run was the full merged-tree suite.
 
@@ -118,7 +120,21 @@ The Web **Add plugin**, **Versions** and **Update** routes, the shipped `web` pr
 
 ## Native Host Audits
 
-These audits compare a new host with its predecessor, then record which local research calls actually ran. A successful type check establishes that the extension compiles against the inspected declarations, not that every tool or provider was exercised. The records are ordered by host version, newest first.
+These audits compare a new host with its predecessor, then record which host behaviours were checked at runtime. A successful type check establishes that the extension compiles against the inspected declarations, not that every tool or provider was exercised. The records are ordered by host version, newest first.
+
+### `Pi` 1.7.0 Verification (2026-12-02)
+
+The local build at `d765912` loaded on `Pi` 1.7.0 without a host-specific change. The installed host software development kit invoked `intelli_search` directly and sent one streaming request to a loopback fixture. The tool result contained a numbered source whose URL appeared only in a provider annotation. No agent-loop model ran. Separately, the installed CLI loaded the four native tools and resolved the three registered Sonar models in the profile selected by `--agent-dir`, overriding `PI_CODING_AGENT_DIR`. As an MCP client it connected to the local standalone server with explicit configuration and listed all four tools. These checks cover neither live provider research nor an install from the registry.
+
+The extension type-checked with its imports mapped to the shipped 1.7.0 declarations. From 1.6.1 to 1.7.0, the extension and model registry declarations were byte-identical; the provider request and citation hooks kept their signatures. The changelog-parser check and the repository's deterministic suites passed. The removed host installation telemetry is unrelated to the extension's local research records. The [1.7.0 release](https://github.com/earendil-works/pi/releases/tag/v1.7.0) adds image generation options and improves [_GitHub Copilot_](https://github.com/features/copilot) prompt caching. Neither requires changes to the text research pipeline. The default research models still resolve. For [custom stage models](PI-CONFIGURATION.md#model-configuration), check the exact provider and model ID: the Qwen Token Plan Individual catalogue replaced `qwen4-max-preview` with `qwen4-max`, `ant-ling` replaced `Ring-2.6-1T` with `Ling-3.1-flash`, and the Cloudflare catalogues for Workers AI and AI Gateway dropped Kimi K2.6 and K2.7 Code. A catalogue entry does not establish access for a particular account.
+
+**Retry behaviour.** Native research does not inherit the retry rules introduced in `Pi` 1.6.1 for the host's own model calls: the extension disables SDK retries and classifies failures in its [shared policy](../src/core/util.ts). The host's classifier was unchanged from 1.6.1 to 1.7.0, but the project's fixture still describes 1.6.0. The host classified the messages `HTTP 525`, `Provider returned an empty response` and ten other examples as retryable; the extension did not. Both recognised `The provider is temporarily unavailable` and rejected `HTTP 429 insufficient_quota`. These are comparisons of error text, not twelve failed requests: an adapter that adds `server error` to a status already produces a match. Aligning the shared classifier is the recommended change; it was not part of this verification.
+
+**Profile and diagnostic improvements.** On 1.7.0, use `--agent-dir <dir>` to select a non-default profile; on older hosts use `PI_CODING_AGENT_DIR`. The host's resume commands now retain the non-default profile. In compatible terminals, automatic resume also retains the original resource and restriction flags; the command printed on exit does not repeat those flags. This is documented host behaviour, not a tested terminal workflow. If a custom model is missing, look for a `models.json` warning in the interactive session or on standard error in print, JSON or remote procedure call mode. With an invalid `contextWindow`, the host reported the field and expected type in remote procedure call mode.
+
+Since 1.6.1 more providers emit `after_provider_response` on HTTP errors. On a 429 [the footer](../src/index.ts) appends `s` to the raw `Retry-After` header. Separately, [the native per-call hook](../src/llm.ts) reads a numeric delay on 429 and 5xx responses. Accepting HTTP dates in both paths would avoid displaying a date as seconds or ignoring it when scheduling the next attempt. [The standalone adapter](../packages/mcp/src/providers/openrouter.ts) already parses both forms.
+
+The check logs and classifier examples are retained locally in `evidence/agents/2026-12-02-pi170-audit/checks/`, outside Git. The repository lockfile audit on the same day reported two high and three critical entries in the development dependency tree, which pins the development host to 1.1.0. It did not audit the installed 1.7.0 distribution or the production tarballs.
 
 ### `Pi` 1.6.0 Verification (2026-11-21)
 
