@@ -4,6 +4,20 @@ This changelog records notable changes to the native `Pi` extension, the standal
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the repository's [versioning scheme](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/AGENTS.md#versioning-scheme-three-packages-one-core).
 
+## [pi-0.26.0] - Candidate
+
+- Research now retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response`, `provider finish_reason: error`, HTTP `525` and `request rate increased too quickly`. The shared classifier still checks for quota or billing failures first. Attempt limits, model defaults and the minimum host version are unchanged.
+- Native research accepts `Retry-After` as an HTTP date as well as a delay in seconds on rate-limit and server-error responses. The interactive rate-limit notice displays the remaining seconds instead of appending `s` to the date.
+- The package README now leads to separate guides for [native setup](docs/PI.md), [configuration](docs/PI-CONFIGURATION.md), [shared tuning](docs/TUNING.md), [tool use](docs/USAGE.md) and [interpreting research results](docs/RESEARCH-RESULTS.md).
+
+## [mcp-0.26.0] - Candidate
+
+Core retry classification is shared with [pi-0.26.0] and recorded there. Only messages that the standalone adapter passes to the classifier can trigger a match. For example, the adapter already reports HTTP `525` as a server error, and it does not forward raw provider error bodies. It already accepted dated `Retry-After` headers. Its [operator guide](docs/MCP.md) separates plugin installation from direct server registration and explains how to verify each route.
+
+## [dsh-0.26.0] - Candidate
+
+The bundle pins MCP 0.26.0. Its README links to the matching [profile setup guide](docs/DSH.md) and the [shared tuning reference](docs/TUNING.md).
+
 ## [mcp-0.25.2] - 2026-11-23
 
 The package README now charts weekly downloads for the native extension, MCP server and DeepSeek Harness bundle. The three counts are added without adjustment for installations that download both the bundle and the server. Research behaviour is unchanged.
@@ -714,6 +728,9 @@ Core behaviour is shared with [pi-0.15.0] and recorded there. The initial alpha 
 - CI/CD via _GitHub_ Actions (publish to `npm` on release).
 
 [dsh-0.25.0]: https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/docs/plans/dsh-host/RELEASE-025.md
+[pi-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.26.0
+[mcp-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.26.0
+[dsh-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.26.0
 [mcp-0.25.2]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.2
 [dsh-0.25.2]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.25.2
 [mcp-0.25.1]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.1

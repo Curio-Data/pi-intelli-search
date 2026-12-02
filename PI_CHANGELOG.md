@@ -4,6 +4,12 @@
 
 Native `Pi` extension release notes, generated from the repository `CHANGELOG.md`. Standalone Model Context Protocol (MCP) server and DeepSeek Harness (dsh) release notes remain in that canonical changelog.
 
+## [0.26.0] - Candidate
+
+- Research now retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response`, `provider finish_reason: error`, HTTP `525` and `request rate increased too quickly`. The shared classifier still checks for quota or billing failures first. Attempt limits, model defaults and the minimum host version are unchanged.
+- Native research accepts `Retry-After` as an HTTP date as well as a delay in seconds on rate-limit and server-error responses. The interactive rate-limit notice displays the remaining seconds instead of appending `s` to the date.
+- The package README now leads to separate guides for [native setup](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI.md), [configuration](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI-CONFIGURATION.md), [shared tuning](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/TUNING.md), [tool use](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/USAGE.md) and [interpreting research results](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/RESEARCH-RESULTS.md).
+
 ## [0.25.0] - 2026-11-22
 
 ### Fixed

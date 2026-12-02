@@ -1,7 +1,7 @@
 <!-- packages:dsh hidden
 # Intelli Search for DeepSeek Harness
 
-For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v{{MCP_VERSION}}/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v{{MCP_VERSION}}/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
+The [profile guide](docs/DSH.md) and [credential instructions](docs/DSH.md#credentials) are pinned to the matching MCP release, `mcp-v{{MCP_VERSION}}`. These links become available when that tag exists. For an earlier installed bundle, use the setup guide for its own version.
 
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
@@ -22,7 +22,7 @@ For the installed bundle, use the [setup guide shipped with its pinned release](
 <!-- /packages -->
 <!-- packages:pi,mcp,dsh -->
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](./LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1253%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1273%20passing-brightgreen)
 
 `intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the collected page text and the successful extractions as separate files under `.search/` by default.
 
@@ -204,20 +204,10 @@ For other hosts, see the [package chooser](README.md#three-packages-one-engine).
 <!-- packages:pi,mcp,dsh -->
 
 ### Technical Reference
-<!-- /packages -->
-<!-- packages:pi,mcp -->
 
 - **[Research Tuning](docs/TUNING.md)**
 
   Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
-<!-- /packages -->
-<!-- packages:dsh hidden
-
-- **[Research Tuning](packages/mcp/README.md#tuning)**
-
-  Look up the settings for the server version launched by this bundle.
--->
-<!-- packages:pi,mcp,dsh -->
 
 - **[Architecture](docs/ARCHITECTURE.md)**
 

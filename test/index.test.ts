@@ -136,6 +136,21 @@ describe("after_provider_response handler", () => {
     );
   });
 
+  it("shows a relative delay for a dated 429 and never displays malformed header text", async (t) => {
+    const now = Date.UTC(2026, 11, 2, 12);
+    t.mock.method(Date, "now", () => now);
+    for (const [header, suffix] of [[new Date(now + 12_000).toUTCString(), "after 12s"], ["bad date", "shortly"]]) {
+      let handler: Function | undefined;
+      const { default: register } = await import("../src/index.js");
+      register({ registerTool() {}, on(event: string, h: Function) { if (event === "after_provider_response") handler = h; } } as never);
+      let status: string | undefined;
+      handler!({ status: 429, headers: { "retry-after": header } }, {
+        hasUI: true, ui: { setStatus(_key: string, text: string) { status = text; } },
+      });
+      assert.equal(status, `⏳ Rate limited — retry ${suffix}`);
+    }
+  });
+
   it("debounces 429 notifications (only one per 30s)", async () => {
     const setStatusCalls: Array<[string, string | undefined]> = [];
     let handler: Function | undefined;

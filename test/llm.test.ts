@@ -78,6 +78,30 @@ describe("native retry notice delivery", () => {
     __harness.registryStreamSimple = originalFacade;
   });
 
+  for (const [header, expectedMs] of [
+    ["Tue, 01 Dec 2026 12:00:12 GMT", 10], // capped
+    ["Tue, 01 Dec 2026 12:00:01 GMT", 8], // below the cap
+    ["Tue, 31 Nov 2026 12:00:12 GMT", 0], // invalid, fall back to ordinary backoff
+  ] as const) {
+    it(`schedules a retry in ${expectedMs}ms for the Retry-After header ${header}`, async (t) => {
+      t.mock.method(Date, "now", () => Date.UTC(2026, 11, 1, 12, 0, 0, 992));
+      let attempts = 0;
+      __harness.registryStreamSimple = async (_registry, model, _context, options) => {
+        if (++attempts > 1) return successfulResponse();
+        await options?.onResponse?.({ status: 525, headers: { "retry-after": header } }, model);
+        return { ...successfulResponse(), stopReason: "error", errorMessage: "HTTP 525" };
+      };
+      const notices: string[] = [];
+      assert.equal(await callLlm(contextFor({ ok: true, apiKey: "synthetic" }), CFG, "system", "user", {
+        retry: { attempts: 2, baseDelayMs: 0, maxDelayMs: 10 },
+        onRetryNotice: (text) => notices.push(text),
+      }), "ok");
+      assert.equal(attempts, 2);
+      assert.equal(notices.length, 1);
+      assert.ok(notices[0].endsWith(`retrying in ${expectedMs}ms`), notices[0]);
+    });
+  }
+
   for (const withNotice of [false, true]) {
     it(`facade retries stay console-free ${withNotice ? "with" : "without"} a notice callback`, async (t) => {
       let attempts = 0;
