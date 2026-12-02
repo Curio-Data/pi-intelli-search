@@ -179,7 +179,6 @@ it("the documented setup keeps the entered key off the environment and preserves
     // Replace npx, not the documented pipeline. Never load credentials or call the registry.
     writeFileSync(join(dir, "npx"), `#!/bin/bash
 [[ ! -v key && $OPENROUTER_API_KEY == previous ]] || exit 81
-[[ $1 == -y && $2 == --package && $3 == "$MCP_PACKAGE" ]] || exit 84
 IFS= read -r supplied && [[ $supplied == dummy-input ]] || exit 82
 exit "$STUB_STATUS"
 `, { mode: 0o700 });

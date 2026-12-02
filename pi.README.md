@@ -51,7 +51,7 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 
 ### `Pi` Native Extension
 
-Install the current published extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
+Install the extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
 
 ```bash
 pi install npm:@curio-data/pi-intelli-search

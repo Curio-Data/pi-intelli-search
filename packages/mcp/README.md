@@ -54,14 +54,14 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 <a id="route-a-direct-mcp-configuration"></a><a id="generic-mcp-host"></a><a id="route-b-claude-code-plugin"></a><a id="claude-code-plugin"></a><a id="claude-code"></a><a id="route-c-codex-plugin"></a><a id="codex"></a>
 `@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md#registration-routes) and [generic stdio hosts](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
 
-From the project directory, add the plugin from the current marketplace catalogue:
+From the project directory, add the plugin:
 
 ```bash
 codex plugin marketplace add Curio-Data/pi-intelli-search
 codex plugin add intelli-search --marketplace curio-data-plugins
 ```
 
-In Bash, set `MCP_PACKAGE` to the exact package argument after `--package` in the installed plugin's `.mcp.json`, including its version. This runs setup from the same server version the plugin launches. Before entering the OpenRouter key, check the [credential path using the same `XDG_CONFIG_HOME` as Codex](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md#codex). By default setup writes a private file in the user's configuration directory. If `apiKeyFile` selects another file, setup replaces its contents, even if it is in the project; DeepSeek Harness is affected if it uses that file too. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
+In Bash, enter the OpenRouter key at the hidden prompt. Setup writes to a private per-user file, not to the project. If the configuration already selects a key file, setup replaces its contents; this affects DeepSeek Harness too if it uses that file. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
 
 ```bash
 (
@@ -70,7 +70,7 @@ In Bash, set `MCP_PACKAGE` to the exact package argument after `--package` in th
   unset key || exit 1
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
-  printf '%s\n' "$key" | npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the installed plugin}" mcp-intelli-search setup
+  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
 )
 ```
 

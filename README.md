@@ -1,7 +1,7 @@
 <!-- packages:dsh hidden
 # Intelli Search for DeepSeek Harness
 
-The [profile guide](docs/DSH.md) and [credential instructions](docs/DSH.md#credentials) are pinned to the matching MCP release, `mcp-v{{MCP_VERSION}}`. These links become available when that tag exists. For an earlier installed bundle, use the setup guide for its own version.
+For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v{{MCP_VERSION}}/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v{{MCP_VERSION}}/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
 
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
@@ -88,7 +88,7 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 <!-- packages:pi -->
 ### `Pi` Native Extension
 
-Install the current published extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
+Install the extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
 
 ```bash
 pi install npm:@curio-data/pi-intelli-search
@@ -106,14 +106,14 @@ See the [native installation guide](docs/PI.md) for other credential and install
 <a id="route-a-direct-mcp-configuration"></a><a id="generic-mcp-host"></a><a id="route-b-claude-code-plugin"></a><a id="claude-code-plugin"></a><a id="claude-code"></a><a id="route-c-codex-plugin"></a><a id="codex"></a>
 `@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](docs/MCP.md#registration-routes) and [generic stdio hosts](docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
 
-From the project directory, add the plugin from the current marketplace catalogue:
+From the project directory, add the plugin:
 
 ```bash
 codex plugin marketplace add Curio-Data/pi-intelli-search
 codex plugin add intelli-search --marketplace curio-data-plugins
 ```
 
-In Bash, set `MCP_PACKAGE` to the exact package argument after `--package` in the installed plugin's `.mcp.json`, including its version. This runs setup from the same server version the plugin launches. Before entering the OpenRouter key, check the [credential path using the same `XDG_CONFIG_HOME` as Codex](docs/MCP.md#codex). By default setup writes a private file in the user's configuration directory. If `apiKeyFile` selects another file, setup replaces its contents, even if it is in the project; DeepSeek Harness is affected if it uses that file too. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
+In Bash, enter the OpenRouter key at the hidden prompt. Setup writes to a private per-user file, not to the project. If the configuration already selects a key file, setup replaces its contents; this affects DeepSeek Harness too if it uses that file. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
 
 ```bash
 (
@@ -122,7 +122,7 @@ In Bash, set `MCP_PACKAGE` to the exact package argument after `--package` in th
   unset key || exit 1
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
-  printf '%s\n' "$key" | npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the installed plugin}" mcp-intelli-search setup
+  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
 )
 ```
 
@@ -135,7 +135,7 @@ Run `codex` from the project directory and ask: “Use `intelli_search` to find 
 
 The [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) profile bundle installs the research skill and starts the standalone server. Use `dsh` in the range `>=0.2.2-rc.1 <0.3.0`, Node.js 24.9 or later, and `node`, `npx` and `pnpm` on `PATH`. The first start downloads the server. See [verified hosts and platforms](docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
 
-From the project directory, install the current published bundle into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
+From the project directory, install into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
 
 ```bash
 (
@@ -204,10 +204,20 @@ For other hosts, see the [package chooser](README.md#three-packages-one-engine).
 <!-- packages:pi,mcp,dsh -->
 
 ### Technical Reference
+<!-- /packages -->
+<!-- packages:pi,mcp -->
 
 - **[Research Tuning](docs/TUNING.md)**
 
   Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
+<!-- /packages -->
+<!-- packages:dsh hidden
+
+- **[Research Tuning](packages/mcp/README.md#tuning)**
+
+  Look up the settings for the server version launched by this bundle.
+-->
+<!-- packages:pi,mcp,dsh -->
 
 - **[Architecture](docs/ARCHITECTURE.md)**
 

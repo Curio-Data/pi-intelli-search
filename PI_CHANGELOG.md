@@ -6,9 +6,8 @@ Native `Pi` extension release notes, generated from the repository `CHANGELOG.md
 
 ## [0.26.0] - 2026-12-02
 
-- Research now retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response`, `provider finish_reason: error`, HTTP `525` and `request rate increased too quickly`. The shared classifier still checks for quota or billing failures first. Attempt limits, model defaults and the minimum host version are unchanged.
-- Native research accepts `Retry-After` as an HTTP date as well as a delay in seconds on rate-limit and server-error responses. The interactive rate-limit notice displays the remaining seconds instead of appending `s` to the date.
-- The package README now links to release-matched guides for [native setup](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI.md), [configuration](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI-CONFIGURATION.md), [shared tuning](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/TUNING.md), [tool use](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/USAGE.md) and [interpreting research results](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/RESEARCH-RESULTS.md).
+- Research retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response` and HTTP `525`.
+- Native research accepts HTTP dates in `Retry-After` headers. The rate-limit notice displays the remaining delay in seconds.
 
 ## [0.25.0] - 2026-11-22
 

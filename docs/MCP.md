@@ -162,7 +162,7 @@ For a billed search, choose one credential route **before running setup**:
 - With the default configuration, if `OPENROUTER_API_KEY` is exported in the shell that launches Codex, the plugin forwards it and it takes precedence. The stock launcher forwards that variable and `XDG_CONFIG_HOME`; selecting a different `apiKeyEnv` in the file does not configure the launcher to forward it. There is no need to write a key file. Restart Codex from that shell after changing the environment key.
 - For a stored key, open Bash with the same `XDG_CONFIG_HOME` as Codex. Before entering a key, check `mcp-intelli-search/config.json` under that directory (use `$HOME/.config` if `XDG_CONFIG_HOME` is unset or relative). If `providers.openrouter.apiKeyFile` names a file, setup replaces its contents. Otherwise it writes `openrouter.key` beside the configuration. DeepSeek Harness will use the replacement too if it selects that path. To switch from an environment key to this file, unset the selected key variable and restart Codex from that shell.
 
-In Bash, set `MCP_PACKAGE` to the exact argument after `--package` in the installed Codex plugin's `.mcp.json`, including the version. An unversioned setup command can resolve a different server. Then enter the key at the hidden prompt:
+To store the key, enter it at the hidden prompt:
 
 ```bash
 (
@@ -171,7 +171,7 @@ In Bash, set `MCP_PACKAGE` to the exact argument after `--package` in the instal
   unset key || exit 1
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
-  printf '%s\n' "$key" | npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the installed plugin}" mcp-intelli-search setup
+  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
 )
 ```
 

@@ -2,7 +2,7 @@
 
 # Intelli Search for DeepSeek Harness
 
-The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/DSH.md) and [credential instructions](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/DSH.md#credentials) are pinned to the matching MCP release, `mcp-v0.26.0`. These links become available when that tag exists. For an earlier installed bundle, use the setup guide for its own version.
+For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
 
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
@@ -51,7 +51,7 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 
 The [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) profile bundle installs the research skill and starts the standalone server. Use `dsh` in the range `>=0.2.2-rc.1 <0.3.0`, Node.js 24.9 or later, and `node`, `npx` and `pnpm` on `PATH`. The first start downloads the server. See [verified hosts and platforms](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
 
-From the project directory, install the current published bundle into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
+From the project directory, install into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
 
 ```bash
 (
@@ -92,9 +92,9 @@ This bundle launches `@curio-data/mcp-intelli-search@0.26.0`. The [compatibility
 
 ### Technical Reference
 
-- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/TUNING.md)**
+- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/packages/mcp/README.md#tuning)**
 
-  Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
+  Look up the settings for the server version launched by this bundle.
 
 - **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/ARCHITECTURE.md)**
 

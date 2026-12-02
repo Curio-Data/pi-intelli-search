@@ -267,7 +267,7 @@ describe("repository package READMEs", () => {
     ] as const) {
       const index = page.split("\n## Documentation\n")[1].split(/\n## /)[0].trim();
       const guides = [...index.matchAll(/^- \*\*\[[^\n]+?\]\([^\n)]*docs\/([\w-]+\.md)\)\*\*\n\n  \S/gm)].map(m => m[1]);
-      assert.deepEqual(guides, ["USAGE.md", "RESEARCH-RESULTS.md", ...hostGuides, "TUNING.md", "ARCHITECTURE.md", "COMPATIBILITY.md", "COMPARISON.md"]);
+      assert.deepEqual(guides, ["USAGE.md", "RESEARCH-RESULTS.md", ...hostGuides, ...(page === generated.dsh ? [] : ["TUNING.md"]), "ARCHITECTURE.md", "COMPATIBILITY.md", "COMPARISON.md"]);
       assert.match(index, /\n\[Full changelog\]\([^\n)]+\)$/);
     }
     assert.match(rootView, /^## Project Background$/m);
@@ -1065,7 +1065,8 @@ describe("canonical dsh operator content", () => {
   it("links the dsh package page to release-matched operator guides", () => {
     assert.match(rootView, /dsh plugin --profile "\$profile" add @curio-data\/dsh-intelli-search/);
     assert.ok((anchorsOf(rootView) as Set<string>).has("deepseek-harness"));
-    for (const file of ["TUNING", "DSH", "USAGE", "RESEARCH-RESULTS", "ARCHITECTURE"]) {
+    assert.ok(landing.includes(`${release}packages/mcp/README.md#tuning`), "the shipped version's tuning reference");
+    for (const file of ["DSH", "USAGE", "RESEARCH-RESULTS", "ARCHITECTURE"]) {
       assert.ok(landing.includes(`${release}docs/${file}.md`));
     }
     assert.doesNotMatch(landing, /\{\{|\]\(#/);
