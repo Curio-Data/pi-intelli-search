@@ -20,7 +20,7 @@
 <!-- /packages -->
 <!-- packages:pi,mcp,dsh -->
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](./LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1253%20passing-brightgreen)
 
 `intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the collected page text and the successful extractions as separate files under `.search/` by default.
 
@@ -185,7 +185,7 @@ For other hosts, see the [package chooser](README.md#three-packages-one-engine).
 
 - **[`Pi` Configuration](docs/PI-CONFIGURATION.md)**
 
-  The recipes show how to change models, limit the number of pages or use different settings for one project. The settings reference gives the default and effect of each option.
+  The recipes show how to change models, limit the number of pages or use different settings for one project.
 <!-- /packages -->
 <!-- packages:mcp -->
 
@@ -202,6 +202,20 @@ For other hosts, see the [package chooser](README.md#three-packages-one-engine).
 <!-- packages:pi,mcp,dsh -->
 
 ### Technical Reference
+<!-- /packages -->
+<!-- packages:pi,mcp -->
+
+- **[Research Tuning](docs/TUNING.md)**
+
+  Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
+<!-- /packages -->
+<!-- packages:dsh hidden
+
+- **[Research Tuning](packages/mcp/README.md#tuning)**
+
+  Look up the settings for the server version launched by this bundle.
+-->
+<!-- packages:pi,mcp,dsh -->
 
 - **[Architecture](docs/ARCHITECTURE.md)**
 

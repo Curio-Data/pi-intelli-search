@@ -339,7 +339,8 @@ skills/
 
 docs/
 ├── PI.md                     # Install and verify the native Pi extension
-├── PI-CONFIGURATION.md       # Choose models and tune native extension settings
+├── PI-CONFIGURATION.md       # Choose models and configure native extension settings
+├── TUNING.md                 # Canonical shared tuning catalogue across hosts
 ├── MCP.md                    # Connect and configure the standalone server for an MCP host
 ├── DSH.md                    # Install and troubleshoot the plugin in a DeepSeek Harness profile
 ├── USAGE.md                  # Ask for search or research in chat and check the answer
@@ -509,7 +510,7 @@ After successful synthesis, research probes one URL per distinct hostname among 
 
 ### Settings
 
-Loaded from `~/.pi/agent/settings.json` and, only for trusted projects, `<project>/<CONFIG_DIR_NAME>/settings.json`. The nested `pi-intelli-search` namespace is preferred; flat `intelli*` prefixed keys are a deprecated fallback. Cached by agent directory, project directory, trust state, and configuration-directory name, then invalidated on `session_start`. Rate-limit resilience keys (`llmTimeoutMs`, `llmRetryAttempts`, `retryBaseDelayMs`, `retryMaxDelayMs`, `searchRetryAttempts`, `minRequestIntervalMs`) tune retry, timeout, and throttling. The `searchWebSearch` block (OpenRouter web search server tool, off by default, OpenRouter provider only) replaces the whole default object when set: there is no per-key merge, and an omitted `reasoning` falls back to `low`. See `docs/PI-CONFIGURATION.md` for all native settings keys and defaults (the canonical reference).
+Loaded from `~/.pi/agent/settings.json` and, only for trusted projects, `<project>/<CONFIG_DIR_NAME>/settings.json`. The nested `pi-intelli-search` namespace is preferred; flat `intelli*` prefixed keys are a deprecated fallback. Cached by agent directory, project directory, trust state, and configuration-directory name, then invalidated on `session_start`. Rate-limit resilience keys (`llmTimeoutMs`, `llmRetryAttempts`, `retryBaseDelayMs`, `retryMaxDelayMs`, `searchRetryAttempts`, `minRequestIntervalMs`) tune retry, timeout, and throttling. The `searchWebSearch` block (OpenRouter web search server tool, off by default, OpenRouter provider only) replaces the whole default object when set: there is no per-key merge, and an omitted `reasoning` falls back to `low`. Use `docs/TUNING.md` for the shared tuning catalogue and `docs/PI-CONFIGURATION.md` for native model choices, configuration placement and overrides.
 
 ### Cache
 

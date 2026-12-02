@@ -154,7 +154,7 @@ With no per-user configuration file, the server uses built-in defaults: OpenRout
 
 The per-user file is `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`, shared with the Codex launcher. It is strict: only `providers`, `models` and an optional `tuning` object are accepted, all three model roles are required, and unknown keys, wrong types and out-of-range values are rejected rather than ignored. `defaultUrls` must not exceed `maxUrls`, and search needs a Sonar model unless the `searchWebSearch` tool is enabled. A file without `apiKeyFile` still uses the default credential path when loaded from the implicit per-user location. An explicit `--config` does not add that fallback. Custom models must appear in OpenRouter's catalogue with the capabilities their role needs, and be available to the account.
 
-The following example keeps the default models but changes the page limits. With these settings each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) in the standalone server guide list every key and its accepted values.
+The following example keeps the default models but changes the page limits. With these settings each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. Set these values in the server's `tuning` object. The [research tuning reference](TUNING.md) gives the defaults and ranges; the [server configuration](MCP.md#configuration) defines the file format.
 
 ```json
 {
@@ -273,7 +273,6 @@ The following guides cover the shared engine and its other hosts:
 
 - [Three Packages, One Engine](../README.md#three-packages-one-engine): how the standalone server and the two host-specific packages fit together.
 - [Usage examples](USAGE.md#usage-examples): questions to ask in chat, including requests for separate answers or a combined report.
-- [Configuration](MCP.md#configuration) and [Tuning](MCP.md#tuning) for every key, model constraint and accepted range.
 - [Timeouts and Troubleshooting](MCP.md#timeouts-and-troubleshooting) for every diagnostic.
 - [Cost](ARCHITECTURE.md#cost-estimate), [Cache Structure](RESEARCH-RESULTS.md#cache-structure) and [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
 - [Compatibility record](COMPATIBILITY.md#deepseek-harness-evidence-and-limits) and [Changelog](../CHANGELOG.md).

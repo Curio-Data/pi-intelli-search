@@ -249,7 +249,7 @@ describe("repository package READMEs", () => {
     ] as const) {
       const index = page.split("\n## Documentation\n")[1].split(/\n## /)[0].trim();
       const guides = [...index.matchAll(/^- \*\*\[[^\n]+?\]\([^\n)]*docs\/([\w-]+\.md)\)\*\*\n\n  \S/gm)].map(m => m[1]);
-      assert.deepEqual(guides, ["USAGE.md", "RESEARCH-RESULTS.md", ...hostGuides, "ARCHITECTURE.md", "COMPATIBILITY.md", "COMPARISON.md"]);
+      assert.deepEqual(guides, ["USAGE.md", "RESEARCH-RESULTS.md", ...hostGuides, ...(page === generated.dsh ? [] : ["TUNING.md"]), "ARCHITECTURE.md", "COMPATIBILITY.md", "COMPARISON.md"]);
       assert.match(index, /\n\[Full changelog\]\([^\n)]+\)$/);
     }
     assert.match(rootView, /^## Project Background$/m);
@@ -292,7 +292,7 @@ describe("repository package READMEs", () => {
     for (const anchor of ["configuration", "tuning", "verification", "filesystem-and-privacy-boundaries"]) {
       assert.ok(anchors.has(anchor), anchor);
     }
-    for (const page of ["PI", "PI-CONFIGURATION", "MCP", "DSH", "USAGE", "RESEARCH-RESULTS"]) {
+    for (const page of ["PI", "PI-CONFIGURATION", "TUNING", "MCP", "DSH", "USAGE", "RESEARCH-RESULTS"]) {
       const file = join(REPO_ROOT, `docs/${page}.md`);
       for (const url of allLinkTargets(readFileSync(file, "utf8")) as string[]) {
         if (isExternal(url)) continue;
@@ -934,7 +934,7 @@ describe("canonical dsh operator content", () => {
     assert.match(config, /`defaultUrls` must not exceed `maxUrls`/);
     assert.match(config, /A file without `apiKeyFile` still uses the default credential path/);
     assert.ok(config.includes(`MCP.md#configuration`));
-    assert.ok(config.includes(`MCP.md#tuning`));
+    assert.ok(config.includes("TUNING.md"));
     assert.match(config, /built-in defaults stay in force until the profile restarts\. Restart after creating the file/);
     assert.match(config, /reads it again, until a call finds it valid/);
     assert.match(config, /Once a file loads, its selections stay fixed until the profile restarts/);
@@ -1055,6 +1055,7 @@ describe("canonical dsh operator content", () => {
   it("links the dsh package page to release-matched operator guides", () => {
     assert.match(rootView, /dsh plugin --profile "\$profile" add @curio-data\/dsh-intelli-search/);
     assert.ok((anchorsOf(rootView) as Set<string>).has("deepseek-harness"));
+    assert.ok(landing.includes(`${release}packages/mcp/README.md#tuning`), "the shipped version's tuning reference");
     for (const file of ["DSH", "USAGE", "RESEARCH-RESULTS", "ARCHITECTURE"]) {
       assert.ok(landing.includes(`${release}docs/${file}.md`));
     }

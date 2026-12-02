@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1252%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1253%20passing-brightgreen)
 
 `intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the collected page text and the successful extractions as separate files under `.search/` by default.
 
@@ -89,6 +89,10 @@ This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. If reading a previ
   Install the research tools in a harness profile and check that they appear when that profile starts. The guide also covers changing credentials, updating the bundle and diagnosing missing tools.
 
 ### Technical Reference
+
+- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/packages/mcp/README.md#tuning)**
+
+  Look up the settings for the server version launched by this bundle.
 
 - **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/ARCHITECTURE.md)**
 

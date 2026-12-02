@@ -110,6 +110,7 @@ export const DSH_OPERATIONAL_FILES = new Set([
   "docs/MCP.md",
   "docs/USAGE.md",
   "docs/RESEARCH-RESULTS.md",
+  "docs/TUNING.md",
   "docs/ARCHITECTURE.md",
   DSH_SELF_PATH,
   "plugins/dsh/skills/intelli-search/SKILL.md",

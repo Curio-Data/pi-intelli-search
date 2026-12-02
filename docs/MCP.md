@@ -115,7 +115,7 @@ Confirm `intelli_search` shows as connected. In the session, run `/mcp` to inspe
 
 ### Customise the Server
 
-Change the model selections in `.intelli-search.json`, or add an optional `tuning` object alongside `providers` and `models`. For example, `"tuning": { "defaultUrls": 6, "maxUrls": 6 }` limits research to six candidate pages **per question**, not six across a batch. Restart the host after changes. See [Configuration](#configuration) and [Tuning](#tuning) for the full reference.
+Change the model selections in `.intelli-search.json`, or add an optional `tuning` object alongside `providers` and `models`. For example, `"tuning": { "defaultUrls": 6, "maxUrls": 6 }` limits research to six candidate pages **per question**, not six across a batch. Restart the host after changes. See [Configuration](#configuration) for the file format and the [research tuning reference](TUNING.md) for the available controls.
 
 <a id="route-b-claude-code-plugin"></a>
 ## Claude Code Plugin
@@ -265,35 +265,9 @@ Search requires either `perplexity/sonar`, `perplexity/sonar-pro`, `perplexity/s
 
 #### Tuning
 
-Unspecified tuning comes from the canonical [shared defaults](../src/core/defaults.ts), also used by the native adapter. The table gives each default and its effect alongside standalone validation ranges. No provider or model selection is inherited from that module. Unknown keys, invalid types and out-of-range values are rejected rather than silently clamped.
+Place overrides under the optional `tuning` object, alongside `providers` and `models`. The [research tuning reference](TUNING.md) lists the shared keys, defaults, units and accepted integer ranges. The server rejects unknown keys, invalid types and out-of-range values. `defaultUrls` must not exceed `maxUrls`, and `retryBaseDelayMs` must not exceed `retryMaxDelayMs`.
 
-| Setting | Default and Effect | Accepted Values |
-|---|---|---|
-| `defaultUrls` | `10`: fallback page budget and one-shot search source-list size (a cited higher-numbered entry can exceed it) | Integer from 1 to 100; must not exceed `maxUrls` |
-| `maxUrls` | `20`: maximum candidate pages selected per query, including each batch entry | Integer from 1 to 100 |
-| `extractMaxChars` | `400000`: per-page extraction input character limit (≈100,000 tokens) | Integer from 1 to 2,000,000 |
-| `fetchTimeoutMs` | `20000`: timeout in milliseconds for a fetch request, not the whole fetch stage | Integer from 1 to 600,000 |
-| `llmTimeoutMs` | `120000`: initial timeout per model attempt in milliseconds; larger output-budget attempts can receive more time | Integer from 1 to 600,000 |
-| `fetchConcurrency` | `4`: pages fetched concurrently per query, not across the whole batch | Integer from 1 to 32 |
-| `maxBatchEntries` | `10`: maximum queries per batch | Integer from 2 to 100 |
-| `batchConcurrency` | `4`: maximum entries running at once | Integer from 1 to 32 |
-| `batchExtractionConcurrency` | `8`: shared extraction slots across all entries, in place of `extractionConcurrency` | Integer from 1 to 32 |
-| `extractionConcurrency` | `4`: simultaneous per-page extractions | Integer from 1 to 32 |
-| `extractionMaxTokens` | `8000`: initial per-page output allowance, including reasoning on models that count it. Research can retry an empty capped extraction with a larger allowance | Integer from 16 to 128,000 |
-| `collationMaxTokens` | `8000`: initial synthesis output-token limit; research can make larger-budget retries | Integer from 16 to 128,000 |
-| `outputBudgetRetries` | `2`: maximum larger-budget retries during research for an empty capped extraction or any capped synthesis, subject to the model's limit; `0` disables | Integer from 0 to 5 |
-| `collationInputBudgetTokens` | `221000`: estimated token allowance for extractions and their headers in the collation request; in an expansion batch, a merge request above it is skipped before the model call | Integer from 10,000 to 1,000,000 |
-| `collationSourceMaxTokens` | `32000`: ceiling on one extraction's text sent to collation | Integer from 256 to 128,000 |
-| `llmRetryAttempts` | `3`: model-call attempts, including the first | Integer from 1 to 10 |
-| `searchRetryAttempts` | `2`: total research search-stage attempts, including the first; another attempt is made only if a valid response yields no usable links | Integer from 1 to 10 |
-| `retryBaseDelayMs` | `1500`: base exponential-backoff delay in milliseconds | Integer from 0 to 120,000; must not exceed `retryMaxDelayMs` |
-| `retryMaxDelayMs` | `20000`: maximum backoff and Retry-After delay in milliseconds | Integer from 0 to 120,000 |
-| `minRequestIntervalMs` | `0`: extraction-call spacing in milliseconds; zero disables pacing | Integer from 0 to 120,000 |
-| `cacheDir` | `.search`: workspace-relative cache directory | Nonempty relative directory, without absolute paths, backslashes or traversal components |
-| `browserFingerprint` | `chrome_145`: browser signature for fetching | `chrome_145`, the verified shared profile |
-| `disableTelemetry` | `false`: write local telemetry, including batch entries' browsing history in `stages.fetch.urls`; `true` suppresses `meta.json` and `batch-meta.json`, not the cache or manifest | Boolean |
-| `disableLlmsFullDiscovery` | `false`: probe for [supplementary documentation](RESEARCH-RESULTS.md#supplementary-documentation) after synthesis; `true` skips these downloads | Boolean |
-| `searchWebSearch` | Disabled; engine `auto`, `maxResults: 8`, reasoning `minimal`. Enables the search server tool when configured | Validated block described below; replaces the entire shared default block |
+Choose a workspace-relative `cacheDir` such as `reports/search`. The server rejects colons, backslashes and empty, `.` or `..` path components, so `./reports` and `reports/` are not valid. `browserFingerprint` accepts only `chrome_145`. The server also validates the [web search tool fields](TUNING.md#web-search-tool) before accepting the configuration.
 
 For a constrained account, merge this fragment into the server configuration. It limits a batch to five entries, runs at most two entries at once and shares two extraction slots across them. `maxUrls` applies per entry in both modes.
 
@@ -310,9 +284,7 @@ For a constrained account, merge this fragment into the server configuration. It
 }
 ```
 
-`searchWebSearch` requires a boolean `enabled`. Optional fields are `engine` (`auto`, `native`, `exa`, `parallel`, `perplexity`, `firecrawl`), `maxResults` (1 to 25, capped at 20 for `perplexity`), `searchContextSize` (`low`, `medium`, `high`), `allowedDomains`, `excludedDomains`, and `reasoning` (`minimal`, `low`, `medium`, `high`). Domain lists contain hostnames, not URLs (uniform resource locators), and have at most 100 entries. The `perplexity` and `firecrawl` engines cannot combine nonempty allowed and excluded lists. Per-call domains also guide search; they are not a network allowlist for fetched pages.
-
-**Retry Policy:** Every standalone model call, including one-shot search, extract and collate, receives configured retry and application-timeout defaults. The shared policy owns retries once; there is no underlying SDK retry loop. Retry-After delays are bounded by `retryMaxDelayMs`. Native one-shot policy remains unchanged.
+The server applies the configured model timeout and transport retries to every model operation, including one-shot search, extraction and collation. The native `Pi` adapter applies them inside research only.
 
 **Provider Errors:** HTTP (Hypertext Transfer Protocol) errors and error-bearing successful responses, including `choices[].error`, preserve retry classification without exposing provider bodies or headers. The adapter treats a `402` with a valid Retry-After header as transient in-flight budget pressure. Ordinary credit exhaustion and permanent credential errors do not retry.
 
@@ -426,7 +398,7 @@ If the host lists no tools, inspect the server's standard-error log first. If a 
 | `Explicit --config and --workspace are required` | The server started without both selections. Supply `--config`/`--workspace` or the `INTELLI_SEARCH_CONFIG`/`INTELLI_SEARCH_WORKSPACE` environment variables, then restart the host. |
 | `workspace must be an explicit absolute directory` | The workspace selection is relative or a host placeholder was not expanded. Use a literal absolute path; on hosts with placeholder expansion, verify the expansion on the installed host version. |
 | `Configuration file not found`, `not readable`, `empty` or `not valid JSON` | The selected file is missing or defective. The error names its absolute path; JSON syntax errors include a location without showing file contents. `--check-config` reports the error and exits 1. While serving, repair the file and call again. |
-| Configuration rejected with an unknown-key or range error | The loader is strict: unknown keys, invalid types and out-of-range values fail validation. Correct the configuration and call again if it has not yet loaded. The [Tuning](#tuning) table lists accepted keys and ranges. |
+| Configuration rejected with an unknown-key or range error | The loader is strict: unknown keys, invalid types and out-of-range values fail validation. Correct the configuration and call again if it has not yet loaded. Check the [shared keys and ranges](TUNING.md) and the [server-specific constraints](#tuning). |
 | Tools never appear in the host | Check absent launcher arguments, an unusable workspace or an unsafe cache. Read the host's MCP server logs for the standard-error diagnostic. Claude Code can cache a startup failure from an older server: try `/mcp` reconnect, then restart ([evidence and limits](COMPATIBILITY.md#claude-code-evidence-and-limits)). A connected server still needs a successful tool call to verify inference. |
 | `CONFIGURATION` persists after the file is repaired | A file that has not yet loaded is reread on the next call; once loaded, configuration changes require a restart. |
 | Diagnostic names a missing credential environment variable | For the Claude Code plugin, set its required `openrouter_api_key` option and restart; exporting a shell variable does not replace that option. For direct registration, supply the named variable to the server through its launch environment. Codex and DeepSeek Harness users can instead run the setup command for [Codex](#codex) or [DeepSeek Harness](DSH.md#credentials) with the key on standard input. For a separately selected configuration, set `providers.openrouter.apiKeyFile` to the printed credential path. Environment or loaded-configuration changes require restart; file credentials are reread on each call. |

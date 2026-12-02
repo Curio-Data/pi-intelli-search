@@ -70,7 +70,7 @@ No extension settings are needed for the default models. To limit each research 
 
 Start a fresh session to load the settings. The optional [`$schema` line](https://pi.dev/schemas/settings.schema.json) helps editors validate host settings, but does not check the extension keys inside `pi-intelli-search`.
 
-See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model selection, [Configuration Recipes](PI-CONFIGURATION.md#configuration-recipes) for complete examples, and [Settings](PI-CONFIGURATION.md#settings) for defaults and the full reference.
+See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model selection, [Configuration Recipes](PI-CONFIGURATION.md#configuration-recipes) for complete examples, and the [research tuning reference](TUNING.md) for shared settings and defaults.
 
 ## `Pi` Extension Compatibility
 

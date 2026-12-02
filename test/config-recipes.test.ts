@@ -19,7 +19,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { invalidateSettingsCache, loadSettings, takeSettingsWarnings } from "../src/settings.js";
 import { research } from "../src/core/index.js";
-import type { ResearchSettings } from "../src/core/types.js";
+import { TUNING_RANGES, tuningDefaults } from "../src/core/defaults.js";
+import type { ResearchSettings, SearchWebSearchSettings } from "../src/core/types.js";
 import { coreContext } from "./helpers/core-context.js";
 
 const README = readFileSync(resolve("docs/PI-CONFIGURATION.md"), "utf-8");
@@ -37,6 +38,31 @@ function readRecipes(): Map<number, Record<string, unknown> | undefined> {
 }
 
 const RECIPES = readRecipes();
+
+it("documents shared tuning keys, defaults and integer ranges from the engine", () => {
+  const reference = readFileSync(resolve("docs/TUNING.md"), "utf8");
+  const [scalarText, searchText] = reference.split("## Web Search Tool\n");
+  const rows = (text: string) => [...text.matchAll(/^\| `([\w]+)` \| (.*?) \| (.*?) \|/gm)];
+  const { httpProxy: _nativeOnly, searchWebSearch, ...scalars } = tuningDefaults();
+  const scalarRows = rows(scalarText);
+  assert.deepEqual(scalarRows.map(([, key]) => key).sort(), Object.keys(scalars).sort());
+  for (const [, key, value, range] of scalarRows) {
+    assert.equal(value.replace(/[`,]/g, ""), String(scalars[key as keyof typeof scalars]), key);
+    if (Object.hasOwn(TUNING_RANGES, key)) {
+      assert.equal(range.replaceAll(",", ""), TUNING_RANGES[key as keyof typeof TUNING_RANGES].join(" to "), key);
+    }
+  }
+  const searchRows = rows(searchText);
+  const webDefaults = {
+    searchContextSize: undefined, allowedDomains: undefined, excludedDomains: undefined,
+    ...searchWebSearch,
+  } satisfies SearchWebSearchSettings;
+  assert.deepEqual(searchRows.map(([, key]) => key).sort(), Object.keys(webDefaults).sort());
+  for (const [, key, value] of searchRows) {
+    const expected = webDefaults[key as keyof SearchWebSearchSettings];
+    assert.equal(value.replaceAll("`", ""), expected === undefined ? "Unset" : String(expected), key);
+  }
+});
 
 function namespace(recipe: Record<string, unknown> | undefined): Record<string, unknown> {
   return (recipe?.["pi-intelli-search"] ?? {}) as Record<string, unknown>;
