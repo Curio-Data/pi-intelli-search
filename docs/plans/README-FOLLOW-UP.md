@@ -27,6 +27,8 @@ The parallel editor owns neither the README nor the generators, generated files 
 
 ## Deferred Work and Its Triggers
 
+The 0.26.0 release candidate implements the recommended link policy below: native and MCP package instructions follow their respective tags; project navigation follows `main`. Tests use different fixture versions for the two packages. Candidate checks use the working tree; exact-tag checks still require the release tags.
+
 | When | Scope and Completion Condition |
 |---|---|
 | Included in the immediate results and configuration edits | The results guide now covers two diagnostic gaps. For `no-links`, distinguish no new report or fetched pages from possible local attempt telemetry. For supplementary `llms-full-*` downloads, check the discovery trigger and eligible hostnames against `src/core/operations/research.ts`; explain why a missing file does not establish that the site has no documentation. Keep switch names in the host references. The reader should be able to distinguish supplementary material from numbered synthesis sources. |

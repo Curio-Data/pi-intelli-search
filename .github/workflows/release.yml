@@ -153,6 +153,9 @@ jobs:
           npm run check:changelog
           node_modules/.bin/tsc -p test/tsconfig.native-contract.json
 
+      - name: Verify package documentation links against the actual release refs
+        run: node scripts/check-package-guide-refs.mjs "$GITHUB_REF_NAME"
+
       - name: Verify both independent tarball installs
         run: |
           npm run test:mcp:install

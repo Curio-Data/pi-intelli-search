@@ -7,7 +7,7 @@ The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1273%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1275%20passing-brightgreen)
 
 `intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the collected page text and the successful extractions as separate files under `.search/` by default.
 
@@ -51,7 +51,7 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 
 The [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) profile bundle installs the research skill and starts the standalone server. Use `dsh` in the range `>=0.2.2-rc.1 <0.3.0`, Node.js 24.9 or later, and `node`, `npx` and `pnpm` on `PATH`. The first start downloads the server. See [verified hosts and platforms](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
 
-From the project directory, install into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
+From the project directory, install the current published bundle into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
 
 ```bash
 (

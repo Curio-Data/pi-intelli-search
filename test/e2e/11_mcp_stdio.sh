@@ -223,9 +223,16 @@ for ATTEMPT in 1 2 3; do
       if [[ -n "${COMPACT}" ]]; then OUTPUT="${COMPACT}"; fi
     fi
   fi
-  if find "$WORKSPACE" -maxdepth 4 -name meta.json -newer "$REF" \
-    -exec jq -e 'select(.outcome == "completed" and .stages.fetch.succeeded > 0 and .stages.collate.summaryChars > 0)' {} \; \
-    -print -quit 2>/dev/null | grep -q '^/'; then
+  # Keep the accepted sidecar, rather than selecting another dated folder below.
+  ACCEPTED_META=""
+  for meta in "$WORKSPACE"/.search/*/meta.json; do
+    [[ -f $meta && $meta -nt $REF ]] || continue
+    if jq -e '.outcome == "completed" and .stages.fetch.succeeded > 0 and .stages.collate.summaryChars > 0' "$meta" >/dev/null; then
+      ACCEPTED_META=$meta
+      if jq -e '.adapter == "mcp" and .query == "the current TypeScript release"' "$meta" >/dev/null; then break; fi
+    fi
+  done
+  if [[ -n "$ACCEPTED_META" ]]; then
     RAN=1
     if [[ "${ATTEMPT_EC}" -eq 124 ]]; then
       echo "   ⚠️  pi attempt ${ATTEMPT} TIMED OUT after ${E2E_TIMEOUT_SECONDS}s but wrote a fresh completed sidecar; research accepted, agent-loop timeout recorded" >&2
@@ -266,7 +273,7 @@ else
   echo "⚠️  No explicit MCP tool mention in output (cache artifacts are authoritative)"
 fi
 
-CACHE_DIR="$(find "$WORKSPACE/.search" -maxdepth 1 -mindepth 1 -type d -name '20*' | head -n 1 || true)"
+CACHE_DIR=${ACCEPTED_META%/meta.json}
 if [ -n "$CACHE_DIR" ] && [ -f "$CACHE_DIR/report.md" ] && [ -f "$CACHE_DIR/meta.json" ]; then
   echo "✅ Standalone cache written: $CACHE_DIR"
 else
@@ -274,10 +281,10 @@ else
   ERRORS=1
 fi
 
-if [ -n "$CACHE_DIR" ] && jq -e '.adapter == "mcp"' "$CACHE_DIR/meta.json" >/dev/null 2>&1; then
+if [ -n "$CACHE_DIR" ] && jq -e '.adapter == "mcp" and .query == "the current TypeScript release"' "$ACCEPTED_META" >/dev/null 2>&1; then
   echo "✅ Telemetry sidecar records the mcp adapter identity"
 else
-  echo "❌ Telemetry sidecar missing the mcp adapter identity"
+  echo "❌ Accepted sidecar has the wrong query or adapter identity (no additional paid retry)"
   ERRORS=1
 fi
 

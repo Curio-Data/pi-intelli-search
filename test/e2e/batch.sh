@@ -8,20 +8,23 @@ e2e_batch() {
   local mode=$1 adapter=$2 agent=$3 ws=$4 project=$5 tool=intelli_research
   local second args events folder member id
   local flags=() folders=()
+  local host_tmp=${TMPDIR:-$ws}
   if [[ $mode == expansion ]]; then
     second='{"query":"SQLite WAL checkpoints and readers","domains":["sqlite.org"],"focusPrompt":"Explain when checkpointing must wait for readers."}'
   else
     second='{"query":"Python pathlib PurePath and Path differences","domains":["docs.python.org"],"focusPrompt":"Distinguish filesystem operations from pure path operations."}'
   fi
   args=$(jq -nc --arg mode "$mode" --argjson second "$second" '{batchMode:$mode,maxUrls:1,queries:[{query:"SQLite write ahead logging and transactions",domains:["sqlite.org"],focusPrompt:"Describe reader and writer concurrency in WAL mode."},$second]}')
-  if [[ $adapter == mcp ]]; then tool=mcp__intelli_search__intelli_research
+  if [[ $adapter == mcp ]]; then
+    tool=mcp__intelli_search__intelli_research
+    host_tmp=$(mktemp -d "$ws/batch-output-XXXXXX")
   else flags=(--no-extensions --extension "$project/dist/index.js"); fi
   if [[ -n ${E2E_TRACE_EXTENSION_PATH:-} ]]; then flags+=(--extension "$E2E_TRACE_EXTENSION_PATH"); fi
   local trace_dir=${E2E_TRACE_DIR:-$ws}
   mkdir -p "$trace_dir"
   events=$(mktemp "$trace_dir/batch-$mode-XXXXXX.jsonl")
   echo "Calling $tool ($mode); events: $events"
-  (cd "$ws" && PI_CODING_AGENT_DIR="$agent" timeout "${E2E_TIMEOUT_SECONDS:-600}s" node "$project/test/e2e/direct-tool.mjs" \
+  (cd "$ws" && TMPDIR="$host_tmp" PI_CODING_AGENT_DIR="$agent" timeout "${E2E_TIMEOUT_SECONDS:-600}s" node "$project/test/e2e/direct-tool.mjs" \
     --host-bin "$(command -v pi)" --agent-dir "$agent" --cwd "$ws" --tool "$tool" --args "$args" "${flags[@]}" </dev/null) >"$events"
   jq -se 'any(.[]; .type == "e2e_direct_result" and .isError == false)' "$events" >/dev/null
   folders=("$ws"/.search/*-batch-*/manifest.json)
@@ -42,8 +45,13 @@ e2e_batch() {
   else
     [[ ! -e $folder/report.md ]]
   fi
-  jq -se --arg marker "$(if [[ $mode == expansion ]]; then echo '## Per-Query Reports'; else echo '# Query 2 of 2:'; fi)" '
-    any(.[] | select(.type == "tool_execution_end") | .result.content[]?; .text? | strings | contains($marker))' "$events" >/dev/null
+  if [[ $adapter == mcp && $mode == independent ]]; then
+    node "$project/test/e2e/check-mcp-batch-output.mjs" "$events" "$tool" "$host_tmp" "# Query 2 of 2: $(jq -r '.query' <<<"$second")" \
+      "$(jq -er '.entries[1].cachePath' "$folder/manifest.json")"
+  else
+    jq -se --arg marker "$(if [[ $mode == expansion ]]; then echo '## Per-Query Reports'; else echo '# Query 2 of 2:'; fi)" '
+      any(.[] | select(.type == "tool_execution_end") | .result.content[]?; .text? | strings | contains($marker))' "$events" >/dev/null
+  fi
   jq -r '"Passed \(.mode) batch: \(.size) completed entries, \(.durationMs) ms"' "$folder/batch-meta.json"
 }
 

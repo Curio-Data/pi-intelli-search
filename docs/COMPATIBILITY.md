@@ -197,6 +197,12 @@ Use these records to check a particular release. A **candidate** record covers t
 
 For releases 0.16.0 through 0.19.1 the original local logs and review reports were not retained. Links to them were removed on 9 November 2026. Exact-commit CI runs and registry metadata remain checkable where cited; for the 0.16.0 and 0.17.0 live suites and installation checks, only the recorded verdicts remain. From 0.20.0 the local evidence is indexed in the maintainer’s `evidence/` directory. Those files are not included in a fresh clone.
 
+### 0.26.0 Release Preparation (2026-12-02)
+
+The release branch passed the repository dependency audit after updating development dependencies. The preceding [host audit](#pi-170-verification-2026-12-02) had found five entries in the development lockfile. Neither the overrides nor the clean audit patch a separately installed `Pi` host. The runtime dependency declarations and native peer minimum did not change.
+
+The scenario 11 check now verifies the second query's returned report rather than requiring it to fit in the host's preview. Replaying the saved 0.25.2 response through the installed `Pi` 1.7.0 output limiter removed the heading from the preview; the revised check found the heading, report text and member path in the saved full response. This was an offline replay, not a new provider research result. The local receipts are in `evidence/agents/2026-12-02-release026/checks/`.
+
 <a id="published-readme-patches-2026-11-23"></a>
 ### 0.25.1 and 0.25.2 Published README Patches (2026-11-23)
 

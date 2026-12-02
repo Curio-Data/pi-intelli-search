@@ -22,7 +22,7 @@ The [profile guide](docs/DSH.md) and [credential instructions](docs/DSH.md#crede
 <!-- /packages -->
 <!-- packages:pi,mcp,dsh -->
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](./LICENSE)
-![tests](https://img.shields.io/badge/test%3Aall-1273%20passing-brightgreen)
+![tests](https://img.shields.io/badge/test%3Aall-1275%20passing-brightgreen)
 
 `intelli-search` lets a coding agent look up a fact or compare evidence from several web pages. A quick search returns an answer and a source list. A completed research run also saves a report, the collected page text and the successful extractions as separate files under `.search/` by default.
 
@@ -88,7 +88,7 @@ The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with c
 <!-- packages:pi -->
 ### `Pi` Native Extension
 
-Install the extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
+Install the current published extension for [`Pi`](https://github.com/earendil-works/pi) 0.86.0 or later:
 
 ```bash
 pi install npm:@curio-data/pi-intelli-search
@@ -106,14 +106,14 @@ See the [native installation guide](docs/PI.md) for other credential and install
 <a id="route-a-direct-mcp-configuration"></a><a id="generic-mcp-host"></a><a id="route-b-claude-code-plugin"></a><a id="claude-code-plugin"></a><a id="claude-code"></a><a id="route-c-codex-plugin"></a><a id="codex"></a>
 `@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](docs/MCP.md#registration-routes) and [generic stdio hosts](docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
 
-From the project directory, add the plugin:
+From the project directory, add the plugin from the current marketplace catalogue:
 
 ```bash
 codex plugin marketplace add Curio-Data/pi-intelli-search
 codex plugin add intelli-search --marketplace curio-data-plugins
 ```
 
-In Bash, enter the OpenRouter key at the hidden prompt. Setup writes to a private per-user file, not to the project. If the configuration already selects a key file, setup replaces its contents; this affects DeepSeek Harness too if it uses that file. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
+In Bash, set `MCP_PACKAGE` to the exact package argument after `--package` in the installed plugin's `.mcp.json`, including its version. This runs setup from the same server version the plugin launches. Enter the OpenRouter key at the hidden prompt. Setup writes to a private per-user file, not to the project. If the configuration already selects a key file, setup replaces its contents; this affects DeepSeek Harness too if it uses that file. Wait for `Setup complete.` before starting Codex. An exported `OPENROUTER_API_KEY` takes precedence over the stored key:
 
 ```bash
 (
@@ -122,7 +122,7 @@ In Bash, enter the OpenRouter key at the hidden prompt. Setup writes to a privat
   unset key || exit 1
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
-  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
+  printf '%s\n' "$key" | npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the installed plugin}" mcp-intelli-search setup
 )
 ```
 
@@ -135,7 +135,7 @@ Run `codex` from the project directory and ask: “Use `intelli_search` to find 
 
 The [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) profile bundle installs the research skill and starts the standalone server. Use `dsh` in the range `>=0.2.2-rc.1 <0.3.0`, Node.js 24.9 or later, and `node`, `npx` and `pnpm` on `PATH`. The first start downloads the server. See [verified hosts and platforms](docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
 
-From the project directory, install into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
+From the project directory, install the current published bundle into the profile the harness will start. This Bash example uses `web`; replace it with the profile in use. Enter the key at the hidden prompt to supply it for this session:
 
 ```bash
 (

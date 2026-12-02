@@ -148,6 +148,24 @@ describe("package README derivation", () => {
     assert.ok(pi.includes(`[guide](${BLOB}docs/GUIDE.md#part)`));
   });
 
+  it("pins operator links to the corresponding package, even when native and MCP versions differ", () => {
+    const dir = scratchDir("readme-guide-pins-");
+    try {
+      mkdirSync(join(dir, "packages/mcp"), { recursive: true });
+      mkdirSync(join(dir, "docs"));
+      writeFileSync(join(dir, "docs/TUNING.md"), "## Page Limits\n");
+      writeFileSync(join(dir, "package.json"), '{"version":"2.4.0"}');
+      writeFileSync(join(dir, "packages/mcp/package.json"), '{"version":"2.3.1"}');
+      for (const [pkg, tag] of [["pi", "pi-v2.4.0"], ["mcp", "mcp-v2.3.1"]]) {
+        const page = derive("[limits](docs/TUNING.md#page-limits)", pkg, { root: dir });
+        assert.ok(page.includes(`/blob/${tag}/docs/TUNING.md#page-limits`));
+        validateDerived(page, pkg, new Set(), dir);
+        assert.throws(() => validateDerived(page.replace(tag, "main"), pkg, new Set(), dir), /must link to the guide/);
+        assert.throws(() => validateDerived(page.replace("#page-limits", "#absent"), pkg, new Set(), dir), /missing anchor/);
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
   it("collapses the blank lines removed blocks leave behind", () => {
     assert.doesNotMatch(pi, /\n\n\n/);
     assert.ok(pi.endsWith("```\n"));

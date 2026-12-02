@@ -252,6 +252,8 @@ No path or credential exports are required. The server uses the [_Codex_](https:
 
 From the project folder in [_Bash_](https://www.gnu.org/software/bash/), store the [OpenRouter](https://openrouter.ai) application programming interface (API) key through the setup command. Enter it at a hidden prompt and pipe it through standard input. Do not put the key in process arguments, shell history or configuration JSON. Run the setup command below:
 
+Set `MCP_PACKAGE` to the exact package argument after `--package` in the installed plugin's `.mcp.json`, including the version.
+
 ```bash
 (
   set +x
@@ -259,7 +261,7 @@ From the project folder in [_Bash_](https://www.gnu.org/software/bash/), store t
   unset key || exit 1
   IFS= read -r -s -p 'OpenRouter API key: ' key || exit 1
   printf '\n'
-  printf '%s\n' "$key" | npx -y --package @curio-data/mcp-intelli-search mcp-intelli-search setup
+  printf '%s\n' "$key" | npx -y --package "${MCP_PACKAGE:?Set MCP_PACKAGE from the installed plugin}" mcp-intelli-search setup
 )
 ```
 
