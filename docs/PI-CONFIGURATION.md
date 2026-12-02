@@ -1,12 +1,12 @@
 # `Pi` Configuration
 
-Choose a [recipe](#configuration-recipes) for a complete native settings example, [select models](#model-configuration) for individual stages, or look up a shared key and its default in the [research tuning reference](TUNING.md). The [MCP server configuration](MCP.md#configuration) uses a different format.
+Choose a [recipe](#configuration-recipes) for a complete native settings example, [select models](#model-configuration) for individual stages, or look up a shared key and its default in the [research tuning reference](TUNING.md). The [Model Context Protocol (MCP) server configuration](MCP.md#configuration) uses a different format.
 
 ## Configuration Recipes
 
 These recipes configure the native `Pi` extension. For MCP configuration, select models under `models` and tuning under `tuning` in the [standalone configuration file](MCP.md#configuration); do not copy the native settings wrapper.
 
-To apply a recipe, merge the keys to change into `pi-intelli-search` in the active agent directory's `settings.json` (`~/.pi/agent/settings.json` by default). For one trusted project, use `<project>/.pi/settings.json` instead. Save valid JSON and start a fresh session. Recipes 2 and 3 include the default extraction and synthesis models; omit those assignments to keep existing model choices.
+To apply a recipe, merge the keys to change into `pi-intelli-search` in the active agent directory's `settings.json` (`~/.pi/agent/settings.json` by default). For one trusted project, use `<project>/.pi/settings.json` instead. Save valid JavaScript Object Notation (JSON) and start a fresh session. Recipes 2 and 3 include the default extraction and synthesis models; omit those assignments to keep existing model choices.
 
 Within each file, a key under `pi-intelli-search` takes precedence over its deprecated flat `intelli*` alias. The loader then applies valid project overrides to the global settings. A model selection or `searchWebSearch` block replaces the entire value for that key; supply the required fields together.
 
@@ -299,7 +299,7 @@ The recorded estimate for `perplexity/sonar-pro-search` included a per-request f
 
 [_MiniMax_](https://minimax.io) M3 through OpenRouter is the default for both roles. The [model benchmark](BENCHMARKS.md#decision-recorded) records why it was chosen and which differences were measured. To change either role, select a registered text model the account can run. Allow room for the page or combined extractions, the instructions and the largest enabled output attempt.
 
-The following examples show three ways to obtain the models. Apply the relevant block in the user settings or a trusted project's settings. When upgrading an existing installation, also check the [model migration rule](#settings).
+The following examples illustrate three configuration routes. Check that the selected model is registered and available to the account before using its identifier. Apply the relevant block in the user settings or a trusted project's settings. When upgrading an existing installation, also check the [model migration rule](#settings).
 
 **Option A: Use a `Pi` Built-In Provider** (auth via `/login`):
 
@@ -397,7 +397,7 @@ Use the [research tuning reference](TUNING.md) for all shared keys, their defaul
 
 An out-of-range or non-integer tuning override is ignored with a warning at session start. A valid value in the other settings file still applies, or the built-in default if neither file has a valid value. Native `cacheDir` accepts absolute and parent-relative paths as well as workspace-relative ones. `browserFingerprint` can select other profiles supported by the installed fetch library.
 
-`httpProxy` is a separate top-level `Pi` setting, not a `pi-intelli-search` namespace key; page fetching honours it too. Its default is unset.
+`httpProxy` is a separate top-level `Pi` setting, not a `pi-intelli-search` namespace key; page fetching honours it too. Its default is unset. A global proxy can carry model requests as well as page fetches; it is not a fetch-only cost control.
 
 The model retry and timeout settings apply inside `intelli_research`. The native standalone `intelli_search`, `intelli_extract` and `intelli_collate` tools retain one model attempt and no application-level timeout; they still accept cancellation. Provider connection limits are separate from the research pipeline's streaming-body timeout.
 

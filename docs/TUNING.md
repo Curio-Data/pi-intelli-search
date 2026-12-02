@@ -32,7 +32,7 @@ An input limit changes what a model gets to read. An output allowance changes ho
 | `collationMaxTokens` | 8,000 | 16 to 128,000 | Initial output allowance in tokens for synthesis. Does not bound the source inventory or cache paths added to the report afterwards. |
 | `outputBudgetRetries` | 2 | 0 to 5 | Maximum larger-budget retries during research for an empty extraction that reached its cap or a synthesis that reached its cap. Zero disables these retries. Increasing the allowance remains subject to the model's limit. |
 
-The input planner estimates tokens from characters. Leave room in the selected model's context for prompts and the largest enabled output attempt. See [Collation Input Budget](ARCHITECTURE.md#collation-input-budget) for the estimate and [output-limit retries](ARCHITECTURE.md#output-budget-retry) for the conditions and scaled timeouts. Standalone calls to `intelli_extract` and `intelli_collate` do not make larger-budget retries.
+The default collation input allowance was sized for a 256,000-token context, reserving ≈3,000 tokens for overhead and 32,000 for the largest default synthesis attempt. It is not a measurement of the selected model's context. The input planner estimates tokens from characters. Leave room in the selected model's context for prompts and the largest enabled output attempt. See [Collation Input Budget](ARCHITECTURE.md#collation-input-budget) for the estimate and [output-limit retries](ARCHITECTURE.md#output-budget-retry) for the conditions and scaled timeouts. Standalone calls to `intelli_extract` and `intelli_collate` do not make larger-budget retries.
 
 ## Timeouts and Retries
 

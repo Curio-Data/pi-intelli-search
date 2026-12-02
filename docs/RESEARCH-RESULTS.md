@@ -60,11 +60,11 @@ When numbering can be recovered, `defaultUrls` limits the ordinary list, but a h
 
 ## Keeping the Evidence
 
-To retain a single report and the evidence behind it, copy the **whole run folder before repeating the query**, while no refresh is writing to it. Store the copy where its query, source text and diagnostics are permitted. A completed repeat on the same UTC date reuses that folder. Copying does not rewrite paths inside `report.md`: open the named files under the copy's `extractions/` and `sources/`, even if the original paths still open.
+To retain a single report and the evidence behind it, copy the **whole run folder before repeating the query**, while no refresh is writing to it. Store the copy where its query, source text and diagnostics are permitted. Within one cache, both research and manual `intelli_collate` use the query and UTC date to select the folder. Collating supplied extractions with the same query can therefore replace a research report without fetching a single page. Copying does not rewrite paths inside `report.md`: open the named files under the copy's `extractions/` and `sources/`, even if the original paths still open.
 
 ### Same-Day Repeats of Batch Members
 
-For a batch, copy **both the batch folder and the member folders** listed in `manifest.json`. The batch folder holds the record of which queries ran and, for a saved merge, the combined report. The member folders hold the evidence. Repeating one member query on the same UTC date, alone or in another batch, can make an old link open a newer page or no page at all. Neither rotation nor copying updates the paths in `manifest.json`. If a member has already been refreshed, establish which archived run matches the batch before using its files. A member's `preservedCachePath` points to evidence from an earlier run, not from this batch attempt. When checking a retained claim, open the matching member and filename in the copy.
+For a batch, copy **both the batch folder and the member folders** listed in `manifest.json`. The batch folder holds the record of which queries ran and, for a saved merge, the combined report. The member folders hold the evidence. Repeating one member query on the same UTC date, alone or in another batch, can make an old link open a newer page or no page at all. Manual collation with that query can also change the member folder. Neither rotation nor copying updates the paths in `manifest.json`. If a member has already been refreshed, establish which archived run matches the batch before using its files. A member's `preservedCachePath` points to evidence from an earlier run, not from this batch attempt. When checking a retained claim, open the matching member and filename in the copy.
 
 ## Cache Structure
 

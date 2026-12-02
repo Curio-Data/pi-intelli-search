@@ -14,7 +14,7 @@ The engine chooses pages, prepares model requests, checks the references in a sy
   <img src="images/07B.png" alt="The five research stages: search, fetch, extract, collate, then suggest related cached reports." width="800" />
 </p>
 
-The illustration depicts the native models and authentication at the time it was drawn. For the current choices see [Native Models and Authentication](#native-models-and-authentication).
+The Sonar search label, the two MiniMax M2.7 default labels and the native authentication route show the configuration when the illustration was drawn. For the current choices see [Native Models and Authentication](#native-models-and-authentication).
 
 <a id="fetch-strategy-compare-dont-guess"></a>
 ### Fetch Variant Selection
@@ -65,7 +65,7 @@ The **Collation input trimmed** notice identifies what was shortened or omitted,
 
 ### Collation Evidence
 
-The synthesis model receives the question and the successful extraction text that fits the budget, with source identifiers and metadata. The search answer guides discovery; neither that answer nor the cache paths enter the synthesis request. Inferred addresses are labelled as guesses. After synthesis, the engine supplies the **Source Assessment** and file paths from the run's actual sources.
+The synthesis model receives the question and the successful extraction text that fits the budget, with source identifiers and metadata. The search answer guides discovery; neither that answer nor the cache paths enter the synthesis request. Inferred addresses are labelled as guesses. After synthesis, the engine supplies the **Source assessment** and file paths from the run's actual sources.
 
 In ordinary prose, a citation such as `[S2]` must identify a source delivered to the model. A link must identify one of those pages or occur in the delivered text. A cross-link within a page is not evidence that the linked page was fetched. The validator distinguishes prose from code examples and rejects invented source inventories and numbered cache references. These checks make a claim inspectable; they cannot establish that the cited passage supports it.
 
@@ -114,7 +114,7 @@ The core knows neither how a host authenticates nor how it displays a tool call.
 <a id="harvesting-citations-from-the-response-body"></a>
 ### Native Citation Harvesting
 
-Some providers send source addresses in `url_citation` annotations rather than links in the answer. The normalised native chat response does not retain those fields. The extension therefore reads annotations from provider stream events as they arrive. It also reads a copy of the Hypertext Transfer Protocol (HTTP) response for older supported hosts without that event hook. Both routes deduplicate addresses and keep each attempt separate, so late data from a failed call cannot add a citation to a successful retry. Recovery is best-effort, with a bounded wait of two seconds for background reads.
+Some providers send source addresses in `url_citation` annotations rather than links in the answer. The normalised native chat response does not retain those fields. The extension therefore reads annotations from provider stream events as they arrive. When collecting citations it also reads a copy of the Hypertext Transfer Protocol (HTTP) response. This second route supplies citations on older supported hosts that do not expose the event hook. Both routes deduplicate addresses and keep each attempt separate, so late data from a failed call cannot add a citation to a successful retry. Recovery is best-effort, with a bounded wait of two seconds for background reads.
 
 Research gives explicit links in the answer priority over annotation-only addresses, then considers inferred addresses. Citations expand the set of candidate pages; they neither prove that a page was fetched nor enumerate every source the search provider consulted. For the numbering in a quick search answer, see [Numbered Search Sources](RESEARCH-RESULTS.md#numbered-search-sources).
 
@@ -128,7 +128,7 @@ Registration cannot depend on a personalised provider catalogue: a first offline
 <a id="rate-limit-resilience"></a>
 ### Native Rate-Limit Resilience
 
-A `429` response can produce a rate-limit notice in the interactive footer. Recovery is separate: research backs off for transient failures, varies the delay between attempts and honours `Retry-After` within its configured bounds. Native provider retries are disabled so that only one policy decides whether to repeat the call. A permanent credential or billing error is not remedied by waiting.
+A `429` response can produce a rate-limit notice in the interactive footer. Recovery is separate: research backs off for transient failures, varies the delay between attempts and honours a recovered `Retry-After` hint within its configured bounds. Native provider retries are disabled so that only one policy decides whether to repeat the call. A permanent credential or billing error is not remedied by waiting.
 
 The timeout covers the streamed body as well as the headers: a provider can return a successful HTTP status and then stop sending data. Cancelling the tool aborts the call rather than waiting for its timer. Research can also repeat a search that returned a valid answer but no usable links. This is a new search, not a transport retry. The native quick search, manual extraction and manual collation tools each use one model attempt without the application's timer. The standalone server applies its configured model-call policy to those tools as well.
 

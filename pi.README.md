@@ -111,7 +111,7 @@ For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-inte
 
 ## Downloads
 
-Weekly package downloads, not distinct users or installations. Installing the DeepSeek Harness bundle can download both the bundle and the server. See the [chart methodology](https://github.com/Curio-Data/pi-intelli-search/blob/main/scripts/README.md#plot-downloadsmts).
+Each bar counts package downloads in a week beginning Monday in Coordinated Universal Time (UTC), not distinct users or installations. Installing the DeepSeek Harness bundle can download both the bundle and the server. See the [chart methodology](https://github.com/Curio-Data/pi-intelli-search/blob/main/scripts/README.md#plot-downloadsmts).
 
 <p align="center">
   <picture>

@@ -77,5 +77,5 @@ See [Model Configuration](PI-CONFIGURATION.md#model-configuration) for model sel
 `Pi` 0.86.0 is the minimum supported host. The extension relies on its model registry for authentication and endpoint overrides. For the versions tested and the distinction between local-package tests and published installs, see the [compatibility matrix](COMPATIBILITY.md).
 
 - In print and other non-interactive modes, rely on the returned tool result rather than the interactive status indicators.
-- Page fetching honours the global `httpProxy` setting. Model requests use `Pi`'s managed HTTP clients and their proxy settings.
+- A global `httpProxy` is not a fetch-only setting. Page fetching honours it, and model requests using `Pi`'s managed network client can go through the same gateway. Account for both before selecting a metered proxy.
 - Configure research retries and timeouts in the extension's settings, not through `Pi`'s `retry.provider.maxRetries`. When called individually, the native search, extraction and collation tools make one model attempt without the research timer.

@@ -212,12 +212,15 @@ function render(
   });
 
   // x labels: thinned so they never collide
+  const weekDate = (week: string, year = false) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(new Date(`${week}T00:00:00Z`));
+  const period = `weeks starting ${weekDate(weeks[0].week, true)} to ${weekDate(weeks[weeks.length - 1].week, true)} (UTC)`;
   const every = Math.ceil(weeks.length / 10);
   weeks.forEach((w, i) => {
     if (i % every) return;
     const x = M.left + slot * i + slot / 2;
     parts.push(
-      `<text x="${x}" y="${M.top + ph + 26}" text-anchor="middle" font-size="12" fill="${t.ink}" opacity="0.7">${esc(w.week.slice(5))}</text>`,
+      `<text x="${x}" y="${M.top + ph + 26}" text-anchor="middle" font-size="12" fill="${t.ink}" opacity="0.7">${esc(weekDate(w.week))}</text>`,
     );
   });
 
@@ -249,10 +252,10 @@ function render(
   legend('mcp server', t.mcp, angles.mcp, W - M.right - 248);
   legend('dsh bundle', t.dsh, angles.dsh, W - M.right - 118);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${font}" role="img" aria-label="Stacked weekly npm downloads for @curio-data/pi-intelli-search, @curio-data/mcp-intelli-search and @curio-data/dsh-intelli-search">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="${font}" role="img" aria-label="Stacked weekly npm downloads for @curio-data/pi-intelli-search, @curio-data/mcp-intelli-search and @curio-data/dsh-intelli-search; ${total.toLocaleString('en-GB')} downloads over ${weeks.length} ${period}">
 <rect width="${W}" height="${H}" fill="${t.bg}"/>
 <text x="${M.left}" y="28" font-size="18" fill="${t.ink}">weekly npm downloads &#183; three intelli-search packages</text>
-<text x="${M.left}" y="48" font-size="13" fill="${t.ink}" opacity="0.65">${total.toLocaleString('en-GB')} over ${weeks.length} weeks</text>
+<text x="${M.left}" y="48" font-size="13" fill="${t.ink}" opacity="0.65">${total.toLocaleString('en-GB')} over ${weeks.length} ${period}</text>
 ${parts.join('\n')}
 </svg>
 `;

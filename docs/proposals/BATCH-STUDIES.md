@@ -1,5 +1,7 @@
 # Batch Research Study Protocols
 
+**Completed 18 November 2026.** See [Recorded Outcomes](#recorded-outcomes). The authorisation below covered that collection only; it is not permission to repeat the paid runs.
+
 Execution protocol for [Phase 4](BATCH-RESEARCH.md#phase-4-guidance-documentation-and-live-evidence), based on `650f835`. On 17 November 2026 the owner authorised both studies using the existing OpenRouter credential, with no dollar cap and actual spend reported at the end. The timing study measures the tool; the effectiveness study measures the agent's whole task, including its decision not to batch. Neither estimates an effect for all topics or hosts.
 
 ## Timing and Pool Size
@@ -47,7 +49,7 @@ On 17 November 2026 two independent Herdr reviewers evaluated both protocols. Cl
 
 ## Cost and Release Gates
 
-Using the [repository cost assumptions](../../README.md#cost), one five-page entry costs ≈$0.052 before unusual retries; 162 entries cost ≈$8.46, plus six variable-size merges. This is a planning estimate, not a maximum. The draft proposed separate ceilings of $15 and $12; the owner waived both. The effectiveness pipeline has at most 48 three-page entries (≈$1.84 before merges and retries); report main-model charges, including cached inputs, separately from the pipeline. No paid judging. Do not substitute cheaper models or silently reduce the matrix.
+Using the [September cost assumptions](../ARCHITECTURE.md#cost-estimate), one five-page entry costs ≈$0.052 before unusual retries; 162 entries cost ≈$8.46, plus six variable-size merges. This is a planning estimate, not a maximum. The draft proposed separate ceilings of $15 and $12; the owner waived both. The effectiveness pipeline has at most 48 three-page entries (≈$1.84 before merges and retries); report main-model charges, including cached inputs, separately from the pipeline. No paid judging. Do not substitute cheaper models or silently reduce the matrix.
 
 Before spending, freeze a manifest with exact builds, prompts, reference passages, ordering, configuration and measurement code hashes. Prove offline that only scheduled arms launch, telemetry is complete or explicitly missing, the unavailable arm neither advertises nor executes batches, the grader receives only masked final answers, and the study guards enforce the entry, page and turn limits. Attribute actual charges to the individual provider requests, including retries and failed attempts. A shared key's total usage delta is a cross-check, not study spend. Stop on a 402 or failed trace capture and flag unknown charges rather than treating them as zero. Retain 429 signals with normal bounded retries and keep redacted records on the encrypted drive. Nothing in these protocols changes a shipping default or authorises release.
 

@@ -856,7 +856,7 @@ describe("canonical dsh operator content", () => {
   it("states identity, the four tools and when to choose search, research or a batch", () => {
     const intro = dsh.split("## Prerequisites")[0];
     assert.match(intro, /`@curio-data\/dsh-intelli-search` adds cited web search and multi-page research/);
-    assert.match(intro, /configuration bundle, not an extension/);
+    assert.match(intro, /skill registrar inside the harness[\s\S]*research pipeline runs separately/);
     assert.ok(landing.includes(pinned), "names the exact server version it launches");
     for (const tool of ["search", "research", "extract", "collate"]) assert.ok(intro.includes(`\`mcp__intelli__intelli_${tool}\``), tool);
     assert.match(intro, /Quick search: one concise answer with numbered sources/);

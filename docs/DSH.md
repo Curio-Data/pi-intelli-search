@@ -1,6 +1,6 @@
 # DeepSeek Harness Profile Guide
 
-`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. It is a configuration bundle, not an extension. For first use, [install the bundle](#installation) in the intended profile and [check the configuration](#verification). Neither step needs a provider key. Then [supply a credential](#credentials) and [make a billed lookup](#first-lookup) to check provider access. For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
+`@curio-data/dsh-intelli-search` adds cited web search and multi-page research to a [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) profile. The bundle runs a small skill registrar inside the harness. The research pipeline runs separately in the server it launches. For first use, [install the bundle](#installation) in the intended profile and [check the configuration](#verification). Neither step needs a provider key. Then [supply a credential](#credentials) and [make a billed lookup](#first-lookup) to check provider access. For an existing profile, see [upgrade and removal](#upgrade-restart-and-removal), [configuration](#configuration) or [troubleshooting](#troubleshooting).
 
 The bundle installs the research skill and starts a pinned version of the standalone Model Context Protocol (MCP) server, [`@curio-data/mcp-intelli-search`](https://www.npmjs.com/package/@curio-data/mcp-intelli-search). The server uses [_OpenRouter_](https://openrouter.ai) for inference and saves research reports under `.search/` by default.
 
@@ -22,7 +22,7 @@ Start with a quick search; use research for comparisons, detailed analysis or a 
 - Node.js 24.9 or later, the harness's own floor, with `node` and `npx` on `PATH`. The bridge row starts the server through `npx`.
 - For the `dsh plugin` commands below, put `pnpm` on `PATH` unless the launcher supplies its own package manager. The `pnpmCommand` setting configures the in-harness plugin manager, not these commands.
 - Registry access to install the bundle by name and to download the pinned server on its first uncached invocation. The configuration check can trigger that download before the profile starts.
-- An OpenRouter API key on an account with credit. Provider inference bills that account, separately from any harness subscription. Installing the bundle and inspecting its profile do not require the key.
+- An OpenRouter application programming interface (API) key on an account with credit. Provider inference bills that account, separately from any harness subscription. Installing the bundle and inspecting its profile do not require the key.
 - Linux for verified operation. The server's native fetch assets are verified on Linux x86-64 only, and every recorded check of this bundle ran on Linux; _macOS_ and _Windows_ are not verified.
 
 ## Installation
@@ -148,15 +148,17 @@ Check that the dump no longer lists the rows `mcp-intelli-search` and `intelli-s
 
 The server uses the harness working directory as its workspace and writes the research cache, `.search/` by default, below it. Start the harness from the project directory: changing directory later in the session does not move the cache. A home or filesystem-root working directory is rejected, by each tool call with an actionable `WORKSPACE` error and by the configuration check, instead of creating one cache shared across projects. The four tools still appear.
 
-For a fixed project root, override the row with id `mcp-intelli-search` in the profile's `cordis.patch.yml` under `$DSH_HOME/profiles/`, and set `cwd` to the absolute project path. Every session of that profile then caches in that directory, wherever the harness starts. The override replaces the row's entire `config`: copy its other `config` fields from the `--dump-config` output, keep the `OPENROUTER_API_KEY` expression exactly as shown there, and update the pinned server version after each bundle update. The home and filesystem-root rejection still applies to the `cwd` value.
+For a fixed project root, edit `$DSH_HOME/profiles/<profile>/cordis.patch.yml`, replacing `<profile>` with the profile in use. Copy the complete `mcp-intelli-search` entry from the profile dump as a top-level list item starting with `- id: mcp-intelli-search`, not under `insert:`. If an override for that ID already exists, edit it instead. Keep its module `name`. The override replaces the row's entire `config`: preserve the launch command, arguments, server name, transport, environment expression and other fields. Do not paste a literal key. Set `cwd` inside `config` to the absolute project directory.
+
+Run the [profile dump](#verification) again before restarting. Confirm there is exactly one `mcp-intelli-search` row, with the intended `cwd`, and update the pinned server version after each bundle update. Every session using this profile will then use that workspace, wherever the harness starts. The home and filesystem-root guard still applies.
 
 ## Configuration
 
-With no per-user configuration file, the server uses built-in defaults: OpenRouter for every role, `perplexity/sonar` for search, `minimax/minimax-m3` for extraction and collation, and the shared tuning defaults, including a default budget of ten search-result pages per query (`defaultUrls`) and a cap of 20 per query (`maxUrls`). The defaults need no file.
+With no per-user configuration file, the server uses built-in defaults: OpenRouter for every role, `perplexity/sonar` for search, `minimax/minimax-m3` for extraction and collation, and the shared tuning defaults, including a default budget of ten candidate pages per query (`defaultUrls`) and a cap of 20 per query (`maxUrls`). The defaults need no file.
 
 The per-user file is `${XDG_CONFIG_HOME:-$HOME/.config}/mcp-intelli-search/config.json`, shared with the Codex launcher. It is strict: only `providers`, `models` and an optional `tuning` object are accepted, all three model roles are required, and unknown keys, wrong types and out-of-range values are rejected rather than ignored. `defaultUrls` must not exceed `maxUrls`, and search needs a Sonar model unless the `searchWebSearch` tool is enabled. A file without `apiKeyFile` still uses the default credential path when loaded from the implicit per-user location. An explicit `--config` does not add that fallback. Custom models must appear in OpenRouter's catalogue with the capabilities their role needs, and be available to the account.
 
-The following example keeps the default models but changes the page limits. With these settings each research query selects up to five search-result pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. Set these values in the server's `tuning` object. The [research tuning reference](TUNING.md) gives the defaults and ranges; the [server configuration](MCP.md#configuration) defines the file format.
+The following example keeps the default models but changes the page limits. With these settings each research query selects up to five candidate pages unless the request sets `maxUrls`, and never more than eight. The cap applies to each query separately: a two-query batch can select up to 16 pages in total. A quick search lists up to five sources, plus any further source the answer cites by number. Set these values in the server's `tuning` object. The [research tuning reference](TUNING.md) gives the defaults and ranges; the [server configuration](MCP.md#configuration) defines the file format.
 
 ```json
 {
@@ -256,7 +258,7 @@ A successful repeat on the same UTC date tries to move earlier files to a number
 
 **Privacy.** The cache keeps the query, report and fetched page text in the project. This can include confidential material. The page files contain the representations the engine collected, not untouched copies of the original sites. Exclude `.search/` from version control when its content must not be shared. Queries and page content go to OpenRouter and the selected model providers. The server fetches pages from the machine it runs on, and fetched addresses are not restricted to public ones. See [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
 
-**Telemetry.** `meta.json` is local telemetry, which the server never transmits: it records the query, per-stage outcomes and timings and, for batch entries, the fetched URLs. Setting `"disableTelemetry": true` in `tuning` stops `meta.json` and `batch-meta.json`; reports, extractions, sources, batch manifests and the index are still written, because they are the cache itself.
+**Telemetry.** `meta.json` is local telemetry, which the server never transmits: it records the query, per-stage outcomes and timings and, for batch entries, the addresses fetched. Setting `"disableTelemetry": true` in `tuning` stops `meta.json` and `batch-meta.json`; reports, extractions, sources, batch manifests and the index are still written, because they are the cache itself.
 
 ## Evidence and Limits
 

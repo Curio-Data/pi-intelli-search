@@ -16,7 +16,7 @@ The requested search was “top 10 most popular Svelte components and packages S
 
 ### Parameter Fidelity
 
-The model comparison used the native `Pi` extension. In the headless runs, a host model was asked to issue one research call with the specified arguments. Run 1A was a direct native tool call instead. The host model initiated the call; the candidate model read the pages and wrote the synthesis. The two roles can use the same model, as in the Gemini baseline runs.
+The model comparison used the native `Pi` extension. In the headless runs, a host model was asked to issue one research call with the specified arguments. Run 1A used a direct in-session tool call with exactly controlled parameters instead. In both routes the candidate model extracted material from the pages and wrote the synthesis.
 
 The current harness sets the default and maximum page counts to the requested budget, so omitting the page argument gives the same limit. It does not record the actual tool arguments. The saved query can be checked; the exact focus prompt, domain list and explicit page argument cannot be reconstructed from the printed result.
 
@@ -26,9 +26,9 @@ Two models can give different rankings because they read different pages. Even a
 
 ## Recorded Results
 
-`Duration` is research time. `Fetch Ok/Fail` counts successful and failed fetches. The other numeric columns count **characters**, with `K` denoting thousands. `Extract In` counts page text up to the input cap; it excludes prompt wrappers and is not billed token usage. `Extract Out` and `Collate Out` measure retained extraction text and synthesis text. `Per Page` is reproduced as recorded: the historical denominator is unknown. A successful fetch need not have yielded a successful extraction.
+`Duration` is research time. `Fetch Ok/Fail` counts successful and failed fetches. The other numeric columns count **characters**, with `K` denoting thousands. `Extract In` counts page text up to the input cap; it excludes prompt wrappers and is not billed token usage. `Extract Out` and `Collate Out` measure retained extraction text and synthesis text. `Per Page` is reproduced as recorded. The displayed values are consistent with dividing `Extract Out` by successful fetches, to the precision shown. This does not establish how the original average was calculated: a successful fetch need not have yielded a successful extraction.
 
-The baseline used extension build 0.13.0, Sonar search and `google/gemini-3.8-flash` as the host model. Runs 2A, 1B, 2B and 3C used the headless predecessor of the current script; 1A used the direct call.
+The baseline used extension build 0.13.0 and Sonar search. Runs 2A, 1B, 2B and 3C used the headless predecessor of the current script. The [original record](https://github.com/Curio-Data/pi-intelli-search/blob/fc4832b3eeeb5fa2743d8a94c11364c3e717f8fd/docs/BENCHMARKS.md) names `google/gemini-3.8-flash` as the series' agent-loop model but does not separately identify the session that issued the 1A call.
 
 | Run | Extract/Collate Model | Duration | Fetch Ok/Fail | Extract In | Extract Out | Per Page | Collate Out |
 |-----|-----------------------|----------|---------------|------------|-------------|----------|-------------|
@@ -59,7 +59,7 @@ On the evening of 7 September, run 4B used build 0.14.0 and `kimi-coding/k3` as 
 |-----|-----------------------|----------|---------------|------------|-------------|----------|-------------|
 | 4B | minimax-m3 | 58.1s | 7/1 | 55.2K | 28.2K | 4.0K | 7.3K |
 
-The saved cache name matched the baseline query, and M3's report explained its use of GitHub stars. Seven fetches succeeded. The recorded `Per Page` figure was 4.0K characters, below both baseline M3 figures. The record does not identify the denominator for that figure or explain the difference.
+The saved cache name matched the baseline query, and M3's report explained its use of GitHub stars. Seven fetches succeeded. The recorded `Per Page` figure was 4.0K characters, below both baseline M3 figures. Dividing the 28.2K retained characters by seven successful fetches also gives 4.0K to the displayed precision. The record does not establish why the reported `Per Page` figure is lower.
 
 ### Late Series
 
@@ -159,7 +159,7 @@ The [study protocol](proposals/BATCH-STUDIES.md#recorded-outcomes) also gave the
 
 ### Harness
 
-Running the [benchmark script](../scripts/benchmark-models.sh) spends OpenRouter credit. Use a new base directory on encrypted storage for each invocation: the script writes provider credentials into each model's isolated agent directory and does not clear an existing base. The default is `.tmp/bench-<stamp>` under the repository; `BENCH_BASE_DIR` overrides it. Install `Pi` and `jq` and supply `OPENROUTER_API_KEY` or an OpenRouter API-key login in `~/.pi/agent/auth.json`.
+Running the [benchmark script](../scripts/benchmark-models.sh) spends OpenRouter credit. Use a new base directory on encrypted storage for each invocation: the script writes provider credentials into each model's isolated agent directory and does not clear an existing base. The default is `.tmp/bench-<stamp>` under the repository; `BENCH_BASE_DIR` overrides it. Install `Pi` and `jq` and supply `OPENROUTER_API_KEY` or an OpenRouter application programming interface (API) key login in `~/.pi/agent/auth.json`.
 
 The script runs each argument once, in order. This example runs two models twice each, alternating them. It requests the September stimulus against live sources; it does not replay the September inputs. From the repository root:
 
@@ -174,5 +174,5 @@ The script starts a fresh headless host process for each candidate and asks it f
 
 1. Include at least one previously measured model in the same sitting. Interleave models and run each at least twice to see whether differences recur.
 2. Before recording a row, check that its cache folder belongs to this invocation, `query.txt` matches the requested query and `meta.json` records a completed outcome, a successful fetch and nonempty synthesis. The script stops retrying when it finds a cache directory and only warns on a query mismatch. Neither a printed row nor a successful process exit proves that research completed.
-3. Record the date, build, host model, candidate models and actual page inputs where available. To compare output at the same address, match the full source URL in the saved headers; to isolate model effects, also verify identical input text and call conditions. For new per-page averages, state the denominator, for example retained output characters per successful extraction.
+3. Record the date, build, host model, candidate models and actual page inputs where available. To compare output at the same address, match the full source address in the saved headers; to isolate model effects, also verify identical input text and call conditions. For new per-page averages, state the denominator, for example retained output characters per successful extraction.
 4. Append new measurements rather than altering the historical rows. The report, telemetry, extractions and selected page representations are under `<base>/<label>/cwd/.search/<slug>/`. Retain the supporting material needed to check the published comparison separately from disposable benchmark scratch.

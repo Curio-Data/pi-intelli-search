@@ -19,7 +19,7 @@
     "skills": [
       "./skills"
     ],
-    "image": "https://raw.githubusercontent.com/Curio-Data/pi-intelli-search/main/docs/images/06.png",
+    "image": "https://raw.githubusercontent.com/Curio-Data/pi-intelli-search/main/docs/images/01.png",
     "changelogPath": "PI_CHANGELOG.md"
   },
   "workspaces": [

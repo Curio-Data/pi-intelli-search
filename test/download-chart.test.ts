@@ -25,7 +25,7 @@ it('stacks launch-day downloads, but never fills a missing day after publication
     const chart = (theme: string) => readFileSync(join(cwd, `docs/images/downloads-${theme}.svg`), 'utf8');
     const before = [chart('light'), chart('dark')];
     for (const [i, svg] of before.entries()) {
-      assert.match(svg, />275 over 3 weeks</); // 170 launch-day + (2+3)*14 + 5*7
+      assert.match(svg, />275 over 3 weeks starting 16 Nov 2026 to 30 Nov 2026 \(UTC\)</); // 170 launch-day + (2+3)*14 + 5*7
       assert.match(svg, />dsh bundle</);
       const green = ['#36704c', '#87c998'][i];
       // The launch and first full weeks plus the legend; no incomplete final week.

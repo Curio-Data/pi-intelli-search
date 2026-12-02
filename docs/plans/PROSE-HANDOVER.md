@@ -2,7 +2,7 @@
 
 ## Resume Here
 
-The owner wants to discuss one or two more documents, one at a time. **The next document has not been chosen.** Wait for the owner to name it. If the owner asks whether a page meets the standard, give an assessment and a concrete example. Edit only when the owner asks for an edit; a request for discussion is not a request for another whole-directory rewrite.
+The one-document discussion recorded at `c2d7482` is complete. Subsequent commits revised Results (`caefadf`), DeepSeek Harness (`1ac1d02` and `5c7f65f`), MCP (`894fcdd`) and the shared tuning reference (`224a612`). The owner then requested an independent review of the entire `docs/` tree at `5c7f65f`. This note preserves the editorial decisions, not an outstanding instruction to choose another page. If the owner asks whether a page meets the standard, give an assessment and a concrete example. Edit only when the owner asks for an edit; a request for discussion is not a request for another whole-directory rewrite.
 
 Read the named file in full as its intended reader. Use the [reader-first review brief](READER-FIRST-REVIEW.md) and the local declaration in [`AGENTS.md`](../../AGENTS.md#local-declaration). Identify the reader, what they came to do or judge, and the evidence against which the page should be checked. Put the conclusion and its limits together. A test pass or a previous reviewer’s sign-off does not settle whether the writing serves that reader.
 
@@ -15,8 +15,8 @@ Read the named file in full as its intended reader. Use the [reader-first review
 
 ## Checkout and Boundaries
 
-Use the existing `pi-intelli-search` checkout. Run `git status -sb` and `git log -3 --oneline` before acting. Commit `fda9d0d` revised the eleven public guides sequentially; `12f4f26` reorganised Compatibility and was pushed to `origin/main`. The usage-guide change and this note are in the same local handover commit immediately after `12f4f26`. They were not pushed as part of this handover. If either is missing, report the checkout mismatch before editing. The release handover and the old README plans describe earlier tasks, not the next document to edit.
+Use the existing `pi-intelli-search` checkout. Run `git status -sb` and `git log -3 --oneline` before acting. Commit `fda9d0d` revised the eleven public guides sequentially; `12f4f26` reorganised Compatibility and was pushed to `origin/main`. The usage-guide change and this note were handed over locally in `c2d7482` and subsequently pushed. The release handover and the old README plans describe earlier tasks, not the next document to edit.
 
-Work from local code, tests and dated records. Do not start a live benchmark, spend provider quota, change a package version, publish, push or remove scratch as part of resuming the conversation. The runtime and package manifests did not change in the usage-guide pass. The 1 December 2026 usage-guide check reported two high and three critical findings in the existing tree; that is separate from prose review.
+Work from local code, tests and dated records. Do not start a live benchmark, spend provider quota, change a package version, publish, push or remove scratch as part of resuming the conversation. The runtime and package manifests did not change in the usage-guide pass. The dependency audit recorded during the usage-guide pass reported two high and three critical findings in the existing tree; these were not prose findings.
 
 **Starter prompt:** “Read `docs/plans/PROSE-HANDOVER.md`. I’d like to discuss `docs/<name>.md` next. Who is the reader, what should they be able to do after reading it, and does the page deliver that?”

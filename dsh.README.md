@@ -2,6 +2,8 @@
 
 # Intelli Search for DeepSeek Harness
 
+For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
+
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![license](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/Curio-Data/pi-intelli-search/blob/main/LICENSE)
@@ -66,7 +68,7 @@ From the project directory, install into the profile the harness will start. Thi
 <a id="bundle-credentials"></a><a id="bundle-configuration"></a><a id="verify-the-bundle"></a>
 Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript release and cite the official source.” A completed call with sources verifies search through the bridge. For a persistent credential, use the [credential-file setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md#credentials). The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md) also covers configuration checks, restart, upgrade and removal.
 <a id="requirements"></a><a id="installation"></a><a id="credentials"></a><a id="workspace-and-cache"></a><a id="tools-and-timeouts"></a><a id="verification"></a><a id="removal"></a><a id="evidence-and-limits"></a>
-This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. If reading a preview from a newer checkout, use the [bundle README at the pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/plugins/dsh/README.md) for the instructions shipped with that version. See the [operator guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.2/docs/DSH.md) for detailed setup and the [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) for separate installation and inference checks.
+This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. The [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) distinguishes installation checks from tests that made a model call.
 <a id="pipeline"></a><a id="cache-structure"></a><a id="compatibility"></a><a id="development"></a>
 ## Documentation
 
@@ -109,7 +111,7 @@ This bundle launches `@curio-data/mcp-intelli-search@0.25.2`. If reading a previ
 [Full changelog](https://github.com/Curio-Data/pi-intelli-search/blob/main/CHANGELOG.md)
 ## Downloads
 
-Weekly package downloads, not distinct users or installations. Installing the DeepSeek Harness bundle can download both the bundle and the server. See the [chart methodology](https://github.com/Curio-Data/pi-intelli-search/blob/main/scripts/README.md#plot-downloadsmts).
+Each bar counts package downloads in a week beginning Monday in Coordinated Universal Time (UTC), not distinct users or installations. Installing the DeepSeek Harness bundle can download both the bundle and the server. See the [chart methodology](https://github.com/Curio-Data/pi-intelli-search/blob/main/scripts/README.md#plot-downloadsmts).
 
 <p align="center">
   <picture>

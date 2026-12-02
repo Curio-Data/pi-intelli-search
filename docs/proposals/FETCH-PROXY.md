@@ -139,7 +139,7 @@ An implementation works inside these rules of the repository, recorded in `AGENT
 - **MCP configuration.** `parseDocument()` rejects unknown keys. A credential enters through the name of an environment variable or the path of a file, never as a value in the configuration, and generated launch configuration carries no credential.
 - **Core boundary.** `src/core/` stays host-neutral, and `Pi` libraries stay out of the standalone runtime.
 - **Telemetry.** The `meta.json` schema in `src/core/telemetry.ts` grows by optional fields only and stays local. The sidecar has no credential field, but it holds the full query and can hold diagnostic text, so a proxy URL or password must never be copied into it from settings or transport diagnostics. `disableTelemetry` suppresses it.
-- **Documentation.** The root `README.md` is the only hand-edited package README; `npm run generate:readmes` and `npm run generate:plugins` derive the others. `docs/ARCHITECTURE.md` has no proxy section.
+- **Documentation.** The root `README.md` is the only hand-edited package README; `npm run generate:readmes` and `npm run generate:plugins` derive the others. If the feature is approved, document any shared tuning key in `docs/TUNING.md`, not in a README settings table. Update the host-specific configuration guides for the adapters that implement it.
 - **Evidence.** Do not cite disposable scratch under `.tmp/` in tracked files. Promote scratch to `evidence/` before citing it.
 
 Three properties follow from R3, from the trusted-settings rule in `loadSettings()` and from the repository's rule that credentials never enter prompts, cache metadata or generated launch configuration. An implementation must hold them.
@@ -237,7 +237,8 @@ Out of scope:
 | `packages/mcp/src/config.ts` | `parseDocument()` and the accepted `tuning` keys |
 | `src/core/telemetry.ts` | The `meta.json` schema |
 | `test/fetch.test.ts` | The existing fetch tests |
-| `README.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md` | Settings rows, architecture section and release notes |
+| `docs/TUNING.md`, `docs/PI.md`, `docs/PI-CONFIGURATION.md`, `docs/MCP.md` | Shared controls and host-specific proxy behaviour, according to the agreed scope |
+| `docs/ARCHITECTURE.md`, `CHANGELOG.md` | Routing decisions and user-visible release changes |
 | `scripts/analyze-sessions.sh` | Section 9 aggregates, which a new telemetry field would extend |
 
 First steps for the implementing agent:
