@@ -1025,19 +1025,11 @@ describe("canonical dsh operator content", () => {
     assert.match(licence, /its own \[LICENSE\]\([^)]+\/LICENSE\) and a \[NOTICE\]\([^)]+\/NOTICE\)/);
   });
 
-  it("links to the new canonical guides and excludes native, other-host and contributor material", () => {
-    const further = dshSection(dsh, "Further Documentation");
-    for (const target of [
-      `USAGE.md#usage-examples`,
-      `ARCHITECTURE.md#cost-estimate`,
-      `MCP.md#timeouts-and-troubleshooting`,
-      `RESEARCH-RESULTS.md#cache-structure`,
-      `MCP.md#filesystem-and-privacy-boundaries`,
-      `../plugins/dsh/skills/intelli-search/SKILL.md`,
-      "../CHANGELOG.md",
-    ]) {
-      assert.ok(further.includes(target), target);
-    }
+  it("links from operator tasks instead of repeating the README directory", () => {
+    assert.doesNotMatch(dsh, /^## Further Documentation$/m);
+    assert.ok(dshSection(dsh, "First Lookup").includes("USAGE.md#usage-examples"));
+    assert.ok(dshSection(dsh, "Troubleshooting").includes("MCP.md#timeouts-and-troubleshooting"));
+    assert.ok(dshSection(dsh, "Evidence and Limits").includes("COMPATIBILITY.md#deepseek-harness-evidence-and-limits"));
     const body = landing.slice(landing.indexOf("\n") + 1);
     assert.doesNotMatch(body, /pi install|claude mcp add|codex plugin|Configuration Recipes|npm run |Settings Reference|\| `defaultUrls` \|/);
   });

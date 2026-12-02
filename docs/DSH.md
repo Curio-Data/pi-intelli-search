@@ -113,7 +113,9 @@ If the interface shows a tool list, check for the four `mcp__intelli__*` tools. 
 
 **Inference Check (Billed).** Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript release and cite the official source.” Confirm that `mcp__intelli__intelli_search` itself completed and returned an answer with sources. A reply from another search tool does not verify this connection. A tool list alone does not show provider access, and a quick search does not exercise page fetching, extraction or collation.
 
-To check the full pipeline as a separate billed operation, ask: “Use `mcp__intelli__intelli_research` with `maxUrls` 3 to compare the two most recent Node.js long-term support releases.” Look for a synthesis, its source inventory and a new report at the path returned for this run. If structured results are visible, confirm `outcome: "completed"` as well. A failure report or an earlier report preserved in the same folder does not verify this run. See [Failed Sources and Missing Reports](RESEARCH-RESULTS.md#extraction-diagnostics).
+To check the full pipeline as a separate billed operation, ask: “Use `mcp__intelli__intelli_research` with `maxUrls` 3 to compare the two most recent Node.js long-term support releases.” Look for a synthesis, its source inventory and a new report at the path returned for this run. If structured results are visible, confirm `outcome: "completed"` as well. A failure report or an earlier report preserved in the same folder does not verify this run. See [Failed Sources and Missing Reports](RESEARCH-RESULTS.md#extraction-diagnostics) if the check fails.
+
+For day-to-day search and research in chat, see the [usage examples](USAGE.md#usage-examples).
 
 <a id="removal"></a>
 ## Upgrade, Restart and Removal
@@ -266,14 +268,3 @@ Every check below ran on Linux in an isolated profile created from the harness's
 - **Credentialed research:** with a local bundle on `0.2.2-rc.1` only, one quick search and one three-page research call completed using the environment key. A second quick search completed using the credential file.
 
 Other versions in the declared range `>=0.2.2-rc.1 <0.3.0`, the shipped `web` profile, the Web **Add plugin**, **Versions** and **Update** routes, and macOS and Windows hosts are untested. The [compatibility record](COMPATIBILITY.md#deepseek-harness-evidence-and-limits) gives dates and details, including [public installation by name](COMPATIBILITY.md#public-dsh-profile-installation-2026-11-22).
-
-## Further Documentation
-
-The following guides cover the shared engine and its other hosts:
-
-- [Three Packages, One Engine](../README.md#three-packages-one-engine): how the standalone server and the two host-specific packages fit together.
-- [Usage examples](USAGE.md#usage-examples): questions to ask in chat, including requests for separate answers or a combined report.
-- [Timeouts and Troubleshooting](MCP.md#timeouts-and-troubleshooting) for every diagnostic.
-- [Cost](ARCHITECTURE.md#cost-estimate), [Cache Structure](RESEARCH-RESULTS.md#cache-structure) and [Filesystem and Privacy Boundaries](MCP.md#filesystem-and-privacy-boundaries).
-- [Compatibility record](COMPATIBILITY.md#deepseek-harness-evidence-and-limits) and [Changelog](../CHANGELOG.md).
-- [Installed skill](../plugins/dsh/skills/intelli-search/SKILL.md), the agent-facing guidance this bundle registers.
