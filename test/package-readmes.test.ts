@@ -272,7 +272,13 @@ describe("repository package READMEs", () => {
     assert.match(claudeInstall, /INTELLI_SEARCH_CONFIG=\$PWD\/\.intelli-search\.json/);
     assert.match(claudeInstall, /INTELLI_SEARCH_WORKSPACE=\$PWD/);
     assert.match(claudeInstall, /npx -y --package @curio-data\/mcp-intelli-search/);
-    assert.match(claudeInstall, /--check-config[\s\S]*Configuration is valid\.[\s\S]*claude mcp list/);
+    assert.match(claudeInstall, /--check-config[\s\S]*Configuration is valid\.[\s\S]*read -r -s[^\n]*OPENROUTER_API_KEY[\s\S]*claude mcp list/);
+    const generic = guide.split("## Generic MCP Host\n")[1].split("\n## MCP Server Reference")[0];
+    const registration = JSON.parse(generic.match(/```json\n([\s\S]+?)\n```/)![1]).mcpServers.intelli_search;
+    const genericCheck = bashFences(generic).find((f) => f.includes("--check-config"));
+    assert.ok(genericCheck?.includes(`--package ${registration.args[2]} `), "check the registered package");
+    assert.ok(genericCheck.includes(`--config ${registration.env.INTELLI_SEARCH_CONFIG} `));
+    assert.ok(genericCheck.includes(`--workspace ${registration.env.INTELLI_SEARCH_WORKSPACE} `));
     assert.doesNotMatch(claudeInstall, /packages\/mcp\/dist|#generic-mcp-host|\]\(#verification\)/);
     assert.match(guide, /category alone does not identify a rejected key/);
     const results = readFileSync(join(REPO_ROOT, "docs/RESEARCH-RESULTS.md"), "utf8");
