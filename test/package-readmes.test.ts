@@ -862,7 +862,7 @@ describe("canonical dsh operator content", () => {
     const pre = dshSection(dsh, "Prerequisites");
     assert.ok(pre.includes(`\`${meta.enginesRange}\``), "declared dsh range");
     assert.ok(pre.includes(`Node.js ${nodeFloor} or later`), "Node.js floor");
-    for (const needle of ["`pnpm` on `PATH`", "`pnpmCommand`", "`node` and `npx` on `PATH`", "Network access on the first start", "bills that account", "Linux x86-64", "_macOS_ and _Windows_ are not verified"]) {
+    for (const needle of ["`pnpm` on `PATH`", "`pnpmCommand`", "`node` and `npx` on `PATH`", "Registry access to install the bundle by name", "bills that account", "Linux x86-64", "_macOS_ and _Windows_ are not verified"]) {
       assert.ok(pre.includes(needle), needle);
     }
     // Visible root literals are the same values as the metadata module.
@@ -876,8 +876,10 @@ describe("canonical dsh operator content", () => {
     const install = dshSection(dsh, "Installation");
     assert.match(install, /the name given to `--profile`/);
     assert.match(install, /```bash\nprofile=web\ndsh plugin --profile "\$profile" add @curio-data\/dsh-intelli-search\n```/);
-    assert.match(install, /\*\*Plugins\*\*, select \*\*Add plugin\*\*/);
-    assert.match(install, /```bash\nprofile=web\ndsh --profile "\$profile"\n```/);
+    assert.match(install, /\*\*Plugins\*\*, select \*\*Add plugin\*\*[\s\S]*\*\*Enable now\*\*/);
+    const firstUse = ["Installation", "Profile and Configuration Check", "Credentials", "First Lookup", "Upgrade, Restart and Removal"].map((heading) => dsh.indexOf(`\n## ${heading}\n`));
+    assert.ok(firstUse.every((offset, i) => offset >= 0 && (i === 0 || firstUse[i - 1] < offset)), "first-use steps precede maintenance, in execution order");
+    assert.match(dshSection(dsh, "First Lookup"), /```bash\nprofile=web\ndsh --profile "\$profile"\n```/);
     const life = dshSection(dsh, "Upgrade, Restart and Removal");
     assert.match(life, /\*\*Versions\*\* and \*\*Update\*\*/);
     assert.match(life, /Removal and reinstallation are verified; an update between two published versions by either route is not/);
@@ -952,15 +954,18 @@ describe("canonical dsh operator content", () => {
   });
 
   it("gives a credential-free configuration check, both success lines and a labelled inference request", () => {
-    const verify = dshSection(dsh, "Verification");
+    const verify = dshSection(dsh, "Profile and Configuration Check");
+    assert.ok((anchorsOf(dsh) as Set<string>).has("verification"), "preserves the verification entry point");
+    assert.match(verify, /--dump-config[\s\S]*MCP_PACKAGE='@curio-data\/mcp-intelli-search@[^']+'[\s\S]*--check-config/);
     const check = bashFences(verify).find((f) => f.includes("--check-config"));
     assert.equal(check, `npx -y --package "\${MCP_PACKAGE:?Set MCP_PACKAGE from the profile row}" \\\n  mcp-intelli-search --host dsh --check-config\n`);
     assert.match(verify, /From the project directory/);
     assert.match(verify, /It needs no key and makes no model call/);
     assert.ok(verify.includes("- `Configuration is valid.` when a configuration file loads, whether selected explicitly or found at the per-user location."));
     assert.ok(verify.includes("- `Configuration is valid (built-in DeepSeek Harness defaults; no per-user file found).` when no file was selected explicitly and no per-user file exists."));
-    assert.match(verify, /\*\*Inference Check \(Billed\)\.\*\*/);
-    assert.match(verify, /a quick search does not exercise page fetching, extraction or collation/);
+    const lookup = dshSection(dsh, "First Lookup");
+    assert.match(lookup, /\*\*Inference Check \(Billed\)\.\*\*/);
+    assert.match(lookup, /a quick search does not exercise page fetching, extraction or collation/);
   });
 
   it("explains both timeout clocks, retry impact and concrete smaller-work remedies", () => {
@@ -993,6 +998,7 @@ describe("canonical dsh operator content", () => {
     assert.match(notices, /≈\$0\.09/);
     assert.match(notices, /```text\n\.search\/\n/);
     assert.match(notices, /cache keeps the query, report and fetched page text/);
+    assert.ok(notices.includes("RESEARCH-RESULTS.md#same-day-repeats-of-batch-members"));
     assert.match(notices, /not untouched copies/);
     assert.match(notices, /fetched addresses are not restricted to public ones/);
     assert.match(notices, /`meta\.json` is local telemetry, which the server never transmits/);
