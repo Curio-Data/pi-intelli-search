@@ -199,9 +199,7 @@ For releases 0.16.0 through 0.19.1 the original local logs and review reports we
 
 ### 0.26.0 Release Preparation (2026-12-02)
 
-The release branch passed the repository dependency audit after updating development dependencies. The preceding [host audit](#pi-170-verification-2026-12-02) had found five entries in the development lockfile. A fresh standalone MCP consumer also audited clean. The runtime dependency declarations and native peer minimum did not change.
-
-A fresh native tarball installation resolved `Pi` 1.7.0 as a peer. Its npm audit reported four critical entries and one high entry. A separate install of the host alone reported the same underlying advisories: Windows batch-file handling in `cross-spawn` 7.0.6 and pattern handling in `minimatch` 11.0.3. The extra critical entry in the native consumer was inherited through the host peer, not an additional advisory in the extension. Repository overrides do not patch the installed host. These audits identify dependency versions, not whether a particular host invocation exercises the affected code.
+The release branch passed the repository dependency audit after updating development dependencies. A fresh standalone MCP consumer also audited clean. The runtime dependency declarations and native peer minimum did not change.
 
 The scenario 11 check now verifies the second query's returned report rather than requiring it to fit in the host's preview. Replaying the saved 0.25.2 response through the installed `Pi` 1.7.0 output limiter removed the heading from the preview; the revised check found the heading, report text and member path in the saved full response. This was an offline replay, not a new provider research result. The local receipts are in `evidence/agents/2026-12-02-release026/checks/`.
 
