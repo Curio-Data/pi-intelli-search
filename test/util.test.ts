@@ -622,6 +622,18 @@ describe("inferCurrentness", () => {
 
 describe("isRetryableMessage", () => {
   const retryable = [
+    "reached the admission ceiling",
+    "request rate increased too quickly",
+    "HTTP 525",
+    '{"type": "api_error"}',
+    "provider finish_reason: error",
+    "provider stopped with: error",
+    "Provider returned an empty response",
+    "stopped before completing the response",
+    "ended the response before it was complete",
+    "connection to the provider was reset",
+    "reported a failure while generating the response",
+    "repeat the request later",
     "Rate limited by openrouter/perplexity/sonar (retry after 3s)",
     "HTTP 429 Too Many Requests",
     "Provider overloaded, please retry",
@@ -728,6 +740,9 @@ describe("isRetryableMessage", () => {
     // even when the message also carries a retryable-looking 429 status.
     "Error code: 429 - insufficient_quota",
     "HTTP 429: quota exceeded",
+    "Provider returned an empty response: insufficient_quota",
+    "id-5250",
+    "provider unavailable",
     // Quota exhaustion must fail fast even when the same message carries a
     // retryable-looking status; one pattern per case so each discriminates.
     "429 out of budget",
@@ -759,15 +774,15 @@ describe("isRetryableMessage", () => {
   }
 });
 
-describe("retry classifier parity with the captured pi-ai 1.6.0 fixture", () => {
+describe("retry classifier parity with the captured pi-ai 1.7.0 fixture", () => {
   // The fixture is a machine capture of the upstream classifier lists from the
-  // installed pi-ai 1.6.0 dist/utils/retry.js (scripts/capture-retry-fixture.mjs).
+  // installed pi-ai 1.7.0 dist/utils/retry.js (scripts/capture-retry-fixture.mjs).
   // This gate holds the extension lists to that capture; it does not read the
   // installed host, so a host bump cannot fail here by itself. Run
   // scripts/capture-retry-fixture.mjs --check <retry.js> during every host-bump
   // audit, and recapture the fixture deliberately when upstream drifts.
   const fixture = JSON.parse(
-    readFileSync(new URL("./fixtures/pi-ai-retry-1.6.0.json", import.meta.url), "utf8"),
+    readFileSync(new URL("./fixtures/pi-ai-retry-1.7.0.json", import.meta.url), "utf8"),
   ) as { nonRetryable: string[]; retryable: string[] };
 
   // Deliberate divergences, documented inline in src/core/util.ts: retained

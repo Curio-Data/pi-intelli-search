@@ -23,6 +23,7 @@ import {
   wrapFetchForAnnotations,
 } from "./annotations.js";
 import { runModelWithPolicy } from "./core/llm.js";
+import { retryAfterHeaderMs } from "./retry-after.js";
 
 /**
  * The `Pi` >= 0.86 model registry (facade method added in `Pi` 0.86.0, #8964).
@@ -247,9 +248,7 @@ export async function callLlm(
         maxRetries: 0,
         onResponse: (res) => {
           if (res.status === 429 || res.status >= 500) {
-            const ra = res.headers["retry-after"];
-            const secs = ra ? Number(ra) : NaN;
-            hints.retryAfterMs = Number.isFinite(secs) ? secs * 1000 : undefined;
+            hints.retryAfterMs = retryAfterHeaderMs(res.headers["retry-after"]);
           }
         },
       };

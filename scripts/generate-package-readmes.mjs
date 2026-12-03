@@ -316,13 +316,22 @@ export function anchorIndex(lines) {
   return [...headings, ...ids];
 }
 
-function rewriteFor(anchors) {
+// Installed-package instructions describe the package at its own tag. Evidence,
+// charts, and general repository navigation continue to follow main.
+const OPERATOR_GUIDES = new Set(["PI", "PI-CONFIGURATION", "MCP", "DSH", "USAGE", "RESEARCH-RESULTS", "TUNING", "ARCHITECTURE"].map(name => `docs/${name}.md`));
+function packageGuideRef(pkg, root) {
+  const manifest = pkg === "pi" ? "package.json" : "packages/mcp/package.json";
+  return `${pkg}-v${JSON.parse(readFileSync(join(root, manifest), "utf8")).version}`;
+}
+
+function rewriteFor(anchors, pkg, root) {
   return (url) => {
     if (isExternal(url)) return url;
     if (url.startsWith("#")) return anchors.has(url.slice(1)) ? url : `${BLOB_BASE}${SOURCE}${url}`;
     const path = url.replace(/^\.\//, "");
     if (path.startsWith("../")) throw new Error(`relative link leaves the repository: ${url}`);
     const [file] = path.split("#");
+    if (OPERATOR_GUIDES.has(file)) return `${blobBase(packageGuideRef(pkg, root))}${path}`;
     return IMAGE.test(file) ? `${RAW_BASE}${file}` : `${BLOB_BASE}${path}`;
   };
 }
@@ -450,7 +459,7 @@ export function derive(markdown, pkg, options = {}) {
   if (pkg === "dsh") return deriveDsh(markdown, options.metadata ?? dshHostMetadata(options.root ?? REPO_ROOT));
   let body = tidy(selectLines(markdown, pkg));
   if (body.includes(TOC_START)) body = generateToc(body);
-  body = mapLinks(body, rewriteFor(anchorsOf(body)));
+  body = mapLinks(body, rewriteFor(anchorsOf(body), pkg, options.root ?? REPO_ROOT));
   return `${GENERATED_HEADER}\n\n${body}`;
 }
 
@@ -497,6 +506,15 @@ export function validateDerived(text, pkg, rootAnchors, root = REPO_ROOT, option
     }
   } else {
     mapLinks(text, (url) => {
+      const target = parseRepoUrl(url);
+      if (target && OPERATOR_GUIDES.has(target.path)) {
+        const ref = packageGuideRef(pkg, root);
+        if (target.kind !== "blob" || target.ref !== ref) problems.push(`${target.path} must link to the guide at ${ref}`);
+        const file = join(root, target.path);
+        if (!existsSync(file)) problems.push(`missing file ${target.path}`);
+        else if (target.anchor && !anchorsOf(readFileSync(file, "utf8")).has(target.anchor)) problems.push(`missing anchor #${target.anchor} in ${target.path}`);
+        return url;
+      }
       for (const base of [BLOB_BASE, RAW_BASE]) {
         if (!url.startsWith(base)) continue;
         const [file, anchor] = url.slice(base.length).split("#");
@@ -565,7 +583,7 @@ export function publishNative(root = REPO_ROOT) {
     mkdirSync(dirname(backupPath), { recursive: true });
     writeFileSync(backupPath, current);
   }
-  writeFileSync(sourcePath, derive(readFileSync(backupPath, "utf8"), "pi"));
+  writeFileSync(sourcePath, derive(readFileSync(backupPath, "utf8"), "pi", { root }));
   console.log(`Replaced ${SOURCE} with the native package README (source backed up to ${BACKUP}).`);
 }
 

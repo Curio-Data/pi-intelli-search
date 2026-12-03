@@ -128,7 +128,7 @@ Registration cannot depend on a personalised provider catalogue: a first offline
 <a id="rate-limit-resilience"></a>
 ### Native Rate-Limit Resilience
 
-A `429` response can produce a rate-limit notice in the interactive footer. Recovery is separate: research backs off for transient failures, varies the delay between attempts and honours a recovered `Retry-After` hint within its configured bounds. Native provider retries are disabled so that only one policy decides whether to repeat the call. A permanent credential or billing error is not remedied by waiting.
+A `429` response can produce a rate-limit notice in the interactive footer. When `Retry-After` specifies a delay or an HTTP date, the native notice shows the remaining seconds. Recovery is separate: research backs off for transient failures, varies the delay between attempts and honours a recovered `Retry-After` hint within its configured bounds. Native provider retries are disabled so that only one policy decides whether to repeat the call. A permanent credential or billing error is not remedied by waiting.
 
 The timeout covers the streamed body as well as the headers: a provider can return a successful HTTP status and then stop sending data. Cancelling the tool aborts the call rather than waiting for its timer. Research can also repeat a search that returned a valid answer but no usable links. This is a new search, not a transport retry. The native quick search, manual extraction and manual collation tools each use one model attempt without the application's timer. The standalone server applies its configured model-call policy to those tools as well.
 

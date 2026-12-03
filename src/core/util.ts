@@ -378,7 +378,7 @@ export async function withRetry<T>(
 // OpenRouter path surfaces 429/5xx only as an errorMessage string (no status or
 // headers post-hoc), so classification is necessarily text-based. The lists
 // below mirror the audited host's retry classifier (pi-ai utils/retry.js,
-// captured for 1.6.0), which the host applies to its agent-loop calls; this
+// captured for 1.7.0), which the host applies to its agent-loop calls; this
 // policy owns the extension's pipeline calls and keeps the same coverage,
 // including the quota/billing exclusions that must fail fast instead of
 // consuming the retry budget.
@@ -391,7 +391,7 @@ export async function withRetry<T>(
 // form), the standalone adapter's transient 402 wording, and separator-tolerant
 // busy phrasings.
 // Exported for the parity gate in test/util.test.ts, which holds these lists
-// to the captured fixture (test/fixtures/pi-ai-retry-1.6.0.json). The gate
+// to the captured fixture (test/fixtures/pi-ai-retry-1.7.0.json). The gate
 // does not read the installed host: run
 // scripts/capture-retry-fixture.mjs --check <retry.js> at each host bump to
 // detect upstream drift.
@@ -427,23 +427,27 @@ export const RETRYABLE_PATTERNS = [
   "servers are currently busy",
   "currently experiencing high demand",
   "model is at capacity",
+  "admission ceiling",
   "rate.?limit",
   "too many requests",
+  "rate increased too quickly",
   // Status codes, upstream's verbatim form: the lookarounds reject codes
   // embedded in digits or letters (request ids, token counts such as
   // "150293 tokens") while still matching delimited ones. Underscore-adjacent
   // tokens ("HTTP_502_BAD_GATEWAY") match too; that is upstream's accepted
   // trade. This policy keeps no context-overflow pre-filter, so a delimited
   // count such as "128,500 tokens" can still retry (known limitation).
-  "(?<![a-z0-9])(?:429|500|502|503|504|520|524)(?![a-z0-9])",
+  "(?<![a-z0-9])(?:429|500|502|503|504|520|524|525)(?![a-z0-9])",
   // Also matches "The service is temporarily unavailable" (pi #10965).
   "service.?(?:is.?)?(?:temporarily.?)?unavailable",
+  "provider.?(?:is.?)?temporarily.?unavailable",
   "server.?error",
   "internal.?error",
   // Wrapper/provider text for transient upstream failures, including OpenRouter
   // "Provider returned error" responses (pi #2264) and gateway wording such as
   // "The upstream provider returned an error" (pi #10842).
   "provider.?returned.?(?:an.?)?error",
+  '"type"\\s*:\\s*"api_error"',
   "exceeded request buffer limit while retrying upstream",
   // Gateway failure relaying the upstream response stream, sent as an OpenAI
   // Responses `response.failed` event without an error code (pi #10920).
@@ -509,6 +513,10 @@ export const RETRYABLE_PATTERNS = [
   "stream ended before message_stop",
   "stream ended before a terminal response event",
   "http2 request did not get a response",
+  "provider finish_reason: error",
+  "provider stopped with: error",
+  "returned an empty response",
+  "stopped before completing the response",
   // Codex CLI mid-stream disconnect, relayed by proxies that wrap the Codex
   // CLI, e.g. "stream disconnected before completion: stream closed before
   // response.completed" (pi #11057).
@@ -517,6 +525,9 @@ export const RETRYABLE_PATTERNS = [
   // "Claude Code's stream from Anthropic was cut short after the reply had
   // begun" (pi #11879; upstream since pi-ai 1.5.2).
   "cut short after the reply had begun",
+  "ended the response before it was complete",
+  "connection to the provider was reset",
+  "reported a failure while generating the response",
   // Node ERR_HTTP2_STREAM_CANCEL: the HTTP/2 session died before the request
   // was sent, for example after the Bedrock SDK's session timeout (pi #10379).
   "pending stream has been canceled",
@@ -528,6 +539,7 @@ export const RETRYABLE_PATTERNS = [
   "you can retry your request",
   "try your request again",
   "please retry your request",
+  "repeat the request later",
   // gRPC based providers (for example NVIDIA NIM).
   "ResourceExhausted",
   // Sign in with ChatGPT: usage or user data temporarily unavailable. Usage

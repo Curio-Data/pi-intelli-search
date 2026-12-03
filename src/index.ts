@@ -20,6 +20,7 @@ import {
   takeSettingsWarnings,
 } from "./settings.js";
 import { getAgentDir } from "./agent-dir.js";
+import { retryAfterHeaderMs } from "./retry-after.js";
 import { errMsg, logErr } from "./util.js";
 import { getExtensionVersion } from "./telemetry.js";
 
@@ -89,10 +90,10 @@ export default function piWebResearchExtension(pi: ExtensionAPI) {
         const now = Date.now();
         if (now - lastRateLimitNotified > 30_000) {
           lastRateLimitNotified = now;
-          const retryAfter = event.headers["retry-after"];
+          const delay = retryAfterHeaderMs(event.headers["retry-after"], now);
           ctx.ui.setStatus(
             "pi-intelli-search:ratelimit",
-            `⏳ Rate limited — retry ${retryAfter ? `after ${retryAfter}s` : "shortly"}`,
+            `⏳ Rate limited — retry ${delay === undefined ? "shortly" : `after ${Math.ceil(delay / 1000)}s`}`,
           );
         }
       } else if (event.status < 400) {

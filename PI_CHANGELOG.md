@@ -4,6 +4,11 @@
 
 Native `Pi` extension release notes, generated from the repository `CHANGELOG.md`. Standalone Model Context Protocol (MCP) server and DeepSeek Harness (dsh) release notes remain in that canonical changelog.
 
+## [0.26.0] - 2026-12-02
+
+- Research retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response` and HTTP `525`.
+- Native research accepts HTTP dates in `Retry-After` headers. The rate-limit notice displays the remaining delay in seconds.
+
 ## [0.25.0] - 2026-11-22
 
 ### Fixed

@@ -4,6 +4,19 @@ This changelog records notable changes to the native `Pi` extension, the standal
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the repository's [versioning scheme](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/AGENTS.md#versioning-scheme-three-packages-one-core).
 
+## [pi-0.26.0] - 2026-12-02
+
+- Research retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response` and HTTP `525`.
+- Native research accepts HTTP dates in `Retry-After` headers. The rate-limit notice displays the remaining delay in seconds.
+
+## [mcp-0.26.0] - 2026-12-02
+
+The server uses the updated retry classifier described in [pi-0.26.0].
+
+## [dsh-0.26.0] - 2026-12-02
+
+The bundle now launches MCP 0.26.0.
+
 ## [mcp-0.25.2] - 2026-11-23
 
 The package README now charts weekly downloads for the native extension, MCP server and DeepSeek Harness bundle. The three counts are added without adjustment for installations that download both the bundle and the server. Research behaviour is unchanged.
@@ -714,6 +727,9 @@ Core behaviour is shared with [pi-0.15.0] and recorded there. The initial alpha 
 - CI/CD via _GitHub_ Actions (publish to `npm` on release).
 
 [dsh-0.25.0]: https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/docs/plans/dsh-host/RELEASE-025.md
+[pi-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.26.0
+[mcp-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.26.0
+[dsh-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.26.0
 [mcp-0.25.2]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.2
 [dsh-0.25.2]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.25.2
 [mcp-0.25.1]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.25.1

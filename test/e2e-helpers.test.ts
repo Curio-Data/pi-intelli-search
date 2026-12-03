@@ -7,6 +7,33 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
+it("MCP batch verification reads the full result when its preview omits the second heading", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "mcp-batch-output-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const events = join(dir, "events.jsonl");
+  const fullOutputPath = join(dir, "pi-mcp-abcdef1234.txt");
+  const heading = "# Query 2 of 2: second question";
+  const tool = "mcp__intelli_search__intelli_research";
+  const blocks = (text: string) => [{ type: "text", text }];
+  const preview = blocks("Warning: truncated output\nstart…end");
+  const member = ".search/second";
+  const appendix = `\n---\n**Cache**: \`${member}/\`\n**Report**: \`${member}/report.md\``;
+  const body = "b".repeat(15000);
+  const full = `${"a".repeat(15000)}\n${heading}\n${body}${appendix}`;
+  const check = async (result: object) => {
+    await writeFile(events, JSON.stringify({ type: "tool_execution_end", toolName: tool, isError: false, result }));
+    return spawnSync(process.execPath, [resolve("test/e2e/check-mcp-batch-output.mjs"), events, tool, dir, heading, member]).status;
+  };
+  await writeFile(fullOutputPath, full);
+  assert.equal(await check({ content: preview, details: { fullOutputPath } }), 0);
+  assert.equal(await check({ content: preview, structuredContent: { content: blocks(full) } }), 0);
+  assert.equal(await check({ content: blocks(full) }), 0);
+  await writeFile(fullOutputPath, full.replace(heading, "missing section"));
+  assert.notEqual(await check({ content: preview, details: { fullOutputPath } }), 0);
+  assert.notEqual(await check({ content: blocks(full.replace(body, "")) }), 0);
+  assert.notEqual(await check({ content: preview }), 0);
+});
+
 it("the live page-budget assertion rejects missing, degraded and wrong-budget evidence", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "e2e-assertions-"));
   t.after(() => rm(root, { recursive: true, force: true }));
