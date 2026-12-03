@@ -8,7 +8,7 @@ The strict generic configuration, zero-configuration [_Codex_](https://developer
 
 ## Starting a Development Session
 
-On `feature/explicit-release-dispatch`, start with the [explicit release dispatch handover](docs/plans/EXPLICIT-RELEASE-DISPATCH.md#resume-here). It records the merged 0.26.0 baseline and the next development task. Earlier release plans are historical, not authority to stage packages or spend provider quota.
+On `feature/explicit-release-dispatch`, start with the [explicit release dispatch handover](docs/plans/EXPLICIT-RELEASE-DISPATCH.md#resume-here). It records the implemented explicit-dispatch change, its offline verification, the deferred live checks and the cutover. Earlier release plans are historical, not authority to stage packages or spend provider quota.
 
 ## Shell Tool Preferences
 
@@ -217,6 +217,12 @@ When creating commits:
 
 This repository versions three packages that share the core engine in `src/core/`: `@curio-data/pi-intelli-search` (the native `Pi` extension), `@curio-data/mcp-intelli-search` (the standalone MCP server) and `@curio-data/dsh-intelli-search` (the generated DeepSeek Harness bundle in `plugins/dsh`). A change under `src/core/` bumps the minor version of the native and MCP packages and gives dsh that exact MCP version; a native-only change bumps only the native patch; an MCP, generator, guidance or dsh-bundle change bumps the MCP patch and gives dsh the same version. The dsh manifest always mirrors `packages/mcp/package.json` through the generator and is republished whenever its launcher pin changes, because the bundle launches the exact MCP version. A root documentation change does not independently bump dsh unless the generated dsh payload changes. Release tags and changelog sections carry a package prefix: `pi-vX.Y.Z` and `[pi-X.Y.Z]` for the native extension, `mcp-vX.Y.Z` and `[mcp-X.Y.Z]` for the MCP server, `dsh-vX.Y.Z` and `[dsh-X.Y.Z]` for the dsh bundle. A dsh release stages only after its exact pinned MCP version is public.
 
+## Release Staging
+
+Staging starts only by explicit dispatch of `.github/workflows/release.yml` for one approved package tag. For a tag cut from a commit that contains this change, publishing a [_GitHub_](https://github.com) Release starts nothing; for an older tag, release creation still runs that tag's own `release:`-triggered workflow, so never publish or recreate a release on a tag that predates the change. From a checkout whose `HEAD` is the approved commit, run `node scripts/dispatch-release.mjs <tag> <approved-commit>`; `--check` runs every check and sends no request, but does read GitHub and fetch `origin main` and the CI branch. The command binds every query and the request to the repository that `origin` names, and reconciles earlier dispatches for the tag and commit before anything needed only for a new request. It refuses a branch ref, a historical unprefixed tag, a tag that does not exist on `origin`, a tag that does not point at the approved commit, a tag whose workflow file predates the trigger, a default branch without the trigger, a workflow GitHub does not list or has disabled, a manifest whose name or version differs from the tag, missing exact-commit CI on `main` or `release/**`, and a dsh tag whose exact MCP pin is not public on the npm registry. A run is identified by event, commit and either its tag or its run name. A Stage publish step that succeeded in any attempt means the package is staged, one that never ran proves nothing was staged, and any other ending leaves the state unknown and for the owner to check on npmjs.com. The command sends at most one `gh workflow run release.yml --ref <tag>` request, records each request under the main checkout's `evidence/release-dispatch/` before sending it, and reports the matching run URL or an unconfirmed dispatch. A later invocation reports an existing run or an unresolved request instead of sending another; `--retry` is required after an attempt failed before staging, after an unknown stage state was checked on npm, or after an earlier request is confirmed absent from the Actions page. The hosted workflow refuses a re-run after the first attempt, repeats the tag, commit, CI and duplicate checks, then builds, tests and runs `npm stage publish` under the npm trusted publisher. Staging is not publication: the owner approves each staged package on npm with two-factor authentication, and a production dispatch needs separate approval.
+
+Dispatch needs the trigger on the default branch and uses the workflow file at the dispatched ref, so `main` must carry this change before the first release tag that is to be dispatched, and that tag must be cut from a commit that has the trigger. Tags up to 0.26.0 do not gain it. How GitHub reports a tag ref for a dispatched run (`headBranch`) is unknown until the first live dispatch; the workflow's `run-name` lets the host recognise the run without it. `test/release-dispatch.test.ts` is the offline contract and stages nothing.
+
 ## Changelog Conventions
 
 ### Changelog Structure
@@ -367,9 +373,11 @@ scripts/
 ├── capture-retry-fixture.mjs  # Capture/audit the pi-ai retry classifier lists (--check at each host bump)
 ├── capture-changelog-fixture.mjs # Capture the Pi changelog parser behaviour into a test fixture
 ├── lib/markdown-links.mjs    # Shared fence-aware, inline-code-aware link mapping for generators
+├── lib/release-dispatch.mjs  # Staging-dispatch decision logic with injected Git, gh and npm; at most one request
 ├── generate-toc.mjs         # README contents generator; --check is the drift gate
 ├── generate-tlds.mjs        # src/core/tlds.ts from a downloaded IANA list; --check is the drift gate
 ├── generate-plugin-bundles.mjs # Three-host plugin/marketplace generator; --check is the drift gate
+├── dispatch-release.mjs     # Start the hosted staging workflow for one approved tag (maintainer host)
 ├── templates/dsh/            # Hand-edited dsh registrar index.js and icon.svg copied verbatim into plugins/dsh
 ├── verify-dsh-setup.sh       # Credential-free setup pipeline and configuration-route verification
 ├── dsh-server-env-observer.mjs # Redacted launched-server environment witness for dsh verification
@@ -460,6 +468,7 @@ test/
 ├── util.test.ts
 ├── rcca/                     # Converted RCCA regressions (run by test:all); RCCA.md and FOLLOW-UP.md
 ├── native-changelog.test.ts # PI_CHANGELOG.md drift, parser-parity and packaging gates; dsh-section exclusion
+├── release-dispatch.test.ts # Explicit staging dispatch: workflow contract, bash steps with a stubbed gh, decision logic, CLI rehearsal
 └── dsh-release.test.ts      # dsh release-route workflow and manifest contract tests (no workflow execution)
 ```
 
@@ -590,7 +599,7 @@ All three model roles (search, extract, collate) are configurable via `~/.pi/age
 | **Structural/smoke** | Extension loads, tools register, events bind | `smoke.ts` | No |
 | **Shared Engine** | Host boundary, injected operations, policy, concurrent cache writes and console scopes | `core-*.test.ts`, `native-model-client.test.ts`, `workspace-paths.test.ts` | No |
 | **Unit (pure logic)** | Functions without filesystem or network deps | `annotations.test.ts`, `cache.test.ts`, `telemetry.test.ts`, `prompts.test.ts`, `util.test.ts` | No |
-| **Deterministic integration** | Functions that read files, with temp-directory isolation | `index.test.ts`, `settings.test.ts`, `providers.test.ts`, `research.test.ts`, `config-recipes.test.ts` (reads `docs/PI-CONFIGURATION.md`), `native-changelog.test.ts` (also reads git refs) | No |
+| **Deterministic integration** | Functions that read files, with temp-directory isolation | `index.test.ts`, `settings.test.ts`, `providers.test.ts`, `research.test.ts`, `config-recipes.test.ts` (reads `docs/PI-CONFIGURATION.md`), `native-changelog.test.ts` (also reads git refs), `release-dispatch.test.ts` (reads `release.yml`, runs its dispatch steps with a stubbed `gh`) | No |
 | **E2E** | Live pipeline tests in isolated hosts; scenarios 18 and 20 verify dsh installation and setup without provider calls | `e2e/01_main.sh`, `e2e/02_cap.sh`, `e2e/06_extract_limits.sh`, `e2e/05_collation_limits.sh`, `e2e/07_llms_full.sh`, `e2e/04_migration.sh`, `e2e/03_model_override.sh`, `e2e/08_websearch_tool.sh`, `e2e/09_sonar_pro_search.sh`, `e2e/10_config_recipes.sh`, `e2e/11_mcp_stdio.sh`, `e2e/18_dsh_plugin.sh`, `e2e/20_dsh_setup_pipeline.sh` (credential-free; scenarios 01 to 18 and 20 are listed in Principle 4; `run-e2e-all.sh` runs them together) | 18, 20: No; others Yes |
 | **Publish** | Validates the published npm package structure | `run-e2e-publish.sh` (registry install), `run-e2e-publish-local.sh` (local tarball install; CI gate for peer-dep drift) | Yes (npm only) |
 
