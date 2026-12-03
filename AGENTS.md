@@ -8,7 +8,7 @@ The strict generic configuration, zero-configuration [_Codex_](https://developer
 
 ## Starting a Development Session
 
-On `feature/explicit-release-dispatch`, start with the [explicit release dispatch handover](docs/plans/EXPLICIT-RELEASE-DISPATCH.md#resume-here). It records the implemented explicit-dispatch change, its offline verification, the deferred live checks and the cutover. Earlier release plans are historical, not authority to stage packages or spend provider quota.
+Staging starts only by explicit dispatch (see Release Staging below). The [explicit release dispatch handover](docs/plans/EXPLICIT-RELEASE-DISPATCH.md#resume-here) records what was verified offline and what the first live dispatch still has to establish. Earlier release plans are historical, not authority to stage packages or spend provider quota.
 
 ## Shell Tool Preferences
 
@@ -703,7 +703,7 @@ CI does not run E2E scripts (they require API keys and a live `pi` binary). The 
 
 1. **Build:** `npm run build`
 2. **Unit tests:** `npm test`
-3. **End-to-end test:** `./test/e2e/01_main.sh` (set `TMPDIR` under the repository's `.tmp/` on encrypted hosts). For the workflow-only [dispatch development task](docs/plans/EXPLICIT-RELEASE-DISPATCH.md#implementation-and-acceptance), use offline acceptance and report this paid check as deferred unless separately approved. The release gate below is unchanged.
+3. **End-to-end test:** `./test/e2e/01_main.sh` (set `TMPDIR` under the repository's `.tmp/` on encrypted hosts)
 4. **Dependency security:** `npm audit --audit-level=low`; inspect distributed dependency code as well as lockfile entries when a dependency embeds another package
 
 Do not consider a change complete until all required checks pass. Run all E2E scripts before any release via `./test/run-e2e-all.sh`, which builds once and runs them in parallel. To run scenarios by hand alongside one another, see `scripts/README.md` § Live E2E Runs.

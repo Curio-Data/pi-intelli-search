@@ -2,7 +2,7 @@
 
 ## Resume Here
 
-**Option 1 is implemented on `feature/explicit-release-dispatch`, reviewed twice and awaits owner review and a merge to `main`.** Nothing was staged, published, tagged or dispatched while building it. The remaining work is the cutover below. Production dispatch, a new release tag and the paid live suite each need separate approval.
+**Option 1 is implemented, reviewed twice and merged to `main` on 2026-12-03.** Nothing was staged, published, tagged or dispatched while building it. What remains is the first release after the merge, steps 2 and 3 of the cutover below. Production dispatch, a new release tag and the paid live suite each need separate approval.
 
 ### What the Branch Delivers
 
@@ -33,7 +33,7 @@ Not verified: a real dispatch. How GitHub reports a tag ref for a `workflow_disp
 
 ### Cutover
 
-1. Merge this branch to `main`. Its catalogue pins are the published 0.26.0, so the registry-pin guard passes. Dispatch needs the workflow on the default branch, and GitHub registers the trigger once the file is there.
+1. **Done on 2026-12-03.** The change is merged to `main`, whose catalogue pins are the published 0.26.0, so the registry-pin guard passes. Dispatch needs the workflow on the default branch, and `release.yml` on `main` now starts on `workflow_dispatch`.
 2. Cut every future release tag from a commit that contains the trigger. Dispatch uses the workflow file at the dispatched ref; tags up to 0.26.0 do not gain it, and `--check` reports that. Never publish or recreate a GitHub Release on a tag that predates the change.
 3. At the next release, follow `.plan/OPS.md` § Dispatching Staging: the approval names each tag and its commit; run `--check` before creating any GitHub Release, so a tag that lacks the trigger is caught before a release could start the old workflow; create the GitHub Releases for their notes, which start nothing for such a tag; dispatch each tag; the owner approves each staged package on npm with two-factor authentication.
 
@@ -53,4 +53,4 @@ The reason for the change is operational: publishing the first MCP 0.26.0 GitHub
 
 Keep this change to release tooling, tests and maintainer instructions. No runtime or version change is requested. Do not edit operator READMEs, user guides, plugin skills or release notes without first showing the owner the exact proposed text and reason. Production dispatch, package staging, new release tags and paid tests require separate approval. The previous release's local evidence is under `evidence/agents/2026-12-03-026-close/` on Hanoi; neither it nor `.plan/` travels in a clone.
 
-**Fresh-agent prompt:** Read `docs/plans/EXPLICIT-RELEASE-DISPATCH.md` on `feature/explicit-release-dispatch`. The explicit dispatch of GitHub-hosted staging from Hanoi is implemented on the branch. Review it against Implementation and Acceptance and report defects with file and line; do not stage, publish, tag or dispatch anything.
+**Fresh-agent prompt:** Read `docs/plans/EXPLICIT-RELEASE-DISPATCH.md` on `main`. Explicit dispatch of GitHub-hosted staging from Hanoi is merged and verified offline; no real dispatch has been made. Report what remains to be established at the first live dispatch, with file and line; do not stage, publish, tag or dispatch anything.
