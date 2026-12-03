@@ -145,6 +145,37 @@ node scripts/spike-super-collation.mjs --out evidence/agents/<run>/run-1 \
 
 `--model` (default `minimax/minimax-m3`) and `--max-tokens` (default 16000) override the call. The key comes from `OPENROUTER_API_KEY` or the `openrouter` entry of `auth.json` in `PI_CODING_AGENT_DIR` (default `~/.pi/agent/`), and is never printed. Reports written before source identifiers were introduced have no source table and are rejected. The citation audit is a historical heuristic: it counts standalone `[S<n>]` groups only, and the renumbering also rewrites a bare `S<n>` such as "Amazon S3" when that identifier exists. The shipped merge uses the stricter rules in `src/core/operations/batch-merge.ts`.
 
+## `dispatch-release.mjs`
+
+Starts the staging workflow (`.github/workflows/release.yml`) on GitHub for one approved package tag from the maintainer's checkout. It does nothing else: it never publishes, stages, approves, creates a GitHub Release, pushes or writes a tag, and the staged package still needs the owner's approval on npmjs.com. Run it from a checkout whose `HEAD` is the approved commit, with the full SHA the approval names:
+
+```bash
+TAG=pi-vX.Y.Z
+COMMIT=<the full approved commit SHA>
+node scripts/dispatch-release.mjs "$TAG" "$COMMIT" --check   # verify only; sends no request
+node scripts/dispatch-release.mjs "$TAG" "$COMMIT"           # dispatch once and report the run
+```
+
+`--check` sends no request, but it does read GitHub and runs `git fetch` for `origin main` and the CI branch. Every GitHub query and the request are bound to the repository that `origin` names, whatever `GH_REPO` or a fork remote would imply.
+
+Before any request the command does three things, in this order.
+
+1. **Identity.** The tag is `pi-vX.Y.Z`, `mcp-vX.Y.Z` or `dsh-vX.Y.Z`; branch names, commit SHAs and the historical unprefixed `vX.Y.Z` tags are refused. The tag exists on `origin` (an annotated tag is read by its peeled commit) and points at the approved commit.
+2. **Reconciliation, from any checkout.** Earlier dispatch runs for this event, tag and commit are listed; native, MCP and dsh tags can share one commit, so a run matches by its tag or by the workflow's run name. A run still in progress, one that succeeded or staged in any attempt, and one whose Stage publish step ended any way but skipped are reported with their URL and nothing is sent; in the last case the package may already be staged, and the command says to check npmjs.com. A run named by this host's receipt is checked directly, because a listing can lag. A full page of runs is not treated as evidence that nothing earlier exists. This host's own unresolved request (sent but never identified) is reported before any listed failure, and `--retry` is required to send again.
+3. **Checks needed only for a new request.** `HEAD` is the approved commit; the package manifest at the commit carries the tag's version and the selected package's name; `release.yml` at the tag and on `main` starts on `workflow_dispatch`; GitHub lists that workflow as active; the newest push run of `ci.yml` for the exact commit on `main` or a `release/**` branch succeeded and the commit is on that branch's fetched tip; a native tag shares its minor version with the MCP manifest; and a dsh tag has its exact MCP version on the public npm registry, queried explicitly rather than through ambient npm configuration.
+
+The command then sends exactly one `gh workflow run release.yml --ref <tag>` request with the tag and commit as inputs, after recording the request in `evidence/release-dispatch/<tag>.<commit>.json` under the main checkout, whichever linked worktree runs it. It reports the run `gh` prints, once that run is verified as this dispatch's, or polls the listing for `--wait` seconds (default 120); exactly one new matching run is accepted, and two are reported as unconfirmed rather than guessed. A request whose run is not identified is reported as unconfirmed and never repeated automatically; the receipt makes a later invocation refuse a blind repeat until `--retry` is given after the Actions page has been checked. GitHub's own 4xx refusal is reported as a refusal with no run; any other failure of the request is reconciled with the listing like an unconfirmed dispatch.
+
+| Exit code | Verdict | Meaning |
+|---|---|---|
+| 0 | `CONFIRMED` | Run identified, or eligible with `--check` |
+| 1 | `REFUSED` | Rejected before any request was sent, or GitHub refused the request |
+| 2 | `UNCONFIRMED` | Request sent; its run was not identified within the wait |
+| 3 | `ALREADY DISPATCHED` | A run, a staged or an unknown stage state already exists for this tag and commit; nothing sent |
+| 4 | `UNRESOLVED` | An earlier request from this host is not resolved; nothing sent without `--retry` |
+
+The hosted workflow repeats the tag, commit, CI and duplicate checks and remains the authority on what is staged. It refuses a re-run after the first attempt, because a re-run keeps the run ID and would skip the host's check of whether an earlier attempt already staged. The decision logic is [`lib/release-dispatch.mjs`](lib/release-dispatch.mjs), with every Git, `gh` and npm call injected. `test/release-dispatch.test.ts` runs the workflow's dispatch steps with a stubbed `gh` in `test/fixtures/release-dispatch/` (including a parity check of the CI selection against the workflow's own `jq` filter), the decision logic with injected commands, and this command against a temporary Git repository whose GitHub `origin` is routed locally. It makes no network call and stages nothing. A production dispatch, a new release tag and the full live suite need separate approval.
+
 ## Live E2E Runs
 
 [`test/run-e2e-all.sh`](../test/run-e2e-all.sh) runs the live suite. Unless `E2E_SKIP_BUILD=1`, it builds both packages once. In the default parallel mode it starts every scenario at once, each with its own `TMPDIR` and log under `$TMPDIR/run-<timestamp>-<pid>/`, and the summary prints each scenario's outcome and the last lines of every failing log. Sequential mode runs one scenario at a time in the shared `TMPDIR` and streams its output to the terminal, writing no suite log. `TMPDIR` defaults to the repository's `.tmp/e2e/` when unset or empty; on an encrypted host, leave it unset or point it under the repository's `.tmp/`.

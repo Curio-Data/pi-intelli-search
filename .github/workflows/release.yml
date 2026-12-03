@@ -1,8 +1,27 @@
 name: Publish to npm
 
+# Staging starts only by explicit dispatch of this file for an approved
+# package tag, from the maintainer host with scripts/dispatch-release.mjs,
+# which verifies the tag, the approved commit and the exact-commit CI before
+# sending the request. The dispatched ref selects the workflow file, so a
+# tag cut before this trigger existed does not gain it: for such a tag a
+# GitHub Release still runs the tag's own release-triggered workflow. Never
+# publish or recreate a release on a tag that predates this change.
+# run-name gives every dispatch run a title the host can match without
+# assuming how GitHub reports a tag ref.
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Approved package release tag: pi-vX.Y.Z, mcp-vX.Y.Z or dsh-vX.Y.Z'
+        required: true
+        type: string
+      commit:
+        description: 'Approved commit: the full SHA the tag points to'
+        required: true
+        type: string
+
+run-name: 'stage ${{ inputs.tag }} @ ${{ inputs.commit }}'
 
 jobs:
   publish:
@@ -17,6 +36,108 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+
+      - name: Require the approved tag and commit
+        # The request names one package tag and the commit it was approved at.
+        # A branch ref, another tag or a moved tag stops here, before any
+        # dependency, build or test step runs.
+        env:
+          APPROVED_TAG: ${{ inputs.tag }}
+          APPROVED_COMMIT: ${{ inputs.commit }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error::Staging runs only on a package tag, not on the $REF_TYPE '${REF_NAME}'. Dispatch with the approved tag as the ref."
+            exit 1
+          fi
+          if [ "$REF_NAME" != "$APPROVED_TAG" ]; then
+            echo "::error::Dispatch ref '${REF_NAME}' is not the approved tag '${APPROVED_TAG}'."
+            exit 1
+          fi
+          if [[ ! "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Approved commit '${APPROVED_COMMIT}' is not a full 40-character commit SHA."
+            exit 1
+          fi
+          head=$(git rev-parse HEAD)
+          if [ "$head" != "$APPROVED_COMMIT" ]; then
+            echo "::error::Tag '${APPROVED_TAG}' checks out ${head}, not the approved commit ${APPROVED_COMMIT}."
+            exit 1
+          fi
+
+      - name: Refuse a second staging of this tag and commit
+        # A dispatch run is identified by event, commit and either its tag
+        # (headBranch) or the run-name title, because native, MCP and dsh tags
+        # can share one commit. An earlier dispatch that is still running,
+        # succeeded, or staged in any attempt means the package is staged or
+        # about to be: wait, or check npm. Only a Stage publish step that
+        # never ran proves nothing was staged; a failed or cancelled one is
+        # unknown. A full page of runs is not evidence of absence.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          APPROVED_TAG: ${{ inputs.tag }}
+          APPROVED_COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          # Every query names the repository explicitly.
+          # A re-run keeps the run ID, so the listing below cannot see it, and
+          # it would skip the host's check of whether an earlier attempt
+          # already staged. Recovery is a fresh dispatch.
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then
+            echo "::error::This is attempt $GITHUB_RUN_ATTEMPT of run $GITHUB_RUN_ID. A re-run is not a dispatch. Start a fresh one with scripts/dispatch-release.mjs --retry, which checks whether an earlier attempt already staged."
+            exit 1
+          fi
+          title="stage $APPROVED_TAG @ $APPROVED_COMMIT"
+          page=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --event workflow_dispatch \
+            --commit "$APPROVED_COMMIT" --limit 100 \
+            --json databaseId,headBranch,headSha,displayTitle,status,conclusion)
+          if [ "$(printf '%s' "$page" | jq 'length')" -ge 100 ]; then
+            echo "::error::The newest 100 dispatch runs at $APPROVED_COMMIT fill the page, so an earlier staging of $APPROVED_TAG cannot be ruled out. Nothing is staged from this run."
+            exit 1
+          fi
+          # One line: inside single quotes a backslash-newline is literal, not a continuation.
+          # shellcheck disable=SC2016
+          filter='.[] | select(.headSha == $sha and (.headBranch == $tag or .displayTitle == $title) and (.databaseId | tostring) != env.GITHUB_RUN_ID) | [.databaseId, .status, (.conclusion // "")] | @tsv'
+          others=$(printf '%s' "$page" | jq -r --arg tag "$APPROVED_TAG" --arg title "$title" --arg sha "$APPROVED_COMMIT" "$filter")
+          if [ -z "$others" ]; then
+            exit 0
+          fi
+          while IFS=$'\t' read -r id status conclusion; do
+            [ -n "$id" ] || continue
+            if [ "$status" != "completed" ]; then
+              echo "::error::Run $id for $APPROVED_TAG at $APPROVED_COMMIT is $status. Wait for it; this tag is not staged in parallel."
+              exit 1
+            fi
+            if [ "$conclusion" = "success" ]; then
+              echo "::error::Run $id already staged $APPROVED_TAG at $APPROVED_COMMIT. Check the package's state on npmjs.com; do not stage it again."
+              exit 1
+            fi
+            # The default view shows only the latest attempt; inspect every one.
+            attempts=$(gh run view "$id" --repo "$GITHUB_REPOSITORY" --json attempt --jq '.attempt // 1')
+            staged=no
+            undecided=no
+            seen=none
+            for ((n = 1; n <= attempts; n++)); do
+              # `?`: an attempt whose job never started has empty or absent arrays.
+              step=$(gh run view "$id" --repo "$GITHUB_REPOSITORY" --attempt "$n" --json jobs \
+                --jq '([.jobs[]? | .steps[]? | select(.name == "Stage publish") | .conclusion] | first) // "absent"')
+              case "$step" in
+                success) staged=yes ;;
+                skipped|absent) : ;;
+                *) undecided=yes; seen="$step" ;;
+              esac
+            done
+            if [ "$staged" = yes ]; then
+              echo "::error::Run $id already staged $APPROVED_TAG at $APPROVED_COMMIT in an earlier attempt. Check the package's state on npmjs.com; do not stage it again."
+              exit 1
+            fi
+            if [ "$undecided" = yes ]; then
+              echo "::error::Run $id ended a Stage publish attempt as $seen, so $APPROVED_TAG at $APPROVED_COMMIT may already be staged. Check npmjs.com's Staged Packages tab before any new dispatch; nothing is staged from this run."
+              exit 1
+            fi
+          done <<< "$others"
 
       - name: Require an approved branch and successful CI for this exact commit
         env:
@@ -88,11 +209,17 @@ jobs:
         env:
           TAG_VERSION: ${{ steps.select.outputs.version }}
           PKG_DIR: ${{ steps.select.outputs.directory }}
+          PKG_NAME: ${{ steps.select.outputs.package }}
         run: |
           set -euo pipefail
           manifest_version=$(node -p "require('./${PKG_DIR}/package.json').version")
           if [ "$manifest_version" != "$TAG_VERSION" ]; then
             echo "::error::Tag version '$TAG_VERSION' does not match $PKG_DIR/package.json version '$manifest_version'."
+            exit 1
+          fi
+          manifest_name=$(node -p "require('./${PKG_DIR}/package.json').name")
+          if [ "$manifest_name" != "$PKG_NAME" ]; then
+            echo "::error::Manifest $PKG_DIR/package.json names '$manifest_name', not the package selected for this tag ('$PKG_NAME')."
             exit 1
           fi
 
