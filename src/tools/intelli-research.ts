@@ -17,6 +17,7 @@ import { callLlm } from "../llm.js";
 import { fetchPages } from "../fetch.js";
 import { downloadLlmsFullToCache } from "../fetch.js";
 import { describeModelCatalog } from "../native-model-client.js";
+import type { NativeUsageRecorder } from "../native-usage.js";
 export { validateModelConfigs, describeModelCatalog } from "../native-model-client.js";
 
 type ProgressDetails = OperationProgress;
@@ -99,8 +100,9 @@ export const intelliResearchTool = {
     signal: AbortSignal | undefined,
     onUpdate: OnUpdate | undefined,
     ctx: ExtensionContext,
+    recorder?: NativeUsageRecorder,
   ) {
-    const context = await createNativeOperationContext(ctx, signal, __harness.callLlm);
+    const context = await createNativeOperationContext(ctx, signal, __harness.callLlm, recorder);
     const ui = ctx.ui as {
       setWorkingIndicator?(opts?: { frames?: string[]; intervalMs?: number }): void;
     };

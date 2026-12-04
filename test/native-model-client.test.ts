@@ -4,13 +4,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { AssistantMessage, Context, SimpleStreamOptions } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Context, SimpleStreamOptions, Usage } from "@earendil-works/pi-ai";
 import { createNativeModelClient, describeModelCatalog } from "../src/native-model-client.js";
 import type { ModelRequest, ModelUsage } from "../src/core/contracts.js";
+import type { NativeUsageRecord, NativeUsageRecorder } from "../src/native-usage.js";
 
 const model = { provider: "fixture", model: "chosen" };
 const request: ModelRequest = { model, systemPrompt: "system", userMessage: "user" };
 const usage: ModelUsage = { input: 17, output: 3, totalTokens: 20 };
+const recordableUsage: ModelUsage & Usage = {
+  input: 17,
+  output: 3,
+  cacheRead: 2,
+  cacheWrite: 1,
+  totalTokens: 23,
+  cost: { input: 0.01, output: 0.02, cacheRead: 0.001, cacheWrite: 0.002, total: 0.033 },
+};
 
 function context(
   _facade: boolean,
@@ -258,6 +267,45 @@ describe("native model client", () => {
     );
     await assert.rejects(client.complete({ ...request, timeoutMs: 5 }), /timed out .* after 5ms/);
     assert.equal(calls, 1);
+  });
+
+  it("records each successful completion once through the native recorder", async () => {
+    const records: NativeUsageRecord[] = [];
+    const recorder: NativeUsageRecorder = (record) => records.push(record);
+    const client = createNativeModelClient(
+      {} as ExtensionContext,
+      async (_ctx, _config, _system, user, options) => {
+        await Promise.resolve();
+        options?.onUsage?.(recordableUsage);
+        return user;
+      },
+      recorder,
+    );
+
+    const results = await Promise.all(
+      ["first", "second"].map((userMessage) => client.complete({ ...request, userMessage })),
+    );
+
+    assert.deepEqual(results.map((result) => result.text), ["first", "second"]);
+    assert.equal(records.length, 2);
+    for (const record of records) {
+      assert.equal(record.kind, "pi-intelli-search");
+      assert.equal(record.provider, model.provider);
+      assert.equal(record.model, model.model);
+      assert.deepEqual(record.usage, recordableUsage);
+    }
+  });
+
+  it("does not record usage when the delegate fails", async () => {
+    const records: NativeUsageRecord[] = [];
+    const recorder: NativeUsageRecorder = (record) => records.push(record);
+    const failure = new Error("provider failed");
+    const client = createNativeModelClient({} as ExtensionContext, async () => {
+      throw failure;
+    }, recorder);
+
+    await assert.rejects(client.complete(request), (error) => error === failure);
+    assert.deepEqual(records, []);
   });
 });
 

@@ -10,6 +10,7 @@ import type {
   ModelUsage,
 } from "./core/contracts.js";
 import { callLlm } from "./llm.js";
+import { recordNativeUsage, type NativeUsageRecorder } from "./native-usage.js";
 
 /** Existing native preflight semantics: model existence, not credential discovery. */
 export function validateModelConfigs(
@@ -101,6 +102,7 @@ function editDistance(a: string, b: string): number {
 export function createNativeModelClient(
   ctx: ExtensionContext,
   delegate: typeof callLlm = callLlm,
+  recorder?: NativeUsageRecorder,
 ): ModelClient {
   return {
     async preflight(bindings) {
@@ -140,6 +142,7 @@ export function createNativeModelClient(
           finishReason = reason === "length" || reason === "stop" ? reason : "other";
         },
       });
+      recordNativeUsage(recorder, request.model, usage);
       return {
         text,
         citations: annotations?.citations ?? [],

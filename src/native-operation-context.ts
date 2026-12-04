@@ -9,16 +9,43 @@ import { createNativeModelClient } from "./native-model-client.js";
 import { getNativeIdentity } from "./native-identity.js";
 import { logErr, textContent } from "./util.js";
 import type { callLlm } from "./llm.js";
+import type { NativeUsageRecorder } from "./native-usage.js";
+import type { OnUpdate } from "./host-types.js";
+
+export type NativeToolExecute<Params, Result> = (
+  toolCallId: string,
+  params: Params,
+  signal: AbortSignal | undefined,
+  onUpdate: OnUpdate | undefined,
+  ctx: ExtensionContext,
+  recorder?: NativeUsageRecorder,
+) => Promise<Result>;
+
+/** Bind one extension registration's usage sink to its tool execute method. */
+export function bindNativeUsageRecorder<Params, Result>(
+  execute: NativeToolExecute<Params, Result>,
+  recorder: NativeUsageRecorder | undefined,
+): (
+  toolCallId: string,
+  params: Params,
+  signal: AbortSignal | undefined,
+  onUpdate: OnUpdate | undefined,
+  ctx: ExtensionContext,
+) => Promise<Result> {
+  return (toolCallId, params, signal, onUpdate, ctx) =>
+    execute(toolCallId, params, signal, onUpdate, ctx, recorder);
+}
 
 export async function createNativeOperationContext(
   ctx: ExtensionContext,
   signal?: AbortSignal,
   delegate?: typeof callLlm,
+  recorder?: NativeUsageRecorder,
 ): Promise<OperationContext> {
   const settings = await loadSettings({ cwd: ctx.cwd, projectTrusted: ctx.isProjectTrusted() });
   return {
     settings,
-    models: createNativeModelClient(ctx, delegate),
+    models: createNativeModelClient(ctx, delegate, recorder),
     paths: resolveWorkspacePaths(ctx.cwd, settings.cacheDir),
     identity: await getNativeIdentity(),
     signal,

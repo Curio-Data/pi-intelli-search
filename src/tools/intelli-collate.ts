@@ -7,6 +7,7 @@ import type { CollateParams } from "../core/contracts.js";
 import { collateSchema } from "../core/schemas.js";
 import { collate } from "../core/operations/collate.js";
 import { createNativeOperationContext, nativeResult } from "../native-operation-context.js";
+import type { NativeUsageRecorder } from "../native-usage.js";
 
 export const intelliCollateTool = {
   name: "intelli_collate",
@@ -44,8 +45,9 @@ export const intelliCollateTool = {
     signal: AbortSignal | undefined,
     _onUpdate: OnUpdate | undefined,
     ctx: ExtensionContext,
+    recorder?: NativeUsageRecorder,
   ) {
-    const context = await createNativeOperationContext(ctx, signal);
+    const context = await createNativeOperationContext(ctx, signal, undefined, recorder);
     return nativeResult(await collate(params, context));
   },
 };

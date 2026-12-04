@@ -20,7 +20,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Restrict to these domains"
+            "description": "Guide search toward these domains; not a fetch allowlist"
           }
         }
       },
@@ -230,7 +230,7 @@
                   "items": {
                     "type": "string"
                   },
-                  "description": "Restrict this entry's search to these domains; overrides the top-level domains"
+                  "description": "Guide this entry's search toward these domains; overrides the top-level domains; not a fetch allowlist"
                 }
               }
             },
@@ -255,7 +255,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Restrict search to these domains"
+            "description": "Guide search toward these domains; not a fetch allowlist"
           },
           "focusPrompt": {
             "type": "string",

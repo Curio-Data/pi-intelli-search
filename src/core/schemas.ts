@@ -28,7 +28,9 @@ const fullPageSchema = Type.Object({
 
 export const searchSchema = Type.Object({
   query: Type.String({ description: "Search query" }),
-  domains: Type.Optional(Type.Array(Type.String(), { description: "Restrict to these domains" })),
+  domains: Type.Optional(
+    Type.Array(Type.String(), { description: "Guide search toward these domains; not a fetch allowlist" }),
+  ),
 });
 
 export const extractSchema = Type.Object({
@@ -75,7 +77,9 @@ const researchEntrySchema = Type.Object({
   ),
   maxUrls: Type.Optional(maxUrlsSchema("Max URLs for this entry; overrides the top-level maxUrls")),
   domains: Type.Optional(
-    Type.Array(Type.String(), { description: "Restrict this entry's search to these domains; overrides the top-level domains" }),
+    Type.Array(Type.String(), {
+      description: "Guide this entry's search toward these domains; overrides the top-level domains; not a fetch allowlist",
+    }),
   ),
 });
 
@@ -100,7 +104,7 @@ export const researchSchema = Type.Object({
   ),
   maxUrls: Type.Optional(maxUrlsSchema("Max URLs to fetch (default: 10, capped by settings.maxUrls)")),
   domains: Type.Optional(
-    Type.Array(Type.String(), { description: "Restrict search to these domains" }),
+    Type.Array(Type.String(), { description: "Guide search toward these domains; not a fetch allowlist" }),
   ),
   focusPrompt: Type.Optional(Type.String({ description: "Focus guidance for all extractions" })),
 });

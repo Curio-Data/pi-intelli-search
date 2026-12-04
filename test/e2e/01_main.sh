@@ -130,11 +130,11 @@ cat > "$ISOLATED_AGENT_DIR/settings.json" <<EOF
 }
 EOF
 
-# ── models.json — vanilla/empty ────────────────────────────────────
+# ── models.json — valid empty provider map ─────────────────────────
 # The extension's ensureCustomModels() will inject perplexity/sonar
 # models on session_start, exactly like a real installation.
 cat > "$ISOLATED_AGENT_DIR/models.json" <<'MEOF'
-{}
+{"providers":{}}
 MEOF
 
 echo "📄 Wrote vanilla models.json (extension will add perplexity models)"

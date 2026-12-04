@@ -624,6 +624,9 @@ describe("isRetryableMessage", () => {
   const retryable = [
     "reached the admission ceiling",
     "request rate increased too quickly",
+    "Throttling error: Too many tokens",
+    "upstream_error: upstream SSE stream failed",
+    "Provider stopped with: MALFORMED_RESPONSE",
     "HTTP 525",
     '{"type": "api_error"}',
     "provider finish_reason: error",
@@ -648,7 +651,7 @@ describe("isRetryableMessage", () => {
     "connection reset by peer",
     "websocket_connection_limit_reached",
     // Parity with the audited host's own retry classifier (pi-ai
-    // utils/retry.js, captured for 1.6.0): the host applies this list to its
+    // utils/retry.js): the host applies this list to its
     // agent-loop calls; the extension's pipeline calls own their retry and
     // keep the same coverage.
     "server_busy",
@@ -743,6 +746,8 @@ describe("isRetryableMessage", () => {
     "Provider returned an empty response: insufficient_quota",
     "id-5250",
     "provider unavailable",
+    // The Bedrock pattern is anchored to the start of the diagnostic.
+    "wrapped Throttling error: Too many tokens",
     // Quota exhaustion must fail fast even when the same message carries a
     // retryable-looking status; one pattern per case so each discriminates.
     "429 out of budget",
@@ -774,15 +779,15 @@ describe("isRetryableMessage", () => {
   }
 });
 
-describe("retry classifier parity with the captured pi-ai 1.7.0 fixture", () => {
+describe("retry classifier parity with the captured pi-ai 1.8.0 fixture", () => {
   // The fixture is a machine capture of the upstream classifier lists from the
-  // installed pi-ai 1.7.0 dist/utils/retry.js (scripts/capture-retry-fixture.mjs).
+  // installed pi-ai 1.8.0 dist/utils/retry.js (scripts/capture-retry-fixture.mjs).
   // This gate holds the extension lists to that capture; it does not read the
   // installed host, so a host bump cannot fail here by itself. Run
   // scripts/capture-retry-fixture.mjs --check <retry.js> during every host-bump
   // audit, and recapture the fixture deliberately when upstream drifts.
   const fixture = JSON.parse(
-    readFileSync(new URL("./fixtures/pi-ai-retry-1.7.0.json", import.meta.url), "utf8"),
+    readFileSync(new URL("./fixtures/pi-ai-retry-1.8.0.json", import.meta.url), "utf8"),
   ) as { nonRetryable: string[]; retryable: string[] };
 
   // Deliberate divergences, documented inline in src/core/util.ts: retained

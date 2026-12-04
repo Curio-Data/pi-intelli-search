@@ -105,7 +105,7 @@ cat > "$ISOLATED_AGENT_DIR/settings.json" <<EOF
 EOF
 
 cat > "$ISOLATED_AGENT_DIR/models.json" <<'MEOF'
-{}
+{"providers":{}}
 MEOF
 
 # Standalone server configuration: explicit workspace and provider.
@@ -139,6 +139,7 @@ EOF
 # mcp.json: register the standalone server with pi's native MCP client.
 cat > "$ISOLATED_AGENT_DIR/mcp.json" <<EOF
 {
+  "\$schema": "https://pi.dev/schemas/mcp.schema.json",
   "mcpServers": {
     "intelli-search": {
       "command": "node",

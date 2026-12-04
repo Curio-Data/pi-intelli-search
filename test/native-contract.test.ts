@@ -13,6 +13,7 @@ import {
 } from "./helpers/native-contract.js";
 import { intelliSearchTool } from "../src/tools/intelli-search.js";
 import { intelliExtractTool } from "../src/tools/intelli-extract.js";
+import { researchSchema, searchSchema } from "../src/core/schemas.js";
 
 async function expected(name: string): Promise<unknown> {
   return JSON.parse(await readFile(join(FIXTURES, `${name}.json`), "utf8"));
@@ -25,6 +26,19 @@ describe("native compatibility fixtures", { concurrency: false }, () => {
 
   it("preserves all system prompts verbatim", async () => {
     assert.deepStrictEqual(capturePrompts(), await expected("prompts"));
+  });
+
+  it("describes domains as search guidance rather than a fetch allowlist", () => {
+    const descriptions = [
+      JSON.stringify(searchSchema.properties.domains),
+      JSON.stringify(researchSchema.properties.domains),
+      JSON.stringify(researchSchema.properties.queries.items.properties.domains),
+    ];
+    for (const description of descriptions) {
+      assert.match(description, /Guide .*search/i);
+      assert.match(description, /not a fetch allowlist/);
+      assert.doesNotMatch(description, /"description":"Restrict/);
+    }
   });
 
   for (const scenario of SCENARIOS) {

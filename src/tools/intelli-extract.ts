@@ -7,6 +7,7 @@ import type { ExtractParams } from "../core/contracts.js";
 import { extractSchema } from "../core/schemas.js";
 import { extract } from "../core/operations/extract.js";
 import { createNativeOperationContext, nativeResult } from "../native-operation-context.js";
+import type { NativeUsageRecorder } from "../native-usage.js";
 
 export const intelliExtractTool = {
   name: "intelli_extract",
@@ -37,8 +38,9 @@ export const intelliExtractTool = {
     signal: AbortSignal | undefined,
     _onUpdate: OnUpdate | undefined,
     ctx: ExtensionContext,
+    recorder?: NativeUsageRecorder,
   ) {
-    const context = await createNativeOperationContext(ctx, signal);
+    const context = await createNativeOperationContext(ctx, signal, undefined, recorder);
     return nativeResult(await extract(params, context));
   },
 };
