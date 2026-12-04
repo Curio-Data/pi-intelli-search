@@ -166,7 +166,9 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 });
 `;
     await writeFile(join(root, "server.mjs"), server);
-    await writeFile(join(root, "agent/mcp.json"), JSON.stringify({ mcpServers: { "intelli-search": {
+    await writeFile(join(root, "agent/mcp.json"), JSON.stringify({
+      $schema: "https://pi.dev/schemas/mcp.schema.json",
+      mcpServers: { "intelli-search": {
       command: process.execPath, args: [join(root, "server.mjs"), join(root, "calls.jsonl")], exposure: "direct" } } }));
     const tool = "mcp__intelli_search__intelli_research";
     const run = spawnSync(process.execPath, [DRIVER, "--sdk", SDK, "--agent-dir", join(root, "agent"), "--cwd", join(root, "ws"),

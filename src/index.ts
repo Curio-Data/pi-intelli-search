@@ -23,6 +23,8 @@ import { getAgentDir } from "./agent-dir.js";
 import { retryAfterHeaderMs } from "./retry-after.js";
 import { errMsg, logErr } from "./util.js";
 import { getExtensionVersion } from "./telemetry.js";
+import { type NativeUsageRecord } from "./native-usage.js";
+import { bindNativeUsageRecorder } from "./native-operation-context.js";
 
 /** Narrow injectable seam for deterministic model-registry refresh tests. */
 export const __harness: {
@@ -55,13 +57,35 @@ export async function isOpenRouterAuthMissing(): Promise<boolean> {
 }
 
 export default function piWebResearchExtension(pi: ExtensionAPI) {
+  // `Pi` 1.8.0 exposes usage accounting on ExtensionAPI. ExtensionContext
+  // neither declares nor implements that method. Bind this factory invocation's
+  // optional method to its own tool registrations so concurrent SDK sessions
+  // cannot charge one another. Older hosts keep the previous behaviour.
+  const usageApi = pi as unknown as {
+    appendUsage?: (record: NativeUsageRecord) => void;
+  };
+  const recorder =
+    typeof usageApi.appendUsage === "function" ? usageApi.appendUsage.bind(usageApi) : undefined;
+
   // ═══════════════════════════════════════════════
   // Tool registration
   // ═══════════════════════════════════════════════
-  pi.registerTool(intelliSearchTool);
-  pi.registerTool(intelliExtractTool);
-  pi.registerTool(intelliCollateTool);
-  pi.registerTool(intelliResearchTool);
+  pi.registerTool({
+    ...intelliSearchTool,
+    execute: bindNativeUsageRecorder(intelliSearchTool.execute, recorder),
+  });
+  pi.registerTool({
+    ...intelliExtractTool,
+    execute: bindNativeUsageRecorder(intelliExtractTool.execute, recorder),
+  });
+  pi.registerTool({
+    ...intelliCollateTool,
+    execute: bindNativeUsageRecorder(intelliCollateTool.execute, recorder),
+  });
+  pi.registerTool({
+    ...intelliResearchTool,
+    execute: bindNativeUsageRecorder(intelliResearchTool.execute, recorder),
+  });
 
   // ═══════════════════════════════════════════════
   // Provider-response monitoring

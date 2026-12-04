@@ -85,6 +85,106 @@ describe("extension registration", () => {
       "should subscribe to after_provider_response",
     );
   });
+
+  async function recordThroughTwoFactories(second: "working" | "missing" | "throwing") {
+    const aRecords: unknown[] = [];
+    const bRecords: unknown[] = [];
+    let bCalls = 0;
+    const usage = {
+      output: 2,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 3,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    };
+    const request = {
+      model: { provider: "fixture", model: "chosen" },
+      systemPrompt: "system",
+      userMessage: "user",
+    };
+    const { intelliSearchTool } = await import("../src/tools/intelli-search.js");
+    const { createNativeModelClient } = await import("../src/native-model-client.js");
+    const { default: register } = await import("../src/index.js");
+    const original = intelliSearchTool.execute;
+    let registeredA: typeof intelliSearchTool | undefined;
+    let registeredB: typeof intelliSearchTool | undefined;
+
+    try {
+      intelliSearchTool.execute = async (_id, _params, _signal, _update, _ctx, recorder) => {
+        const client = createNativeModelClient(
+          {} as never,
+          async (_ctx, _model, _system, _user, options) => {
+            options?.onUsage?.({ ...usage, input: _params.query === "a" ? 1 : 2 });
+            return "answer";
+          },
+          recorder,
+        );
+        await client.complete(request);
+        return { content: [], details: {} };
+      };
+      register({
+        registerTool(tool: typeof intelliSearchTool) {
+          if (tool.name === "intelli_search") registeredA = tool;
+        },
+        on() {},
+        appendUsage(record: unknown) { aRecords.push(record); },
+      } as never);
+      register({
+        registerTool(tool: typeof intelliSearchTool) {
+          if (tool.name === "intelli_search") registeredB = tool;
+        },
+        on() {},
+        ...(second === "missing" ? {} : {
+          appendUsage(record: unknown) {
+            bCalls += 1;
+            if (second === "throwing") throw new Error("stale second session");
+            bRecords.push(record);
+          },
+        }),
+      } as never);
+
+      // Complete A only after B has registered, which the module-global design
+      // would misattribute to B. Both wrappers must retain their own sink.
+      await registeredA!.execute("a", { query: "a" }, undefined, undefined, {} as never);
+      await registeredB!.execute("b", { query: "b" }, undefined, undefined, {} as never);
+    } finally {
+      intelliSearchTool.execute = original;
+    }
+    return { aRecords, bRecords, bCalls };
+  }
+
+  it("keeps usage in the recorder owned by each factory registration", async () => {
+    const { aRecords, bRecords } = await recordThroughTwoFactories("working");
+    assert.equal(aRecords.length, 1);
+    assert.equal(bRecords.length, 1);
+    for (const [record, input] of [[aRecords[0], 1], [bRecords[0], 2]] as const) {
+      assert.deepEqual(record, {
+        kind: "pi-intelli-search",
+        provider: "fixture",
+        model: "chosen",
+        usage: {
+          input,
+          output: 2,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 3,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      });
+    }
+    assert.notStrictEqual(aRecords[0], bRecords[0]);
+  });
+
+  it("does not let an absent or throwing second recorder affect the first registration", async () => {
+    const missing = await recordThroughTwoFactories("missing");
+    assert.equal(missing.aRecords.length, 1);
+    assert.equal(missing.bRecords.length, 0);
+
+    const throwing = await recordThroughTwoFactories("throwing");
+    assert.equal(throwing.aRecords.length, 1);
+    assert.equal(throwing.bCalls, 1);
+    assert.equal(throwing.bRecords.length, 0);
+  });
 });
 
 describe("after_provider_response handler", () => {

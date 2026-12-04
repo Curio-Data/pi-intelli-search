@@ -378,7 +378,7 @@ export async function withRetry<T>(
 // OpenRouter path surfaces 429/5xx only as an errorMessage string (no status or
 // headers post-hoc), so classification is necessarily text-based. The lists
 // below mirror the audited host's retry classifier (pi-ai utils/retry.js,
-// captured for 1.7.0), which the host applies to its agent-loop calls; this
+// captured for 1.8.0), which the host applies to its agent-loop calls; this
 // policy owns the extension's pipeline calls and keeps the same coverage,
 // including the quota/billing exclusions that must fail fast instead of
 // consuming the retry budget.
@@ -391,7 +391,7 @@ export async function withRetry<T>(
 // form), the standalone adapter's transient 402 wording, and separator-tolerant
 // busy phrasings.
 // Exported for the parity gate in test/util.test.ts, which holds these lists
-// to the captured fixture (test/fixtures/pi-ai-retry-1.7.0.json). The gate
+// to the captured fixture (test/fixtures/pi-ai-retry-1.8.0.json). The gate
 // does not read the installed host: run
 // scripts/capture-retry-fixture.mjs --check <retry.js> at each host bump to
 // detect upstream drift.
@@ -430,6 +430,8 @@ export const RETRYABLE_PATTERNS = [
   "admission ceiling",
   "rate.?limit",
   "too many requests",
+  // formatBedrockError uses this prefix for ThrottlingException.
+  "^throttling error:",
   "rate increased too quickly",
   // Status codes, upstream's verbatim form: the lookarounds reject codes
   // embedded in digits or letters (request ids, token counts such as
@@ -458,6 +460,8 @@ export const RETRYABLE_PATTERNS = [
   "upstream_stream_read_error",
   "stream was interrupted",
   "http/?2 stream failed",
+  // Gateway failures such as "upstream_error: upstream SSE stream failed".
+  "upstream.?sse.?stream.?failed",
   // Network, proxy, and fetch transport failures, including raw-fetch failures
   // such as "upstream connect", "connection refused", and "reset before
   // headers" (pi #733), plus OpenRouter connection drops (pi #3317).
@@ -515,6 +519,8 @@ export const RETRYABLE_PATTERNS = [
   "http2 request did not get a response",
   "provider finish_reason: error",
   "provider stopped with: error",
+  // Gemini's transient MALFORMED_RESPONSE stop on native Google adapters.
+  "provider stopped with: malformed_response",
   "returned an empty response",
   "stopped before completing the response",
   // Codex CLI mid-stream disconnect, relayed by proxies that wrap the Codex

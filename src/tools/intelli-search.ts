@@ -7,6 +7,7 @@ import type { SearchParams } from "../core/contracts.js";
 import { searchSchema } from "../core/schemas.js";
 import { search } from "../core/operations/search.js";
 import { createNativeOperationContext, nativeResult } from "../native-operation-context.js";
+import type { NativeUsageRecorder } from "../native-usage.js";
 
 export const intelliSearchTool = {
   name: "intelli_search",
@@ -38,8 +39,9 @@ export const intelliSearchTool = {
     signal: AbortSignal | undefined,
     _onUpdate: OnUpdate | undefined,
     ctx: ExtensionContext,
+    recorder?: NativeUsageRecorder,
   ) {
-    const context = await createNativeOperationContext(ctx, signal);
+    const context = await createNativeOperationContext(ctx, signal, undefined, recorder);
     return nativeResult(await search(params, context));
   },
 };
