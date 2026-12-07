@@ -47,7 +47,7 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 ## Quick Start
 
 <a id="cost"></a>
-The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
+The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
 
 ### `Pi` Native Extension
 
@@ -60,7 +60,7 @@ pi install npm:@curio-data/pi-intelli-search
 Start a fresh `Pi` session in the project directory and run `/login openrouter` if OpenRouter is not already authenticated. No settings file is required. Ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” A completed tool call and a cited answer confirm that search works.
 
 <a id="settings"></a><a id="settings-reference"></a><a id="configuration-recipes"></a><a id="model-configuration"></a>
-See the [native installation guide](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI.md) for other credential and installation routes, or [native configuration recipes](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI-CONFIGURATION.md) to change models and page limits.
+See the [native installation guide](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/PI.md) for other credential and installation routes, or [native configuration recipes](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/PI-CONFIGURATION.md) to change models and page limits.
 
 For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#three-packages-one-engine).
 
@@ -71,31 +71,31 @@ For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-inte
 
 ### Tools and Results
 
-- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/USAGE.md)**
+- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/USAGE.md)**
 
   A quick search is enough for a fact such as a release date. When the answer depends on comparing what several pages say, use research. The examples show how to specify which details to extract and how to submit related questions together.
 
-- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/RESEARCH-RESULTS.md)**
+- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/RESEARCH-RESULTS.md)**
 
   Follow a citation from the report to the saved extraction and the page it came from. The guide explains how to recognise failed sources or evidence left out of the synthesis, and which files to keep if the report needs to be checked later. Those files can contain sensitive queries and page content.
 
 ### Installation and Configuration
 
-- **[`Pi` Installation](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI.md)**
+- **[`Pi` Installation](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/PI.md)**
 
   Install the native extension, connect it to a model provider and verify it with a first search. The guide distinguishes a model appearing in `Pi` from a successful call to that model.
 
-- **[`Pi` Configuration](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/PI-CONFIGURATION.md)**
+- **[`Pi` Configuration](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/PI-CONFIGURATION.md)**
 
   The recipes show how to change models, limit the number of pages or use different settings for one project.
 
 ### Technical Reference
 
-- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/TUNING.md)**
+- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/TUNING.md)**
 
   Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
 
-- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.26.0/docs/ARCHITECTURE.md)**
+- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/pi-v0.27.0/docs/ARCHITECTURE.md)**
 
   Trace a research question from the initial search to the saved report. The guide explains why pages are extracted separately before synthesis and how page limits, model budgets and retries affect a run’s cost.
 

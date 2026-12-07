@@ -4,7 +4,7 @@ This changelog records notable changes to the native `Pi` extension, the standal
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the repository's [versioning scheme](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/AGENTS.md#versioning-scheme-three-packages-one-core).
 
-## [Unreleased]
+## [pi-0.27.0] - 2026-12-07
 
 ### Added
 
@@ -14,6 +14,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Shared core: the retry classifier adopts three patterns from `Pi` 1.8.0: the _Bedrock_ `Throttling error:` prefix, `upstream SSE stream failed` and `Provider stopped with: MALFORMED_RESPONSE`. Research can retry when a diagnostic matches, the retry budget has room and no permanent quota or billing exclusion applies.
 - Shared core: the `domains` descriptions now say that domains guide search rather than enforce a fetch allowlist. Returned and fetched sources can belong to other hosts, matching existing runtime behaviour.
+
+## [mcp-0.27.0] - 2026-12-07
+
+Core behaviour is shared with [pi-0.27.0] and recorded there. The server's `domains` descriptions now describe search guidance rather than a fetch allowlist. The three added retry patterns change no server behaviour, because its adapter reports each provider failure as an HTTP status with a fixed explanation and never includes the response body.
+
+## [dsh-0.27.0] - 2026-12-07
+
+The bundle now launches MCP 0.27.0.
 
 ## [pi-0.26.0] - 2026-12-02
 
@@ -738,6 +746,9 @@ Core behaviour is shared with [pi-0.15.0] and recorded there. The initial alpha 
 - CI/CD via _GitHub_ Actions (publish to `npm` on release).
 
 [dsh-0.25.0]: https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/docs/plans/dsh-host/RELEASE-025.md
+[pi-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.27.0
+[mcp-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.27.0
+[dsh-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.27.0
 [pi-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.26.0
 [mcp-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.26.0
 [dsh-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.26.0
