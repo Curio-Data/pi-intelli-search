@@ -8,7 +8,7 @@ Native `Pi` extension release notes, generated from the repository `CHANGELOG.md
 
 ### Added
 
-- Native `Pi`: on `Pi` 1.8.0 and later, all four tools record a session usage entry for each successful internal model call that returns complete usage. Each extension registration owns its recorder, preventing cross-session attribution in concurrent SDK hosts. Recording is best-effort and contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Each output-budget retry that returns complete usage is counted separately. A fully shaped host value with zeroes is preserved because zero can mean an unreported provider count. Older hosts retain their previous accounting behaviour.
+- On `Pi` 1.8.0 and later, all four native tools record session usage on a best-effort basis for internal model calls that complete without error and return complete usage. Each extension registration uses its own recorder so concurrent sessions do not share usage entries. Recorded usage contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Retries with a larger output budget count separately under the same conditions, even if the tool does not use the result. `Pi` can supply zeroes for unreported usage fields, so a recorded zero does not establish that a call was free. Older hosts retain their previous accounting behaviour.
 
 ### Fixed
 

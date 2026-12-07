@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- Native `Pi`: on `Pi` 1.8.0 and later, all four tools record a session usage entry for each successful internal model call that returns complete usage. Each extension registration owns its recorder, preventing cross-session attribution in concurrent SDK hosts. Recording is best-effort and contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Each output-budget retry that returns complete usage is counted separately. A fully shaped host value with zeroes is preserved because zero can mean an unreported provider count. Older hosts retain their previous accounting behaviour.
+- On `Pi` 1.8.0 and later, all four native tools record session usage on a best-effort basis for internal model calls that complete without error and return complete usage. Each extension registration uses its own recorder so concurrent sessions do not share usage entries. Recorded usage contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Retries with a larger output budget count separately under the same conditions, even if the tool does not use the result. `Pi` can supply zeroes for unreported usage fields, so a recorded zero does not establish that a call was free. Older hosts retain their previous accounting behaviour.
 
 ### Fixed
 
@@ -17,11 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [mcp-0.27.0] - 2026-12-07
 
-Core behaviour is shared with [pi-0.27.0] and recorded there. The server's `domains` descriptions now describe search guidance rather than a fetch allowlist. The three added retry patterns change no server behaviour, because its adapter reports each provider failure as an HTTP status with a fixed explanation and never includes the response body.
+Shared core changes are recorded under [pi-0.27.0]: the retry patterns adopted from `Pi` 1.8.0 and the corrected `domains` descriptions. Session usage recording is native only. The three new retry patterns do not change standalone retries. The server does not pass provider error message text to the retry classifier. The existing policy can still retry transient errors such as a `429` response.
 
 ## [dsh-0.27.0] - 2026-12-07
 
-The bundle now launches MCP 0.27.0.
+The bundle now launches `@curio-data/mcp-intelli-search@0.27.0`.
 
 ## [pi-0.26.0] - 2026-12-02
 
