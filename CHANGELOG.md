@@ -4,7 +4,7 @@ This changelog records notable changes to the native `Pi` extension, the standal
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the repository's [versioning scheme](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/AGENTS.md#versioning-scheme-three-packages-one-core).
 
-## [pi-0.27.0] - 2026-12-07
+## [pi-0.27.0] - 2026-12-08
 
 ### Added
 
@@ -15,11 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Shared core: the retry classifier adopts three patterns from `Pi` 1.8.0: the _Bedrock_ `Throttling error:` prefix, `upstream SSE stream failed` and `Provider stopped with: MALFORMED_RESPONSE`. Research can retry when a diagnostic matches, the retry budget has room and no permanent quota or billing exclusion applies.
 - Shared core: the `domains` descriptions now say that domains guide search rather than enforce a fetch allowlist. Returned and fetched sources can belong to other hosts, matching existing runtime behaviour.
 
-## [mcp-0.27.0] - 2026-12-07
+## [mcp-0.27.0] - 2026-12-08
 
 Shared core changes are recorded under [pi-0.27.0]: the retry patterns adopted from `Pi` 1.8.0 and the corrected `domains` descriptions. Session usage recording is native only. The three new retry patterns do not change standalone retries. The server does not pass provider error message text to the retry classifier. The existing policy can still retry transient errors such as a `429` response.
 
-## [dsh-0.27.0] - 2026-12-07
+## [dsh-0.27.0] - 2026-12-08
 
 The bundle now launches `@curio-data/mcp-intelli-search@0.27.0`.
 

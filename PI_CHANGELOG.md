@@ -4,7 +4,7 @@
 
 Native `Pi` extension release notes, generated from the repository `CHANGELOG.md`. Standalone Model Context Protocol (MCP) server and DeepSeek Harness (dsh) release notes remain in that canonical changelog.
 
-## [0.27.0] - 2026-12-07
+## [0.27.0] - 2026-12-08
 
 ### Added
 
