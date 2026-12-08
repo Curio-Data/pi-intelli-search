@@ -4,16 +4,24 @@ This changelog records notable changes to the native `Pi` extension, the standal
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the repository's [versioning scheme](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/AGENTS.md#versioning-scheme-three-packages-one-core).
 
-## [Unreleased]
+## [pi-0.27.0] - 2026-12-08
 
 ### Added
 
-- Native `Pi`: on `Pi` 1.8.0 and later, all four tools record a session usage entry for each successful internal model call that returns complete usage. Each extension registration owns its recorder, preventing cross-session attribution in concurrent SDK hosts. Recording is best-effort and contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Each output-budget retry that returns complete usage is counted separately. A fully shaped host value with zeroes is preserved because zero can mean an unreported provider count. Older hosts retain their previous accounting behaviour.
+- On `Pi` 1.8.0 and later, all four native tools record session usage on a best-effort basis for internal model calls that complete without error and return complete usage. Each extension registration uses its own recorder so concurrent sessions do not share usage entries. Recorded usage contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Retries with a larger output budget count separately under the same conditions, even if the tool does not use the result. `Pi` can supply zeroes for unreported usage fields, so a recorded zero does not establish that a call was free. Older hosts retain their previous accounting behaviour.
 
 ### Fixed
 
 - Shared core: the retry classifier adopts three patterns from `Pi` 1.8.0: the _Bedrock_ `Throttling error:` prefix, `upstream SSE stream failed` and `Provider stopped with: MALFORMED_RESPONSE`. Research can retry when a diagnostic matches, the retry budget has room and no permanent quota or billing exclusion applies.
 - Shared core: the `domains` descriptions now say that domains guide search rather than enforce a fetch allowlist. Returned and fetched sources can belong to other hosts, matching existing runtime behaviour.
+
+## [mcp-0.27.0] - 2026-12-08
+
+Shared core changes are recorded under [pi-0.27.0]: the retry patterns adopted from `Pi` 1.8.0 and the corrected `domains` descriptions. Session usage recording is native only. The three new retry patterns do not change standalone retries. The server does not pass provider error message text to the retry classifier. The existing policy can still retry transient errors such as a `429` response.
+
+## [dsh-0.27.0] - 2026-12-08
+
+The bundle now launches `@curio-data/mcp-intelli-search@0.27.0`.
 
 ## [pi-0.26.0] - 2026-12-02
 
@@ -738,6 +746,9 @@ Core behaviour is shared with [pi-0.15.0] and recorded there. The initial alpha 
 - CI/CD via _GitHub_ Actions (publish to `npm` on release).
 
 [dsh-0.25.0]: https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.25.0/docs/plans/dsh-host/RELEASE-025.md
+[pi-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.27.0
+[mcp-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.27.0
+[dsh-0.27.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.27.0
 [pi-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/pi-v0.26.0
 [mcp-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/mcp-v0.26.0
 [dsh-0.26.0]: https://github.com/Curio-Data/pi-intelli-search/releases/tag/dsh-v0.26.0

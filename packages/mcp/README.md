@@ -47,12 +47,12 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 ## Quick Start
 
 <a id="cost"></a>
-The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
+The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
 
 ### MCP Server
 
 <a id="route-a-direct-mcp-configuration"></a><a id="generic-mcp-host"></a><a id="route-b-claude-code-plugin"></a><a id="claude-code-plugin"></a><a id="claude-code"></a><a id="route-c-codex-plugin"></a><a id="codex"></a>
-`@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md#registration-routes) and [generic stdio hosts](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
+`@curio-data/mcp-intelli-search` serves the research tools to Model Context Protocol (MCP) hosts. Choose one registration route. The example uses the [_Codex_](https://developers.openai.com/codex/plugins) plugin; [Claude Code plugins and direct registration](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/MCP.md#registration-routes) and [generic stdio hosts](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/MCP.md#generic-mcp-host) have separate instructions. The server requires Node.js 22 or later with `node` and `npx` on `PATH`; its native fetch assets have been verified on Linux x86-64.
 
 From the project directory, add the plugin:
 
@@ -75,7 +75,7 @@ In Bash, enter the OpenRouter key at the hidden prompt. Setup writes to a privat
 ```
 
 <a id="configuration"></a><a id="tuning"></a><a id="verification"></a><a id="filesystem-and-privacy-boundaries"></a><a id="mcp-server-reference"></a>
-Run `codex` from the project directory and ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” Confirm a successful MCP tool call and an answer with sources. A connected server alone does not verify inference. See the [server guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md) for configuration, verification and troubleshooting.
+Run `codex` from the project directory and ask: “Use `intelli_search` to find the current TypeScript release and cite the official source.” Confirm a successful MCP tool call and an answer with sources. A connected server alone does not verify inference. See the [server guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/MCP.md) for configuration, verification and troubleshooting.
 
 For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-intelli-search/blob/main/README.md#three-packages-one-engine).
 
@@ -86,27 +86,27 @@ For other hosts, see the [package chooser](https://github.com/Curio-Data/pi-inte
 
 ### Tools and Results
 
-- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/USAGE.md)**
+- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/USAGE.md)**
 
   A quick search is enough for a fact such as a release date. When the answer depends on comparing what several pages say, use research. The examples show how to specify which details to extract and how to submit related questions together.
 
-- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/RESEARCH-RESULTS.md)**
+- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/RESEARCH-RESULTS.md)**
 
   Follow a citation from the report to the saved extraction and the page it came from. The guide explains how to recognise failed sources or evidence left out of the synthesis, and which files to keep if the report needs to be checked later. Those files can contain sensitive queries and page content.
 
 ### Installation and Configuration
 
-- **[MCP Server](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/MCP.md)**
+- **[MCP Server](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/MCP.md)**
 
   Connect the standalone server to Codex, Claude Code or another Model Context Protocol host. Each route explains where the server gets its credentials and how to check that the host can call its tools.
 
 ### Technical Reference
 
-- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/TUNING.md)**
+- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/TUNING.md)**
 
   Look up a shared setting, its default and what it limits. Page budgets apply per question; extraction limits control how much text reaches each model.
 
-- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/ARCHITECTURE.md)**
+- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/ARCHITECTURE.md)**
 
   Trace a research question from the initial search to the saved report. The guide explains why pages are extracted separately before synthesis and how page limits, model budgets and retries affect a run’s cost.
 

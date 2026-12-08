@@ -4,6 +4,17 @@
 
 Native `Pi` extension release notes, generated from the repository `CHANGELOG.md`. Standalone Model Context Protocol (MCP) server and DeepSeek Harness (dsh) release notes remain in that canonical changelog.
 
+## [0.27.0] - 2026-12-08
+
+### Added
+
+- On `Pi` 1.8.0 and later, all four native tools record session usage on a best-effort basis for internal model calls that complete without error and return complete usage. Each extension registration uses its own recorder so concurrent sessions do not share usage entries. Recorded usage contributes to the footer and `/session` totals, including the per-model breakdown when displayed. Retries with a larger output budget count separately under the same conditions, even if the tool does not use the result. `Pi` can supply zeroes for unreported usage fields, so a recorded zero does not establish that a call was free. Older hosts retain their previous accounting behaviour.
+
+### Fixed
+
+- Shared core: the retry classifier adopts three patterns from `Pi` 1.8.0: the _Bedrock_ `Throttling error:` prefix, `upstream SSE stream failed` and `Provider stopped with: MALFORMED_RESPONSE`. Research can retry when a diagnostic matches, the retry budget has room and no permanent quota or billing exclusion applies.
+- Shared core: the `domains` descriptions now say that domains guide search rather than enforce a fetch allowlist. Returned and fetched sources can belong to other hosts, matching existing runtime behaviour.
+
 ## [0.26.0] - 2026-12-02
 
 - Research retries additional transient provider errors recognised by `Pi` 1.7.0, including `Provider returned an empty response` and HTTP `525`.

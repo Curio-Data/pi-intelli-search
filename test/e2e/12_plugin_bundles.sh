@@ -197,6 +197,17 @@ cp "$CONFIG_JSON" "$PLUGIN_DATA/config.json"
 OPTION_KEY="sk-or-v1-e2e-option-dummy"
 EXPORTED_KEY="sk-or-v1-e2e-exported-dummy"
 
+# untrusted_hint: explain a folder-trust refusal. From 2.1.337, `claude mcp list`
+# reports a server in an untrusted folder as "Not checked (folder not trusted;
+# run `claude` here)" and does not start it, which the checks below can only
+# read as a missing server.
+untrusted_hint() {
+  if rg -q "folder not trusted" "$E2E_ROOT/mcp-list.txt" 2>/dev/null; then
+    echo "   claude $(claude --version 2>/dev/null | awk '{print $1}') did not check the server: the workspace is not trusted."
+    echo "   The trust seed in this script no longer matches that Claude Code version; update it before reading this as a plugin defect."
+  fi
+}
+
 # server_env_key: run `claude mcp list` with EXPORTED_KEY in the environment
 # while sampling the plugin server's /proc environ; prints the received
 # OPENROUTER_API_KEY value(s), <unset> when the variable was absent, or
@@ -237,6 +248,16 @@ server_env_key() {
   rm -f "$out"
 }
 
+# From 2.1.337, Claude Code checks a workspace's MCP servers only after the
+# folder is trusted. A user accepts that once on first run; record the same
+# acceptance for the scratch workspace, so these checks exercise key delivery
+# on any host version rather than depending on an older default.
+TRUST_STORE="$CLAUDE_CONFIG_DIR/.claude.json"
+touch "$TRUST_STORE"
+jq --arg p "$E2E_ROOT/claude-workspace" \
+  '.projects = ((.projects // {}) + {($p): {allowedTools: [], hasTrustDialogAccepted: true}})' \
+  "$TRUST_STORE" > "$TRUST_STORE.tmp" && mv "$TRUST_STORE.tmp" "$TRUST_STORE"
+
 if [[ ! -r /proc/self/environ ]]; then
   skip "key delivery checks need /proc (Linux only)"
 else
@@ -259,6 +280,7 @@ else
     ok "option reaches the server as OPENROUTER_API_KEY, over the exported value"
   else
     bad "server received '$RECEIVED' instead of the option value"
+    untrusted_hint
   fi
   # Linux stores plugin secrets in the config directory's credentials file
   # (recorded on Claude Code 2.1.289); other platforms use a system store.
@@ -282,6 +304,7 @@ if echo "$MCP_LIST" | rg -q "plugin:intelli-search:intelli_search.*Connected"; t
 else
   bad "claude mcp list connection"
   echo "$MCP_LIST" | rg -i "intelli" || true
+  untrusted_hint
 fi
 if echo "$MCP_LIST" | rg -q "vendor/node_modules/@curio-data/mcp-intelli-search/dist/cli.js"; then
   ok "launcher runs the vendored artifact"

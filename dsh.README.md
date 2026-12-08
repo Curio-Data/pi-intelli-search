@@ -2,7 +2,7 @@
 
 # Intelli Search for DeepSeek Harness
 
-For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
+For the installed bundle, use the [setup guide shipped with its pinned release](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md), including [credential setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#credentials). In an unreleased preview, contents and guide links below can name sections or files added after that tag. The shipped guide is the working route in that case.
 
 [![npm version](https://img.shields.io/npm/v/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
 [![npm downloads](https://img.shields.io/npm/dt/@curio-data/dsh-intelli-search?color=blue)](https://www.npmjs.com/package/@curio-data/dsh-intelli-search)
@@ -29,16 +29,16 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 
 <!-- TOC:START -->
 
-- [Features](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#features)
-- [Quick Start](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#quick-start)
-  - [DeepSeek Harness](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#deepseek-harness)
-- [Documentation](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#documentation)
-  - [Tools and Results](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#tools-and-results)
-  - [Installation and Configuration](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#installation-and-configuration)
-  - [Technical Reference](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#technical-reference)
-- [Downloads](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#downloads)
-- [Sponsor](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#sponsor)
-- [Licence](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/plugins/dsh/README.md#licence)
+- [Features](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#features)
+- [Quick Start](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#quick-start)
+  - [DeepSeek Harness](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#deepseek-harness)
+- [Documentation](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#documentation)
+  - [Tools and Results](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#tools-and-results)
+  - [Installation and Configuration](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#installation-and-configuration)
+  - [Technical Reference](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#technical-reference)
+- [Downloads](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#downloads)
+- [Sponsor](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#sponsor)
+- [Licence](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/plugins/dsh/README.md#licence)
 
 <!-- TOC:END -->
 <a id="use-with-other-hosts"></a>
@@ -46,7 +46,7 @@ For example, ask: **“Use `intelli_research` to check the write limits for Clou
 ## Quick Start
 
 <a id="cost"></a>
-The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
+The default models use one [_OpenRouter_](https://openrouter.ai/keys) key with credit. The first lookup bills that account, separately from any host subscription. Research adds extraction and synthesis calls; a batch has a page budget **per question**. Search, extraction and synthesis models can be selected independently. See the [cost estimate](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/ARCHITECTURE.md#cost-estimate) before changing models or increasing the page count.
 ### DeepSeek Harness
 
 The [_DeepSeek Harness_](https://github.com/deepseek-ai/deepseek-harness) profile bundle installs the research skill and starts the standalone server. Use `dsh` in the range `>=0.2.2-rc.1 <0.3.0`, Node.js 24.9 or later, and `node`, `npx` and `pnpm` on `PATH`. The first start downloads the server. See [verified hosts and platforms](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits).
@@ -66,9 +66,9 @@ From the project directory, install into the profile the harness will start. Thi
 ```
 
 <a id="bundle-credentials"></a><a id="bundle-configuration"></a><a id="verify-the-bundle"></a>
-Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript release and cite the official source.” A completed call with sources verifies search through the bridge. For a persistent credential, use the [credential-file setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/DSH.md#credentials). The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/DSH.md) also covers configuration checks, restart, upgrade and removal.
+Ask: “Use `mcp__intelli__intelli_search` to find the current TypeScript release and cite the official source.” A completed call with sources verifies search through the bridge. For a persistent credential, use the [credential-file setup](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/DSH.md#credentials). The [profile guide](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/DSH.md) also covers configuration checks, restart, upgrade and removal.
 <a id="requirements"></a><a id="installation"></a><a id="credentials"></a><a id="workspace-and-cache"></a><a id="tools-and-timeouts"></a><a id="verification"></a><a id="removal"></a><a id="evidence-and-limits"></a>
-This bundle launches `@curio-data/mcp-intelli-search@0.26.0`. The [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) distinguishes installation checks from tests that made a model call.
+This bundle launches `@curio-data/mcp-intelli-search@0.27.0`. The [compatibility record](https://github.com/Curio-Data/pi-intelli-search/blob/main/docs/COMPATIBILITY.md#deepseek-harness-evidence-and-limits) distinguishes installation checks from tests that made a model call.
 <a id="pipeline"></a><a id="cache-structure"></a><a id="compatibility"></a><a id="development"></a>
 ## Documentation
 
@@ -76,27 +76,27 @@ This bundle launches `@curio-data/mcp-intelli-search@0.26.0`. The [compatibility
 
 ### Tools and Results
 
-- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/USAGE.md)**
+- **[Tools](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/USAGE.md)**
 
   A quick search is enough for a fact such as a release date. When the answer depends on comparing what several pages say, use research. The examples show how to specify which details to extract and how to submit related questions together.
 
-- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/RESEARCH-RESULTS.md)**
+- **[Research Reports](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/RESEARCH-RESULTS.md)**
 
   Follow a citation from the report to the saved extraction and the page it came from. The guide explains how to recognise failed sources or evidence left out of the synthesis, and which files to keep if the report needs to be checked later. Those files can contain sensitive queries and page content.
 
 ### Installation and Configuration
 
-- **[DeepSeek Harness](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/DSH.md)**
+- **[DeepSeek Harness](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/DSH.md)**
 
   Install the research tools in a harness profile and check that they appear when that profile starts. The guide also covers changing credentials, updating the bundle and diagnosing missing tools.
 
 ### Technical Reference
 
-- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/packages/mcp/README.md#tuning)**
+- **[Research Tuning](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/packages/mcp/README.md#tuning)**
 
   Look up the settings for the server version launched by this bundle.
 
-- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.26.0/docs/ARCHITECTURE.md)**
+- **[Architecture](https://github.com/Curio-Data/pi-intelli-search/blob/mcp-v0.27.0/docs/ARCHITECTURE.md)**
 
   Trace a research question from the initial search to the saved report. The guide explains why pages are extracted separately before synthesis and how page limits, model budgets and retries affect a run’s cost.
 
